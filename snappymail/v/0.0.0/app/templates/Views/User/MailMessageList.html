@@ -12,6 +12,7 @@
 	</a>
 	<div class="btn-group onCheckedShow">
 		<a class="btn fontastic" data-bind="visible: archiveAllowed, command: archiveCommand" data-i18n="[title]GLOBAL/TO_ARCHIVE">🗄</a>
+		<a class="btn quokka-snooze-btn" href="#" data-bind="visible: canSnooze, click: snoozeClick" data-i18n="[title]QUOKKA/SNOOZE"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"></path></svg></a>
 		<a class="btn fontastic" data-bind="visible: canMarkAsSpam, command: spamCommand" data-i18n="[title]GLOBAL/TO_SPAM">⚠</a>
 		<a class="btn" data-bind="visible: isSpamFolder, command: notSpamCommand" data-i18n="[title]GLOBAL/NOT_SPAM">
 			<i class="icon-check-mark-circle-two"></i>
@@ -127,6 +128,7 @@
 		<span class="quokka-sel-actions">
 			<a href="#" data-i18n="[title]QUOKKA/MARK_READ" data-bind="click: selRead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"></path></svg><span data-i18n="QUOKKA/READ"></span></a>
 			<a href="#" data-i18n="[title]QUOKKA/MOVE" data-bind="command: moveCommand, visible: !unifiedView()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span data-i18n="QUOKKA/MOVE"></span></a>
+			<a href="#" data-i18n="[title]QUOKKA/SNOOZE" data-bind="click: snoozeClick, visible: canSnooze"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"></path></svg><span data-i18n="QUOKKA/SNOOZE"></span></a>
 			<a href="#" data-i18n="[title]QUOKKA/ARCHIVE" data-bind="click: selArchive, css: {disabled: !selCanArchive()}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"></rect><path d="M5 8v11h14V8M10 12h4"></path></svg><span data-i18n="QUOKKA/ARCHIVE"></span></a>
 			<a href="#" class="danger" data-i18n="[title]QUOKKA/DELETE" data-bind="click: selDelete, css: {disabled: !selCanDelete()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"></path></svg><span data-i18n="QUOKKA/DELETE"></span></a>
 		</span>

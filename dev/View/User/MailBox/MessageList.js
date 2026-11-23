@@ -22,7 +22,7 @@ import { i18n, translateTrigger } from 'Common/Translator';
 
 import { dropFilesInFolder } from 'Common/Folders';
 
-import { getFolderFromCacheList, getFolderHashFromCacheList } from 'Common/Cache';
+import { getFolderFromCacheList, getFolderHashFromCacheList, setFolderETag } from 'Common/Cache';
 
 import { AppUserStore } from 'Stores/User/App';
 import { SettingsUserStore } from 'Stores/User/Settings';
@@ -32,6 +32,8 @@ import { MessageUserStore } from 'Stores/User/Message';
 import { MessagelistUserStore } from 'Stores/User/Messagelist';
 import { ThemeStore } from 'Stores/Theme';
 import { initTouchList } from 'Common/TouchList';
+import { snoozeEmails } from 'Common/QuokkaLater';
+import { loadFolders } from 'Model/FolderCollection';
 
 import Remote from 'Remote/User/Fetch';
 
@@ -211,6 +213,18 @@ export class MailMessageList extends AbstractViewRight {
 				const n = this.checkedCount();
 				return 1 === n ? i18n('QUOKKA/SELECTED_ONE') : i18n('QUOKKA/SELECTED_MANY', { COUNT: n });
 			},
+			// Quokka: snooze from the inbox and from one's own folders (not Sent, Drafts, Trash, Spam, nor the snoozed)
+			canSnooze: () => {
+				if (unifiedView()) {
+					return unifiedChecked().some(m => 'inbox' === m.role);
+				}
+				const f = FolderUserStore.currentFolder(),
+					name = (f?.fullName || '').split(/[./]/).pop().toLowerCase();
+				return !!f && MessagelistUserStore.hasCheckedOrSelected()
+					&& ![FolderType.Sent, FolderType.Drafts, FolderType.Trash, FolderType.Junk].includes(f.type())
+					&& !['posticipate', 'snoozed', 'programmate', 'scheduled'].includes(name);
+			},
+
 			selCanArchive: () => unifiedView() ? unifiedChecked().some(m => m.canArchive) : this.archiveCommand.canExecute(),
 			selCanDelete: () => unifiedView() ? unifiedChecked().some(m => m.canTrash) : this.deleteCommand.canExecute(),
 
@@ -479,6 +493,34 @@ export class MailMessageList extends AbstractViewRight {
 
 	archiveCommand() {
 		moveMessagesToFolderType(FolderType.Archive);
+	}
+
+	// Quokka: put the selected emails away until a time (the sorter brings them back to the inbox, unread)
+	snoozeClick() {
+		if (unifiedView()) {
+			const byBox = new Map();
+			unifiedChecked().filter(m => 'inbox' === m.role).forEach(m => {
+				byBox.has(m.account) || byBox.set(m.account, []);
+				byBox.get(m.account).push(m.uid);
+			});
+			snoozeEmails([...byBox].map(([account, uids]) => ({ account, folder: 'INBOX', uids })), ok => {
+				ok && unifiedChecked().forEach(m => m.checked(false));
+				loadUnified();
+			});
+			return;
+		}
+		const folder = FolderUserStore.currentFolderFullName(),
+			uids = [...MessagelistUserStore.listCheckedOrSelectedUidsWithSubMails()];
+		snoozeEmails([{ account: '', folder, uids }], ok => {
+			if (ok) {
+				const gone = new Set(uids.map(String)), open = MessageUserStore.message();
+				open && gone.has(String(open.uid)) && MessageUserStore.message(null);
+				MessagelistUserStore.filter(m => gone.has(String(m.uid))).forEach(m => MessagelistUserStore.remove(m));
+			}
+			setFolderETag(folder, '');
+			MessagelistUserStore.reload();
+			loadFolders();                      // the "Posticipate" folder, made the first time
+		});
 	}
 
 	spamCommand() {

@@ -1,0 +1,21 @@
+<!-- Quokka: "when?" for snooze and for sending later (dev/View/Popup/QuokkaWhen.js) -->
+<header class="quokka-when-head">
+	<h3 data-bind="text: title"></h3>
+	<a href="#" class="close" data-bind="click: close, attr: {title: tr('GLOBAL/CLOSE')}">×</a>
+</header>
+<div class="modal-body quokka-when">
+	<div class="quokka-when-list" data-bind="foreach: presets">
+		<a href="#" class="quokka-when-item" data-bind="click: $parent.pick.bind($parent)">
+			<span data-bind="text: label"></span><small data-bind="text: when"></small>
+		</a>
+	</div>
+	<form class="quokka-when-custom" data-bind="submit: pickCustom">
+		<label><span data-bind="text: dayOnly() ? tr('QUOKKA/WHEN_CUSTOM_DAY') : tr('QUOKKA/WHEN_CUSTOM')"></span>
+			<input type="datetime-local" data-bind="value: custom, visible: !dayOnly()">
+			<input type="date" data-bind="value: customDay, visible: dayOnly"></label>
+		<button type="submit" class="btn btn-primary" data-bind="text: tr('QUOKKA/WHEN_OK')"></button>
+	</form>
+	<p class="quokka-when-error" data-bind="visible: error, text: error"></p>
+	<label class="quokka-when-kooka" data-bind="visible: dayOnly() && hasKooka()"><input type="checkbox" data-bind="checked: kooka"><span data-bind="text: tr('QUOKKA/WHEN_ALSO_KOOKA')"></span></label>
+	<a href="#" class="quokka-when-clear" data-bind="visible: dayOnly() && canClear(), click: clearDue, text: tr('QUOKKA/WHEN_NO_DUE')"></a>
+</div>

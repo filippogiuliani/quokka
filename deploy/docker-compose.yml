@@ -46,7 +46,8 @@ services:
     networks:
       - quokka
 
-  # Puts a category on the new emails and learns from the changes made in Quokka. It signs in to each mailbox of
+  # Puts a category on the new emails and learns from the changes made in Quokka; applies the rules, sends the
+  # automatic reply and the scheduled emails, brings snoozed emails back. It signs in to each mailbox of
   # the mailboxes people sign in to in Quokka (Quokka passes them on), and optionally accounts.json (README.md).
   # It runs as user 1000: on the host, chown 1000:1000 accounts.json and its data folder, chmod 600 the file.
   sorter:
@@ -57,6 +58,11 @@ services:
       IMAP_HOST: ${IMAP_HOST:?your mail provider's IMAP server, e.g. imap.example.com}
       IMAP_PORT: ${IMAP_PORT:-993}
       IMAP_SECURITY: ${IMAP_SECURITY:-ssl}
+      # the automatic reply (holidays) and the emails scheduled to leave later go out from here, through the
+      # provider's SMTP server with the mailbox's own sign-in
+      SMTP_HOST: ${SMTP_HOST:?your mail provider's SMTP server, e.g. smtp.example.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURITY: ${SMTP_SECURITY:-ssl}
       QUOKKA_SECRET: ${QUOKKA_SECRET:?at least 32 random characters}
       FIRST_DAYS: ${SORTER_FIRST_DAYS:-30}
       TZ: ${TZ:?your time zone, e.g. Europe/Berlin}

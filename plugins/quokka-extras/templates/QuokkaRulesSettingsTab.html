@@ -1,0 +1,60 @@
+<div class="form-horizontal quokka-rules-settings">
+	<div class="legend" data-bind="text: t('TAB_RULES')"></div>
+	<p class="quokka-intro" data-bind="text: t('RULES_INTRO')"></p>
+
+	<!-- ko if: mailboxes().length > 1 -->
+	<label class="quokka-rules-box"><span data-bind="text: t('RULES_MAILBOX')"></span>
+		<select data-bind="options: mailboxes, value: account"></select></label>
+	<!-- /ko -->
+
+	<!-- ko if: state() === 'off' -->
+	<p class="quokka-note" data-bind="text: t('PUSH_SERVICE_OFF')"></p>
+	<!-- /ko -->
+
+	<!-- ko if: state() === 'ready' -->
+	<div class="quokka-rules" data-bind="foreach: rules">
+		<div class="quokka-rule">
+			<div class="quokka-rule-when">
+				<b data-bind="text: $parent.t('RULE_IF')"></b>
+				<label><span data-bind="text: $parent.t('RULE_FROM')"></span><input type="text" data-bind="textInput: from, attr: {placeholder: $parent.t('RULE_FROM_HINT')}"></label>
+				<label><span data-bind="text: $parent.t('RULE_SUBJECT')"></span><input type="text" data-bind="textInput: subject"></label>
+				<label><span data-bind="text: $parent.t('RULE_TO')"></span><input type="text" data-bind="textInput: to"></label>
+			</div>
+			<div class="quokka-rule-then">
+				<b data-bind="text: $parent.t('RULE_THEN')"></b>
+				<label><span data-bind="text: $parent.t('RULE_MOVE')"></span>
+					<select data-bind="options: $parent.folderOptions, optionsText: 'label', optionsValue: 'value', value: folder"></select></label>
+				<label><span data-bind="text: $parent.t('RULE_CATEGORY')"></span>
+					<select data-bind="options: $parent.categoryOptions, optionsText: 'label', optionsValue: 'value', value: category"></select></label>
+				<label class="quokka-rule-check"><input type="checkbox" data-bind="checked: read"><span data-bind="text: $parent.t('RULE_READ')"></span></label>
+				<label class="quokka-rule-check"><input type="checkbox" data-bind="checked: flag"><span data-bind="text: $parent.t('RULE_FLAG')"></span></label>
+				<a href="#" class="quokka-rule-remove" data-bind="click: $parent.remove.bind($parent), text: $parent.t('RULE_REMOVE')"></a>
+			</div>
+		</div>
+	</div>
+	<p class="quokka-note" data-bind="visible: !rules().length, text: t('RULES_NONE')"></p>
+	<div class="quokka-save">
+		<button type="button" class="btn" data-bind="click: add, text: t('RULE_ADD')"></button>
+		<button type="button" class="btn btn-primary" data-bind="click: saveRules, disable: busy, text: t('SAVE')"></button>
+		<span data-bind="text: rulesMessage, css: {'quokka-error': rulesError}"></span>
+	</div>
+
+	<div class="legend quokka-vacation-legend" data-bind="text: t('VACATION')"></div>
+	<p class="quokka-intro" data-bind="text: t('VACATION_INTRO')"></p>
+	<div class="quokka-vacation">
+		<label class="quokka-rule-check"><input type="checkbox" data-bind="checked: vacOn"><span data-bind="text: t('VACATION_ON')"></span></label>
+		<div class="quokka-vacation-dates">
+			<label><span data-bind="text: t('VACATION_FROM')"></span><input type="date" data-bind="value: vacStart"></label>
+			<label><span data-bind="text: t('VACATION_TO')"></span><input type="date" data-bind="value: vacEnd"></label>
+		</div>
+		<label><span data-bind="text: t('VACATION_NAME')"></span><input type="text" data-bind="textInput: vacName"></label>
+		<label><span data-bind="text: t('VACATION_SUBJECT')"></span><input type="text" data-bind="textInput: vacSubject, attr: {placeholder: t('VACATION_SUBJECT_HINT')}"></label>
+		<label><span data-bind="text: t('VACATION_TEXT')"></span><textarea rows="5" data-bind="textInput: vacText, attr: {placeholder: t('VACATION_TEXT_HINT')}"></textarea></label>
+		<p class="quokka-note" data-bind="visible: vacActive, text: t('VACATION_ACTIVE')"></p>
+	</div>
+	<div class="quokka-save">
+		<button type="button" class="btn btn-primary" data-bind="click: saveVacation, disable: busy, text: t('SAVE')"></button>
+		<span data-bind="text: vacMessage, css: {'quokka-error': vacError}"></span>
+	</div>
+	<!-- /ko -->
+</div>

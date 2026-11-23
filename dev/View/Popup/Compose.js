@@ -54,6 +54,8 @@ import { AbstractViewPopup } from 'Knoin/AbstractViews';
 import { FolderSystemPopupView } from 'View/Popup/FolderSystem';
 import { AskPopupView } from 'View/Popup/Ask';
 import { ContactsPopupView } from 'View/Popup/Contacts';
+import { chooseSendTime, scheduleFolder, schedule, scheduledNotice } from 'Common/QuokkaLater';
+import { loadFolders } from 'Model/FolderCollection';
 
 /*
 import { ThemeStore } from 'Stores/Theme';
@@ -608,6 +610,45 @@ export class ComposePopupView extends AbstractViewPopup {
 				}
 			}
 		}
+	}
+
+	// Quokka: send later. Saved (as a draft: Bcc and attachments too) in the open mailbox's "Programmate" folder;
+	// at that time the sorter sends it from the chosen identity's mailbox and puts it in its Sent (sorter/later.py)
+	scheduleClick() {
+		if (this.saving() || this.sending()) return;
+		this.emptyToError(!this.to().trim() && !this.cc().trim() && !this.bcc().trim());
+		this.attachmentsInProcessError(!!this.attachmentsInProcess().length);
+		this.attachmentsInErrorError(!!this.attachmentsInError().length);
+		if (this.attachmentsInProcessError() || this.attachmentsInErrorError()) {
+			this.attachmentsArea();
+		}
+		if (this.emptyToError() || this.attachmentsInProcessError() || this.attachmentsInErrorError()) return;
+		chooseSendTime(date => {
+			const from = this.currentIdentity()?.quokkaAccount || '';
+			this.sendError(false);
+			this.sending(true);
+			scheduleFolder()
+				.then(folder => this.getMessageRequestParams(folder, 1))
+				.then(params => new Promise((resolve, reject) => Remote.request('SaveMessage', (iError, oData) =>
+					iError || !oData?.Result?.uid
+						? reject(new Error(getNotification(iError || Notifications.CantSaveMessage)))
+						: resolve(oData.Result), params, 200000)))
+				.then(saved => schedule(saved.folder, saved.uid, from, date).then(() => saved))
+				.then(saved => {
+					this.sending(false);
+					setFolderETag(saved.folder, '');
+					setFolderETag(this.draftsFolder(), '');
+					reloadDraftFolder();
+					loadFolders();                  // "Programmate", made the first time
+					scheduledNotice(date);
+					this.close();
+				})
+				.catch(e => {
+					this.sending(false);
+					this.sendError(true);
+					this.sendErrorDesc(e?.message || String(e));
+				});
+		});
 	}
 
 	saveCommand() {

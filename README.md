@@ -16,12 +16,27 @@ sent upstream.
 - **Bills, scams, newsletters**: amount and due date read from a bill; a warning on emails that look like a scam;
   one-click unsubscribe (RFC 8058).
 - **Notifications** of new emails also with the app closed (Web Push, sent by the sorter).
+- **Rules, automatic reply, snooze, send later**, done by the sorter, so they work with any provider (also one
+  without Sieve) and with the app closed: rules on new emails (move, mark read, star, category), a holiday reply
+  (RFC 3834: never to lists or automatic emails), snoozed emails back in the inbox at a chosen time, emails sent at
+  a chosen time.
+- **To do**, as Outlook's flagged emails: the starred emails of every mailbox and folder in one list, with due dates,
+  a notification on the day and «Done»; optionally the deadline in Kooka too.
+- **Contacts**: an address book with suggestions while writing (whoever you write to is added), vCard/CSV import
+  and export; after a Pocket ID sign-in the others of the family are suggested too.
 - **Phones**: a bottom bar, swipe to archive or delete, hold to select.
 - **Sign-in**: with an OpenID Connect provider such as Pocket ID (the mailbox password is asked once and kept
   encrypted), two-step verification (TOTP) for the usual sign-in, recent sign-ins, a check of the password against
   known breaches (opt-in).
 - **Integrations** (optional): a calendar inside the webmail and invitations saved there, a deadline or a document
   sent from an email to other self-hosted apps (Kooka, Pelican, through Wombat).
+
+## To do
+
+- **Undo send**: a few seconds to change one's mind after "Send".
+- **Canned replies**: saved texts to put in an email.
+- **Contacts on phones and computers**: a CardDAV server (next to Kooka's CalDAV, with the same app passwords), so
+  the address book syncs with phones; Quokka would sync with it too.
 
 ## Running it
 

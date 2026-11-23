@@ -49,6 +49,12 @@ set_ini webmail allow_themes 'Off'          # one look for everyone: the Quokka 
 set_ini webmail popup_identity 'Off'      # no "set up your identity" window after the first sign-in
 set_ini webmail message_read_delay 0     # an email opened is read at once (upstream waits 5 seconds)
 set_ini login allow_languages_on_login 'Off'
+# the address book: one per person (their main mailbox), in an SQLite file in the data volume; whoever an email is
+# sent to is saved in it (Settings → Contacts can turn that off), and the "To" field suggests from it
+set_ini contacts enable 'On'
+set_ini contacts type '"sqlite"'
+set_ini contacts allow_sync 'Off'
+set_ini defaults contacts_autosave 'On'
 # the list grouped by day ("Oggi", "Ieri"), no checkboxes (they can be turned on in Settings)
 set_ini defaults mail_list_grouped 'On'
 set_ini defaults view_use_checkboxes 'Off'

@@ -123,6 +123,25 @@ family: each person signs in there once with Pocket ID.
 Wombat's home also shows the unread emails: Wombat asks Quokka at `WOMBAT_APP_QUOKKA_URL` (or
 `WOMBAT_APP_QUOKKA_INTERNAL_URL`, when Wombat reaches Quokka by another address), so Wombat's container must reach it.
 
+## 12. Rules, automatic reply, snooze, send later
+
+The sorter does them (the mail provider may have no filters of its own): **Settings → Regole** for the rules and the
+automatic reply of each mailbox, the alarm clock on emails to snooze them, **Più tardi** next to «Invia» to send one
+later. The automatic reply and the scheduled emails leave from the sorter: it needs `SMTP_HOST` (and `SMTP_PORT`,
+`SMTP_SECURITY`, as Quokka's), and signs in with each mailbox's own password. The first time, each mailbox gets the
+folders `Posticipate` and `Programmate`.
+
+## 13. To do
+
+**Da fare** in the column: the starred emails of all the mailboxes, with due dates and a notification at 9 on the due
+day (to the devices with the notifications on). The sorter does it: nothing to set up.
+
+## 14. Contacts
+
+The address book is on: one per person, in `QUOKKA_DATA`. Whoever an email is sent to is added; **Rubrica** in the
+menu at the top right imports a vCard or CSV (from Gmail, Outlook, a phone). After a Pocket ID sign-in, the others of
+the family who use Quokka are suggested in «A» too.
+
 ## Updating
 
 `sh ~/push-images.sh quokka quokka-sorter`, then Portainer → the stack → Update, with "Re-pull image". Settings,

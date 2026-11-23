@@ -32,7 +32,7 @@ import { isFullscreen, exitFullscreen, toggleFullscreen } from 'Common/Fullscree
 
 import { SMAudio } from 'Common/Audio';
 
-import { i18n } from 'Common/Translator';
+import { i18n, translateTrigger } from 'Common/Translator';
 
 import { AppUserStore } from 'Stores/User/App';
 import { SettingsUserStore } from 'Stores/User/Settings';
@@ -56,6 +56,10 @@ import { MessageModel } from 'Model/Message';
 import { CATEGORIES } from 'Common/Categories';
 import { readBill, euros, dayMonth } from 'Common/Bill';
 import { inviteCard } from 'Common/Invite';
+import { snoozeEmails } from 'Common/QuokkaLater';
+import { editDue, taskDone, dueOf, dueLabel, refreshDue } from 'Common/TasksPanel';
+import { setFolderETag, getFolderFromCacheList } from 'Common/Cache';
+import { loadFolders } from 'Model/FolderCollection';
 
 import { showScreenPopup } from 'Knoin/Knoin';
 import { OpenPgpImportPopupView } from 'View/Popup/OpenPgpImport';
@@ -244,6 +248,27 @@ export class MailMessageView extends AbstractViewRight {
 
 		// Quokka: an invitation (.ics): the event, what is already on then in Kooka, accept / maybe / decline
 		this.invite = inviteCard(currentMessage);
+
+		// Quokka: an email in "Posticipate" says when it comes back (and can come back now); one in "Programmate"
+		// when it leaves (sorter/later.py)
+		this.laterNote = ko.observable(null);
+		currentMessage.subscribe(message => this.loadLaterNote(message));
+		// Quokka: a starred email is something to do (as Outlook's flag): its due date, "Fatto" (Common/TasksPanel.js)
+		this.tr = key => (translateTrigger(), i18n(key));
+		this.taskBar = ko.computed(() => {
+			const message = currentMessage();
+			if (!message?.isFlagged()) return null;
+			translateTrigger();
+			const due = dueOf(message.messageId || `uid:${message.folder}:${message.uid}`);
+			return { due, text: due ? i18n('QUOKKA/TASK_DUE', { WHEN: dueLabel(due, true) }) : i18n('QUOKKA/TASK_NO_DUE'),
+				late: !!due && due < new Date().toISOString().slice(0, 10) };
+		});
+		this.canSnooze = ko.computed(() => {
+			const message = currentMessage(), f = message && getFolderFromCacheList(message.folder),
+				name = (message?.folder || '').split(/[./]/).pop().toLowerCase();
+			return !!f && ![FolderType.Sent, FolderType.Drafts, FolderType.Trash, FolderType.Junk].includes(f.type())
+				&& !['posticipate', 'snoozed', 'programmate', 'scheduled'].includes(name);
+		});
 
 		// Quokka: an email that may be a scam (Common/Suspicious.js); "Mi fido" is remembered on this device
 		const trustedKey = 'quokka-trusted-senders',
@@ -458,6 +483,73 @@ export class MailMessageView extends AbstractViewRight {
 
 	toggleFullInfo() {
 		this.showFullInfo(!this.showFullInfo());
+	}
+
+	// Quokka: snooze the open email
+	snoozeClick() {
+		const message = currentMessage();
+		message && snoozeEmails([{ account: '', folder: message.folder, uids: [message.uid] }], ok => {
+			if (ok) {
+				MessagelistUserStore.filter(m => m.folder === message.folder && m.uid == message.uid).forEach(m => MessagelistUserStore.remove(m));
+				currentMessage(null);
+			}
+			setFolderETag(message.folder, '');
+			MessagelistUserStore.reload();
+			loadFolders();
+		});
+	}
+
+	taskDueClick() {
+		const message = currentMessage();
+		message && editDue({ folder: message.folder, uid: message.uid, subject: message.subject(),
+			from: message.from?.[0]?.toLine?.() || '', due: dueOf(message.messageId || `uid:${message.folder}:${message.uid}`) }, () => {
+			message.isFlagged() || message.flags.push('\\flagged');
+		});
+	}
+
+	taskDoneClick() {
+		const message = currentMessage();
+		message && taskDone({ folder: message.folder, uid: message.uid }, () => {
+			message.flags.remove('\\flagged');
+			MessagelistUserStore.reload();
+		});
+	}
+
+	loadLaterNote(message) {
+		this.laterNote(null);
+		const name = (message?.folder || '').split(/[./]/).pop().toLowerCase(),
+			snoozed = ['posticipate', 'snoozed'].includes(name),
+			scheduled = ['programmate', 'scheduled'].includes(name),
+			bare = id => String(id || '').replace(/^<|>$/g, '').toLowerCase();
+		if (!message || !(snoozed || scheduled)) return;
+		rl.pluginRemoteRequest((iError, oData) => {
+			const item = (oData?.Result?.emails || []).find(e => bare(e.message_id) === bare(message.messageId));
+			if (!item || currentMessage() !== message) return;
+			const when = new Intl.DateTimeFormat(document.documentElement.lang || undefined,
+				{ weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(snoozed ? item.until : item.at));
+			this.laterNote({
+				text: i18n(snoozed ? 'QUOKKA/SNOOZED_UNTIL' : item.failed ? 'QUOKKA/SCHEDULE_FAILED_NOTE' : 'QUOKKA/SCHEDULED_FOR', { WHEN: when }),
+				action: snoozed ? i18n('QUOKKA/UNSNOOZE_NOW') : '',
+				failed: !!item.failed,
+				id: item.message_id
+			});
+		}, snoozed ? 'QuokkaSnoozed' : 'QuokkaScheduled', {});
+	}
+
+	unsnoozeNow() {
+		const note = this.laterNote(), message = currentMessage();
+		note && message && rl.pluginRemoteRequest((iError, oData) => {
+			if (iError || oData?.Result?.error) {
+				alert(i18n('QUOKKA/SNOOZE_FAILED'));
+				return;
+			}
+			MessagelistUserStore.filter(m => m.folder === message.folder && m.uid == message.uid).forEach(m => MessagelistUserStore.remove(m));
+			currentMessage(null);
+			setFolderETag(message.folder, '');
+			setFolderETag('INBOX', '');
+			MessagelistUserStore.reload();
+			loadFolders();
+		}, 'QuokkaUnsnooze', { message_id: note.id }, 60000);
 	}
 
 	closeMessage() {

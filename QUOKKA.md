@@ -46,6 +46,47 @@ Each person chooses which categories to see in Settings → Categories (`plugins
 settings and sent with the page as `QuokkaHiddenCategories`). A category turned off disappears from the column, the
 filters, the rows and the «Category» menu; the sorter still tags the emails, so turning it back on shows them again.
 
+## Rules, automatic reply, snooze, send later
+
+Done by the sorter, not by the mail server: the provider may have no Sieve, and the sorter reads
+every mailbox each round anyway, also with Quokka closed. Quokka asks it through `plugins/quokka-extras` (JSON
+`QuokkaRules`, `QuokkaVacation`, `QuokkaSnooze*`, `QuokkaSchedule*`), only for the person's own mailboxes.
+- **Rules** (`sorter/rules.py`, Settings → Rules, per mailbox): on each new email of INBOX, every condition given
+  must match (sender, recipients, subject contain a text; case and accents do not count); then move to a folder,
+  mark read, star, give a category. The first rule that moves wins. A moved or read email gives no notification.
+  At the sorter's first start nothing old is touched.
+- **Automatic reply** (same page): between two dates, one reply per sender every 7 days, with `Auto-Submitted:
+  auto-replied`; never to lists, bulk, automatic emails, `noreply` addresses, promotions/social, nor when the mailbox
+  is not in To/Cc (RFC 3834). Sent through `SMTP_HOST` with the mailbox's own sign-in.
+- **Snooze** (`sorter/later.py`, the alarm clock on a selection or an open email): the emails move to the mailbox's
+  `Posticipate` folder (`Snoozed` in English, made the first time) and come back to INBOX unread at that time, so
+  they notify again. An open snoozed email says when it comes back and can come back now.
+- **Send later** (the «Later» button next to «Send»): the email is saved as a draft (Bcc and attachments included)
+  in the open mailbox's `Programmate` folder (`Scheduled`); at that time the sorter sends it from the chosen
+  identity's mailbox (Bcc taken out of the headers), puts a copy in its Sent folder and deletes it from
+  `Programmate`. Deleting it there before then cancels it; after 5 failed tries it stays there, starred.
+Both find emails again by their Message-ID. The time choice is `dev/View/Popup/QuokkaWhen.js`.
+
+## To do
+
+As Outlook's flag: a starred email (IMAP `\Flagged`, which Outlook shows as its flag) is something to do.
+«Da fare» in the column (`dev/Common/TasksPanel.js`, a panel over the mail like the calendar) lists the starred
+emails of every folder of every mailbox (not Trash and Spam), read on the mail servers by the sorter
+(`sorter/tasks.py`, the search of «search everywhere» with `FLAGGED`), grouped by due date. A due date (the panel, or
+the bar an open starred email shows) is kept by the sorter by Message-ID (folder and uid when there is none), since IMAP
+has none: Outlook and phones show the flag, not the date. «Fatto» takes the star off and puts `$Completed` (hidden in
+Quokka). A star taken off anywhere drops the due date the next time the list is read. On the due day at 9 (the
+sorter's `TZ`) the devices with the notifications on get one, opening «Da fare». After a Pocket ID sign-in with Kooka,
+«anche in Kooka» puts the deadline there too (`QuokkaExtrasToKooka`, one way: done in Kooka does not take the star off).
+
+## Contacts
+
+SnappyMail's address book, turned on by `setup.sh` (SQLite in the data volume, one per person: their main
+mailbox), with its look redone (`Views/User/PopupsContacts.html`: a list, the contact beside it; on a phone one
+after the other). Whoever an email is sent to is added (Settings → Contacts can turn it off), and the «To» field
+suggests from it. After a Pocket ID sign-in the others of the family who use Quokka are suggested too
+(`plugins/quokka-extras/FamilySuggestions.php`: their address in Wombat and the mailboxes they opened lately).
+
 ## Leaving a newsletter
 
 An email with a `List-Unsubscribe` header shows «Unsubscribe» next to the sender. After a confirmation the

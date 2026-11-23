@@ -569,19 +569,22 @@ def _fetch_found(imap, uids):
     return {uid: (h + t, flags) for uid, (h, t, flags) in out.items() if h}
 
 
-def search_mailbox(imap, words, parse, categories):
-    """[row] of every folder of this mailbox matching all the words, the newest SEARCH_PER_FOLDER of each"""
+def search_mailbox(imap, words, parse, categories, criteria=None, skip=(), per_folder=SEARCH_PER_FOLDER):
+    """[row] of every folder of this mailbox matching all the words (or these IMAP criteria), the newest per_folder of
+    each; skip: folder roles left out (trash, junk…)"""
     found, roles = _listing(imap), {}
     for role in ROLE_FOLDERS:
         raw = _pick(found, role)
         if raw:
             roles[raw] = role
-    criteria, literal = _search_criteria(words)
+    criteria, literal = (criteria, None) if criteria else _search_criteria(words)
     rows = []
     for flags, name in found:
         if '\\noselect' in flags or '\\nonexistent' in flags:
             continue
         raw = name if name.startswith('"') else _quote(name)
+        if roles.get(raw) in skip:
+            continue
         folder = _utf7_decode(raw[1:-1].replace('\\"', '"').replace('\\\\', '\\'))
         typ, _ = imap.select(raw, readonly=True)
         if typ != 'OK':
@@ -589,13 +592,14 @@ def search_mailbox(imap, words, parse, categories):
         if literal is not None:
             imap.literal = literal
         typ, data = imap.uid('SEARCH', *criteria)
-        uids = sorted(map(int, (data[0] or b'').split()))[-SEARCH_PER_FOLDER:] if typ == 'OK' and data else []
+        uids = sorted(map(int, (data[0] or b'').split()))[-per_folder:] if typ == 'OK' and data else []
         if not uids:
             continue
         role = 'inbox' if folder.upper() == 'INBOX' else roles.get(raw, '')
         for uid, (raw_mail, mail_flags) in _fetch_found(imap, uids).items():
             f = fields(raw_mail, parse(raw_mail), mail_flags, categories)
-            rows.append({'uid': uid, 'folder': folder, 'role': role, **f})
+            mid = re.search(rb'^message-id:\s*(<[^>\r\n]+>)', raw_mail, re.I | re.M)
+            rows.append({'uid': uid, 'folder': folder, 'role': role, 'message_id': mid.group(1).decode('utf-8', 'replace') if mid else '', **f})
     return rows
 
 

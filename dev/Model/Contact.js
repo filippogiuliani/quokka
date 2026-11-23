@@ -118,6 +118,12 @@ export class ContactModel extends AbstractModel {
 		this.url   = ko.observableArray();
 		this.adr   = ko.observableArray();
 
+		// Quokka: the notes as a text area ('' when there are none)
+		this.noteText = ko.computed({
+			read: () => this.note() || '',
+			write: value => this.note(value || null)
+		});
+
 		addComputablesTo(this, {
 			fullName: () => [this.namePrefix(), this.givenName(), this.middleName(), this.surName()].join(' ').trim(),
 
@@ -203,9 +209,6 @@ export class ContactModel extends AbstractModel {
 			value: ko.observable('')
 //			type: prop.params.type
 		});
-
-		if (this.sendToAllDisplayStatus())
-			document.getElementById('send-to-all').style.display = 'block';
 	}
 
 	addTel() {
@@ -235,7 +238,8 @@ export class ContactModel extends AbstractModel {
 
 	hasChanges()
 	{
-		return this.email().filter(v => v.length).length && this.toJSON().jCard != JSON.stringify(this.jCard);
+		// Quokka: the addresses are {value} objects (v.length was always undefined: changes were never noticed)
+		return this.email().filter(v => v.value()).length && this.toJSON().jCard != JSON.stringify(this.jCard);
 	}
 
 	toJSON()

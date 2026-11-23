@@ -27,6 +27,7 @@ import { i18n, translateTrigger } from 'Common/Translator';
 import { getFolderHashFromCacheList, getFolderInboxName } from 'Common/Cache';
 import { ThemeStore } from '../../../Stores/Theme';
 import 'Common/CalendarPanel';      // Quokka: Kooka's calendar in a panel
+import { tasksDue } from 'Common/TasksPanel';   // Quokka: "Da fare", the starred emails
 import { mailboxes, hasMailboxes, unifiedOn, unifiedTotal, unifiedFolders, openUnifiedRole, openBoxFolder } from 'Common/Mailboxes';
 
 export class MailFolderList extends AbstractViewLeft {
@@ -67,6 +68,8 @@ export class MailFolderList extends AbstractViewLeft {
 		// Quokka: Kooka's calendar (when Kooka is there), in a tab of its own
 		this.calendarUrl = SettingsGet('QuokkaCalendarUrl') || '';
 		this.calendarLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/CALENDAR')));
+		this.tasksLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/TASKS')));
+		this.tasksDue = tasksDue;
 		this.mailboxesTitle = ko.computed(() => (translateTrigger(), i18n('QUOKKA/MAILBOXES')));
 		this.allMailboxesLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/ALL_MAILBOXES')));
 

@@ -1578,3 +1578,174 @@ a.quokka-box-item:hover { color: var(--fm-primary) !important; }
 #V-PopupsCompose .attachmentList .close { color: var(--fm-muted); opacity: 1; text-shadow: none; font-size: 18px; margin: 0 !important; }
 #V-PopupsCompose .attachmentList .close:hover { color: var(--fm-danger); }
 #V-PopupsCompose .b-attachment-place { border-radius: 12px; border: 1.5px dashed var(--fm-line-strong) !important; color: var(--fm-muted); }
+
+/* ---------- Address book (Views/User/PopupsContacts.html) ---------- */
+#V-PopupsContacts { max-width: 960px; height: min(760px, 100dvh); background: var(--fm-surface); border-radius: var(--dialog-border-radius); overflow: hidden; display: flex; flex-direction: column; }
+#V-PopupsContacts .quokka-ct-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 14px 24px; border-bottom: 1px solid var(--fm-line); background: var(--fm-surface); }
+#V-PopupsContacts .quokka-ct-head h2 { margin: 0 auto 0 0; font-size: 18px; font-weight: 650; color: var(--fm-ink); }
+#V-PopupsContacts .quokka-ct-head .btn-group { margin: 0; }
+#V-PopupsContacts .quokka-ct-new { display: inline-flex; align-items: center; gap: 6px; background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; border-radius: var(--btn-border-radius); padding: 7px 14px; font-weight: 600; }
+#V-PopupsContacts .quokka-ct-new svg, #V-PopupsContacts .quokka-ct-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#V-PopupsContacts .quokka-ct-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--fm-ink-2); }
+#V-PopupsContacts .quokka-ct-icon:hover { background: var(--fm-surface-2); }
+#V-PopupsContacts .modal-body { flex: 1; min-height: 0; display: flex; padding: 0; height: auto; }
+#V-PopupsContacts .left { width: 320px; max-width: 40%; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid var(--fm-line); }
+#V-PopupsContacts .b-list-toolbar { height: auto; padding: 12px; border: 0; }
+#V-PopupsContacts .b-list-toolbar .e-search { width: 100%; margin: 0; height: 38px; border-radius: 10px; border: 0; background: var(--fm-surface-2); padding: 0 12px; color: var(--fm-ink); }
+#V-PopupsContacts .b-list-content { flex: 1; height: auto; min-height: 0; overflow-y: auto; }
+#V-PopupsContacts .b-list-footer-toolbar { height: auto; padding: 6px 12px; border-top: 1px solid var(--fm-line); }
+#V-PopupsContacts .quokka-ct-empty { color: var(--fm-muted); padding: 32px 20px; text-align: center; line-height: 1.5; }
+#V-PopupsContacts .e-contact-item { display: flex; align-items: center; gap: 12px; height: auto; max-height: none; line-height: 1.3; padding: 9px 14px; margin: 0 6px; border: 0 !important; border-radius: 10px; color: var(--fm-ink); }
+#V-PopupsContacts .e-contact-item:hover { background: var(--fm-surface-2); }
+#V-PopupsContacts .e-contact-item.selected, #V-PopupsContacts .e-contact-item.selected.focused { background: var(--fm-primary-soft); }
+#V-PopupsContacts .e-contact-item.deleted { display: none; }
+#V-PopupsContacts .quokka-ct-initial { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--fm-primary-soft); color: var(--fm-primary); font-weight: 650; font-size: 15px; }
+#V-PopupsContacts .quokka-ct-initial.big { width: 56px; height: 56px; font-size: 22px; }
+#V-PopupsContacts .quokka-ct-line { min-width: 0; display: flex; flex-direction: column; }
+#V-PopupsContacts .quokka-ct-line b, #V-PopupsContacts .quokka-ct-line small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#V-PopupsContacts .quokka-ct-line b { font-weight: 600; }
+#V-PopupsContacts .quokka-ct-line small { color: var(--fm-muted); font-size: 12.5px; }
+#V-PopupsContacts .right { flex: 1; min-width: 0; max-width: none; border: 0; display: flex; flex-direction: column; }
+#V-PopupsContacts .quokka-ct-pick { margin: auto; color: var(--fm-muted); padding: 20px; text-align: center; }
+#V-PopupsContacts .b-view-content.quokka-ct-card { flex: 1; height: auto; min-height: 0; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; }
+#V-PopupsContacts .b-view-content.quokka-ct-card *:not(.e-checkbox) > span { display: inline; height: auto; padding: 0; font-size: inherit; line-height: inherit; }
+#V-PopupsContacts .b-view-content.quokka-ct-card .quokka-ct-top > .quokka-ct-initial { display: inline-flex; padding: 0; line-height: 1; font-size: 22px; height: 56px; }
+#V-PopupsContacts .quokka-ct-top { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+#V-PopupsContacts .quokka-ct-back { display: none; }
+#V-PopupsContacts .quokka-ct-name { font-size: 20px; font-weight: 650; color: var(--fm-ink); overflow-wrap: anywhere; }
+#V-PopupsContacts .quokka-ct-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; max-width: 620px; }
+#V-PopupsContacts .quokka-ct-fields > label, #V-PopupsContacts .quokka-ct-group { display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; padding: 0; font-weight: inherit; }
+#V-PopupsContacts .quokka-ct-group, #V-PopupsContacts .quokka-ct-fields > label:has(textarea) { grid-column: 1 / -1; }
+#V-PopupsContacts .b-view-content.quokka-ct-card .quokka-ct-fields > label > span, #V-PopupsContacts .b-view-content.quokka-ct-card .quokka-ct-group > span { display: block; height: auto; padding: 0; line-height: 1.3; font-size: 12.5px; font-weight: 600; color: var(--fm-muted); }
+#V-PopupsContacts .b-view-content.quokka-ct-card input, #V-PopupsContacts .b-view-content.quokka-ct-card textarea { display: block; width: 100%; max-width: none; min-width: 0; height: auto; box-sizing: border-box; margin: 0; padding: 9px 12px; border: 1px solid var(--fm-line-strong); border-radius: var(--input-border-radius); background: var(--fm-surface); color: var(--fm-ink); font: inherit; }
+#V-PopupsContacts .quokka-ct-card textarea { resize: vertical; min-height: 70px; }
+#V-PopupsContacts .quokka-ct-card input:focus, #V-PopupsContacts .quokka-ct-card textarea:focus { border-color: var(--fm-primary); outline: 2px solid var(--fm-primary-soft); }
+#V-PopupsContacts .quokka-ct-card.read-only input, #V-PopupsContacts .quokka-ct-card.read-only textarea { display: block; background: var(--fm-surface-2); }
+#V-PopupsContacts .quokka-ct-add { align-self: flex-start; color: var(--fm-primary); font-size: 13px; font-weight: 600; }
+#V-PopupsContacts .quokka-ct-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--fm-line); max-width: 620px; }
+#V-PopupsContacts .quokka-ct-actions .btn { padding: 8px 16px; border-radius: var(--btn-border-radius); font-weight: 600; }
+#V-PopupsContacts .quokka-ct-actions .btn-primary { background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; }
+#V-PopupsContacts .quokka-ct-actions .quokka-ct-delete { margin-left: auto; color: var(--fm-danger); }
+#V-PopupsContacts .quokka-ct-actions .quokka-ct-delete:hover { background: var(--fm-danger-soft); }
+@media (max-width: 640px) {
+	#V-PopupsContacts { width: 100%; max-width: none; height: 100dvh; border-radius: 0; margin: 0; }
+	#V-PopupsContacts .quokka-ct-head { padding: 10px 8px 10px 16px; }
+	#V-PopupsContacts .left { width: 100%; max-width: none; border: 0; }
+	#V-PopupsContacts .right { display: none; }
+	#V-PopupsContacts .modal-body.quokka-ct-open .left { display: none; }
+	#V-PopupsContacts .modal-body.quokka-ct-open .right { display: flex; }
+	#V-PopupsContacts .b-view-content.quokka-ct-card { padding: 12px 16px 24px; }
+	#V-PopupsContacts .quokka-ct-back { display: inline-flex; margin-left: -8px; }
+	#V-PopupsContacts .quokka-ct-fields { grid-template-columns: 1fr; }
+	#V-PopupsContacts .quokka-ct-card input, #V-PopupsContacts .quokka-ct-card textarea { font-size: 16px; }
+	#V-PopupsContacts .e-contact-item { padding: 10px 12px; }
+}
+
+/* ---------- Settings → Rules (plugins/quokka-extras/templates/QuokkaRulesSettingsTab.html) ---------- */
+#V-SettingsMenu nav a[data-route="rules"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; }
+.quokka-rules-settings { max-width: 760px; }
+.quokka-rules-settings label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-weight: 400; min-width: 0; }
+.quokka-rules-settings label > span { font-size: 12.5px; font-weight: 600; color: var(--fm-muted); }
+.quokka-rules-settings input[type=text], .quokka-rules-settings input[type=date], .quokka-rules-settings select, .quokka-rules-settings textarea { width: 100%; max-width: none; box-sizing: border-box; height: auto; margin: 0; padding: 8px 10px; border: 1px solid var(--fm-line-strong); border-radius: var(--input-border-radius); background: var(--fm-surface); color: var(--fm-ink); font: inherit; }
+.quokka-rules-settings textarea { resize: vertical; }
+.quokka-rules-settings .quokka-rules-box { max-width: 360px; margin-bottom: 16px; }
+.quokka-rules-settings .quokka-rule { background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: var(--border-radius); padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 12px; }
+.quokka-rules-settings .quokka-rule-when, .quokka-rules-settings .quokka-rule-then { display: grid; grid-template-columns: 52px repeat(3, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
+.quokka-rules-settings .quokka-rule-then { grid-template-columns: 52px repeat(2, minmax(0, 1fr)); }
+.quokka-rules-settings .quokka-rule b { align-self: center; color: var(--fm-ink); font-size: 13px; }
+.quokka-rules-settings label.quokka-rule-check { flex-direction: row; align-items: center; gap: 8px; }
+.quokka-rules-settings label.quokka-rule-check > span { font-size: 13.5px; font-weight: 400; color: var(--fm-ink); }
+.quokka-rules-settings .quokka-rule-then .quokka-rule-check:nth-of-type(3) { grid-column: 2; }
+.quokka-rules-settings .quokka-rule-remove { grid-column: 1 / -1; justify-self: end; color: var(--fm-danger); font-size: 13px; }
+.quokka-rules-settings .quokka-save { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0 8px; font-size: 13px; color: var(--fm-muted); }
+.quokka-rules-settings .quokka-save .btn { height: 38px; padding: 0 18px; }
+.quokka-rules-settings .quokka-save .btn-primary { background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; }
+.quokka-rules-settings .quokka-save .quokka-error { color: var(--fm-danger); }
+.quokka-rules-settings .quokka-note { color: var(--fm-muted); font-size: 13px; }
+.quokka-rules-settings .quokka-vacation-legend { margin-top: 32px; }
+.quokka-rules-settings .quokka-vacation { display: flex; flex-direction: column; gap: 12px; background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: var(--border-radius); padding: 16px; }
+.quokka-rules-settings .quokka-vacation-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 420px; }
+@media (max-width: 640px) {
+	.quokka-rules-settings .quokka-rule-when, .quokka-rules-settings .quokka-rule-then { grid-template-columns: 1fr; }
+	.quokka-rules-settings .quokka-rule-then .quokka-rule-check:nth-of-type(3), .quokka-rules-settings .quokka-rule-remove { grid-column: auto; grid-row: auto; justify-self: start; }
+	.quokka-rules-settings input[type=text], .quokka-rules-settings input[type=date], .quokka-rules-settings select, .quokka-rules-settings textarea { font-size: 16px; }
+}
+
+/* ---------- Snooze and send later (Common/QuokkaLater.js, View/Popup/QuokkaWhen.js) ---------- */
+.quokka-snooze-btn svg, .quokka-schedule-btn svg, .quokka-selbar a svg.snooze, .quokka-later-note svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quokka-snooze-btn:not([style*="none"]), .quokka-schedule-btn { display: inline-flex; align-items: center; gap: 6px; }
+.quokka-snooze-btn svg, .quokka-schedule-btn svg { width: 18px; height: 18px; }
+#V-PopupsQuokkaWhen { max-width: 380px; width: calc(100% - 32px); background: var(--fm-surface); border-radius: var(--dialog-border-radius); overflow: hidden; }
+#V-PopupsQuokkaWhen .quokka-when-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+#V-PopupsQuokkaWhen .quokka-when-head h3 { margin: 0; font-size: 17px; font-weight: 650; color: var(--fm-ink); }
+#V-PopupsQuokkaWhen .quokka-when-head .close { font-size: 22px; color: var(--fm-muted); text-decoration: none; }
+#V-PopupsQuokkaWhen .quokka-when { padding: 4px 12px 16px; }
+#V-PopupsQuokkaWhen .quokka-when-item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px; border-radius: 10px; color: var(--fm-ink); text-decoration: none; }
+#V-PopupsQuokkaWhen .quokka-when-item:hover, #V-PopupsQuokkaWhen .quokka-when-item:focus { background: var(--fm-surface-2); }
+#V-PopupsQuokkaWhen .quokka-when-item span { font-weight: 600; }
+#V-PopupsQuokkaWhen .quokka-when-item small { color: var(--fm-muted); font-size: 13px; white-space: nowrap; }
+#V-PopupsQuokkaWhen .quokka-when-custom { display: flex; align-items: flex-end; gap: 8px; margin: 8px 12px 0; padding-top: 12px; border-top: 1px solid var(--fm-line); }
+#V-PopupsQuokkaWhen .quokka-when-custom label { flex: 1; display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; }
+#V-PopupsQuokkaWhen .quokka-when-custom label span { font-size: 12.5px; font-weight: 600; color: var(--fm-muted); }
+#V-PopupsQuokkaWhen .quokka-when-custom input { width: 100%; box-sizing: border-box; height: 38px; margin: 0; padding: 0 10px; border: 1px solid var(--fm-line-strong); border-radius: var(--input-border-radius); background: var(--fm-surface); color: var(--fm-ink); font: inherit; }
+#V-PopupsQuokkaWhen .quokka-when-custom .btn { height: 38px; padding: 0 16px; background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; border-radius: var(--btn-border-radius); font-weight: 600; }
+#V-PopupsQuokkaWhen .quokka-when-error { margin: 8px 12px 0; color: var(--fm-danger); font-size: 13px; }
+.quokka-later-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--fm-primary-soft); color: var(--fm-ink); font-size: 13.5px; }
+.quokka-later-note svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--fm-primary); }
+.quokka-later-note a { margin-left: auto; font-weight: 600; color: var(--fm-primary); }
+.quokka-later-note.failed { background: var(--fm-danger-soft); }
+.quokka-later-note.failed svg { color: var(--fm-danger); }
+.quokka-notice { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 10000; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; background: var(--fm-ink); color: var(--fm-bg); font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.2); transition: opacity .5s; }
+.quokka-notice.out { opacity: 0; }
+@media (min-width: 1024px) { .quokka-notice { bottom: 28px; } }
+
+/* ---------- To do: the starred emails (Common/TasksPanel.js) ---------- */
+.b-folders .quokka-tasks-link { margin-top: 2px; }
+.b-folders .quokka-tasks-count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--fm-danger); color: #fff; font-size: 11.5px; font-weight: 700; line-height: 20px; text-align: center; }
+#quokka-tasks { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 900; display: flex; flex-direction: column; background: var(--fm-bg); border-left: 1px solid var(--fm-line); }
+#quokka-tasks[hidden] { display: none; }
+#quokka-tasks .qc-bar { flex: none; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--fm-line); background: var(--fm-surface); }
+#quokka-tasks .qc-back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px 0 6px; border: 0; border-radius: 8px; background: none; color: var(--fm-primary); font: inherit; font-weight: 600; cursor: pointer; }
+#quokka-tasks .qc-back:hover, #quokka-tasks .qt-reload:hover { background: var(--fm-surface-2); }
+#quokka-tasks svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#quokka-tasks .qc-title { flex: 1; text-align: center; font-size: 15px; color: var(--fm-ink); }
+#quokka-tasks .qt-reload { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; color: var(--fm-ink-2); cursor: pointer; }
+#quokka-tasks .qt-reload.busy svg { animation: quokka-spin 1s linear infinite; }
+@keyframes quokka-spin { to { transform: rotate(360deg); } }
+#quokka-tasks .qt-body { flex: 1; overflow-y: auto; padding: 16px 24px 32px; max-width: 860px; width: 100%; box-sizing: border-box; margin: 0 auto; }
+#quokka-tasks .qt-intro { margin: 0 0 12px; color: var(--fm-muted); font-size: 13px; line-height: 1.5; }
+#quokka-tasks .qt-state { color: var(--fm-muted); font-size: 14px; }
+#quokka-tasks .qt-error { color: var(--fm-danger); }
+#quokka-tasks .qt-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 16px; color: var(--fm-muted); text-align: center; }
+#quokka-tasks .qt-empty svg { width: 36px; height: 36px; opacity: .6; }
+#quokka-tasks h3 { margin: 20px 0 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--fm-muted); }
+#quokka-tasks h3.late { color: var(--fm-danger); }
+#quokka-tasks .qt-list { list-style: none; margin: 0; padding: 0; background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: var(--border-radius); overflow: hidden; }
+#quokka-tasks .qt-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--fm-line); }
+#quokka-tasks .qt-item:first-child { border-top: 0; }
+#quokka-tasks .qt-done { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--fm-line-strong); border-radius: 50%; background: none; color: transparent; cursor: pointer; padding: 0; }
+#quokka-tasks .qt-done:hover { border-color: var(--fm-primary); color: var(--fm-primary); }
+#quokka-tasks .qt-done svg { width: 16px; height: 16px; stroke-width: 3; }
+#quokka-tasks .qt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--fm-ink); text-decoration: none; padding: 4px 0; }
+#quokka-tasks .qt-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#quokka-tasks .qt-top b, #quokka-tasks .qt-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#quokka-tasks .qt-top b { font-weight: 600; }
+#quokka-tasks .qt-box { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+#quokka-tasks .qt-main small { color: var(--fm-muted); font-size: 12.5px; }
+#quokka-tasks .qt-due { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px dashed var(--fm-line-strong); border-radius: 15px; background: none; color: var(--fm-muted); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+#quokka-tasks .qt-due svg { width: 14px; height: 14px; }
+#quokka-tasks .qt-due.set { border-style: solid; color: var(--fm-ink-2); }
+#quokka-tasks .qt-due.late { border-color: var(--fm-danger); color: var(--fm-danger); background: var(--fm-danger-soft); }
+.quokka-task-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--fm-surface-2); color: var(--fm-ink); font-size: 13.5px; }
+.quokka-task-bar svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--fm-primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quokka-task-bar span { flex: 1; }
+.quokka-task-bar a { font-weight: 600; color: var(--fm-primary); }
+.quokka-task-bar.late { background: var(--fm-danger-soft); }
+.quokka-task-bar.late svg { stroke: var(--fm-danger); }
+#V-PopupsQuokkaWhen .quokka-when-kooka { display: flex; align-items: center; gap: 8px; margin: 12px 12px 0; font-weight: 400; font-size: 13.5px; }
+#V-PopupsQuokkaWhen .quokka-when-clear { display: block; margin: 12px 12px 0; color: var(--fm-danger); font-size: 13.5px; font-weight: 600; }
+@media (max-width: 1023px) {
+	#quokka-tasks { bottom: calc(64px + env(safe-area-inset-bottom)); border-left: 0; }
+	#quokka-tasks .qt-body { padding: 12px 12px 24px; }
+	#quokka-tasks .qt-due span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+}

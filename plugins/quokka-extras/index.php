@@ -93,6 +93,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJs('js/QuokkaExtras.js');
 		$this->addTemplate('templates/QuokkaAppsSettingsTab.html');
 		$this->addTemplate('templates/QuokkaCategoriesSettingsTab.html');
+		$this->addTemplate('templates/QuokkaRulesSettingsTab.html');
 		$this->addHook('filter.app-data', 'FilterAppData');
 		$this->addHook('main.content-security-policy', 'ContentSecurityPolicy');
 		$this->addJsonHook('QuokkaCategoriesSave', 'JsonCategorieSave');
@@ -122,6 +123,21 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addTemplate('templates/QuokkaPushSettingsTab.html');
 		// Wombat's home: the unread emails of a person (asked by Wombat with QUOKKA_HUB_KEY, server to server)
 		$this->addPartHook('QuokkaHubSummary', 'HubSummary');
+		$this->addHook('main.fabrica', 'MainFabrica');
+		// rules, automatic reply, snooze and scheduled sending: done by the sorter (sorter/rules.py, sorter/later.py)
+		$this->addJsonHook('QuokkaRules', 'JsonRules');
+		$this->addJsonHook('QuokkaVacation', 'JsonVacation');
+		$this->addJsonHook('QuokkaSnooze', 'JsonSnooze');
+		$this->addJsonHook('QuokkaSnoozed', 'JsonSnoozed');
+		$this->addJsonHook('QuokkaUnsnooze', 'JsonUnsnooze');
+		$this->addJsonHook('QuokkaScheduleFolder', 'JsonScheduleFolder');
+		$this->addJsonHook('QuokkaSchedule', 'JsonSchedule');
+		$this->addJsonHook('QuokkaScheduled', 'JsonScheduled');
+		// to do: the starred emails, with due dates (sorter/tasks.py)
+		$this->addJsonHook('QuokkaTasks', 'JsonTasks');
+		$this->addJsonHook('QuokkaTaskSet', 'JsonTaskSet');
+		$this->addJsonHook('QuokkaTaskDone', 'JsonTaskDone');
+		$this->addJsonHook('QuokkaTaskDue', 'JsonTaskDue');
 	}
 
 	private static function appUrl(string $sName) : string
@@ -177,6 +193,16 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		} catch (\Throwable $oException) {
 			\error_log('Quokka: family apps: ' . $oException->getMessage());
 			return null;
+		}
+	}
+
+	/** The others of the family as suggestions when writing (FamilySuggestions.php) */
+	public function MainFabrica(string $sName, &$mResult) : void
+	{
+		if ('suggestions' === $sName && \class_exists('QuokkaHub')) {
+			require_once __DIR__ . '/FamilySuggestions.php';
+			\is_array($mResult) || $mResult = array();
+			$mResult[] = new \QuokkaFamilySuggestions();
 		}
 	}
 
@@ -915,6 +941,139 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		[$iStatus, $aOut] = self::sorter('/act', $aData, 30);
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? array('ok' => true) : array('error' => $aOut['error'] ?? 'unavailable'));
+	}
+
+	// ---------- rules, automatic reply, snooze, scheduled sending (the sorter does them) ----------
+
+	/** One of the person's mailboxes as written (the open one when none is named), '' when it is not theirs */
+	private function ownMailbox(string $sParam = 'account') : string
+	{
+		$sAsked = \trim((string) $this->jsonParam($sParam, ''));
+		if ('' === $sAsked) {
+			return self::mailbox();
+		}
+		$aBoxes = self::mailboxes();
+		$iKey = \array_search(\strtolower($sAsked), \array_map('strtolower', $aBoxes), true);
+		return false === $iKey ? '' : $aBoxes[$iKey];
+	}
+
+	/** The sorter's answer as the page's: its data on 200, {error} otherwise */
+	private function sorterJson(string $sFunction, string $sPath, array $aData, int $iTimeout = 20, array $aExtra = array())
+	{
+		if ('' === ($aData['account'] ?? '')) {
+			return $this->jsonResponse($sFunction, array('error' => 'not_yours'));
+		}
+		[$iStatus, $aOut] = self::sorter($sPath, $aData, $iTimeout);
+		if (404 === $iStatus && 'not_watched' === ($aOut['error'] ?? '')) {
+			// signed in before Quokka passed mailboxes on (kept signed in): pass them on, once more
+			$this->RegisterMailboxes();
+			[$iStatus, $aOut] = self::sorter($sPath, $aData, $iTimeout);
+		}
+		return $this->jsonResponse($sFunction, 200 === $iStatus ? $aOut + $aExtra
+			: array('error' => $aOut['error'] ?? 'unavailable') + (isset($aOut['field']) ? array('field' => $aOut['field']) : array()));
+	}
+
+	/** {account[, rules]} → {rules, folders, mailboxes}: the rules of one of the person's mailboxes (saved when given) */
+	public function JsonRules()
+	{
+		$aData = array('account' => $this->ownMailbox());
+		$aRules = $this->jsonParam('rules', null);
+		if (\is_array($aRules)) {
+			$aData['rules'] = $aRules;
+		}
+		return $this->sorterJson(__FUNCTION__, '/rules', $aData, 20, array('account' => $aData['account'], 'mailboxes' => self::mailboxes()));
+	}
+
+	/** {account[, vacation {on, start, end, subject, text, name}]} → {vacation, active} */
+	public function JsonVacation()
+	{
+		$aData = array('account' => $this->ownMailbox());
+		$aVacation = $this->jsonParam('vacation', null);
+		if (\is_array($aVacation)) {
+			$aData['vacation'] = $aVacation;
+		}
+		return $this->sorterJson(__FUNCTION__, '/vacation', $aData, 20, array('account' => $aData['account']));
+	}
+
+	/** {account?, folder, uids, until (ISO with its zone), lang} → {ok, folder, count} */
+	public function JsonSnooze()
+	{
+		return $this->sorterJson(__FUNCTION__, '/snooze', array(
+			'account' => $this->ownMailbox(),
+			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300),
+			'uids' => \array_slice(\array_values(\array_filter(\array_map('intval', (array) $this->jsonParam('uids', array())))), 0, 200),
+			'until' => (string) $this->jsonParam('until', ''),
+			'lang' => (string) $this->jsonParam('lang', 'it')
+		), 60);
+	}
+
+	/** {account?} → {emails [{message_id, folder, until}]} */
+	public function JsonSnoozed()
+	{
+		return $this->sorterJson(__FUNCTION__, '/snoozed', array('account' => $this->ownMailbox()));
+	}
+
+	/** {account?, message_id}: back to the inbox now */
+	public function JsonUnsnooze()
+	{
+		return $this->sorterJson(__FUNCTION__, '/unsnooze', array('account' => $this->ownMailbox(),
+			'message_id' => \mb_substr((string) $this->jsonParam('message_id', ''), 0, 500)), 60);
+	}
+
+	/** {lang} → {folder}: where the open mailbox keeps the emails to send later (made when missing) */
+	public function JsonScheduleFolder()
+	{
+		return $this->sorterJson(__FUNCTION__, '/schedule-folder', array('account' => self::mailbox(),
+			'lang' => (string) $this->jsonParam('lang', 'it')), 30);
+	}
+
+	/** {folder, uid, at, from}: send the email saved there at that time, from that mailbox of the person's */
+	public function JsonSchedule()
+	{
+		$sFrom = $this->ownMailbox('from');
+		if ('' === $sFrom) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
+		}
+		return $this->sorterJson(__FUNCTION__, '/schedule', array('account' => self::mailbox(), 'from' => $sFrom,
+			'folder' => \mb_substr((string) $this->jsonParam('folder', ''), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0),
+			'at' => (string) $this->jsonParam('at', '')), 30);
+	}
+
+	/** {account?} → {emails [{message_id, at, from, failed}]} */
+	public function JsonScheduled()
+	{
+		return $this->sorterJson(__FUNCTION__, '/scheduled', array('account' => $this->ownMailbox()));
+	}
+
+	/** → {messages [{account, folder, uid, …, due}], failed}: the starred emails of all the person's mailboxes */
+	public function JsonTasks()
+	{
+		[$iStatus, $aOut] = self::sorter('/tasks', array('accounts' => self::mailboxes()), 90);
+		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus
+			? array('messages' => $aOut['messages'] ?? array(), 'failed' => $aOut['failed'] ?? array())
+			: array('error' => $aOut['error'] ?? 'unavailable'));
+	}
+
+	/** {account?, folder, uid, due (YYYY-MM-DD or ''), subject}: starred, with that due date */
+	public function JsonTaskSet()
+	{
+		return $this->sorterJson(__FUNCTION__, '/task', array('account' => $this->ownMailbox(),
+			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0),
+			'due' => (string) $this->jsonParam('due', ''), 'subject' => \mb_substr((string) $this->jsonParam('subject', ''), 0, 300)), 30);
+	}
+
+	/** {account?, folder, uid}: done */
+	public function JsonTaskDone()
+	{
+		return $this->sorterJson(__FUNCTION__, '/task-done', array('account' => $this->ownMailbox(),
+			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0)), 30);
+	}
+
+	/** → {due: how many are due today or before, dues {message_id: day}} */
+	public function JsonTaskDue()
+	{
+		[$iStatus, $aOut] = self::sorter('/task-due', array('accounts' => self::mailboxes()), 10);
+		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => 'unavailable'));
 	}
 
 	/** The Archive or Trash folder chosen for one of the person's mailboxes, '' when none was chosen */

@@ -160,7 +160,8 @@ final class QuokkaHub
 	/**
 	 * Who signed in to this mailbox with Pocket ID, as Wombat sees them:
 	 * {state: ok, user {hub_id, name, email}, families [{id, name, apps [ids I may use], urls {app: address},
-	 *  switch [{id, name, url}: the other apps I may use there]}], hub_url (Wombat's address for people)}
+	 *  switch [{id, name, url}: the other apps I may use there], people [{hub_id, name, email}: the others there who use
+	 *  Quokka]}], hub_url (Wombat's address for people)}
 	 * or {state: off | no_pocket_id | unknown | no_family | down}.
 	 */
 	public static function who(string $sMailbox, bool $bFresh = false) : array
@@ -173,7 +174,7 @@ final class QuokkaHub
 			return array('state' => 'no_pocket_id');
 		}
 		$oCacher = \RainLoop\Api::Actions()->Cacher();
-		$sKey = 'quokka-hub/who2/' . \hash('sha256', $aId['iss'] . '|' . $aId['sub']);
+		$sKey = 'quokka-hub/who3/' . \hash('sha256', $aId['iss'] . '|' . $aId['sub']);
 		$aCached = $bFresh ? null : \json_decode((string) $oCacher->Get($sKey), true);
 		if (\is_array($aCached) && ($aCached['at'] ?? 0) > \time() - self::WHO_CACHE) {
 			return $aCached['who'];
@@ -191,10 +192,14 @@ final class QuokkaHub
 			$iMe = (int) $aData['user']['hub_id'];
 			$aFamilies = array();
 			foreach ($aData['families'] ?? array() as $aSnap) {
-				$aMine = array();
+				$aMine = $aPeople = array();
 				foreach ($aSnap['members'] ?? array() as $aMember) {
 					if ((int) ($aMember['hub_id'] ?? 0) === $iMe) {
 						$aMine = (array) ($aMember['apps'] ?? array());
+					} else if (0 < (int) ($aMember['hub_id'] ?? 0)) {
+						// the others of the family who use Quokka: suggested when writing (FamilySuggestions)
+						$aPeople[] = array('hub_id' => (int) $aMember['hub_id'], 'name' => (string) ($aMember['name'] ?? ''),
+							'email' => (string) ($aMember['email'] ?? ''));
 					}
 				}
 				$aApps = \array_values(\array_intersect($aMine, array('kooka', 'pelican')));
@@ -214,7 +219,7 @@ final class QuokkaHub
 					}
 				}
 				$aFamilies[] = array('id' => (int) $aSnap['hub_id'], 'name' => (string) $aSnap['name'], 'apps' => $aApps,
-					'urls' => $aUrls, 'switch' => $aSwitch);
+					'urls' => $aUrls, 'switch' => $aSwitch, 'people' => $aPeople);
 			}
 			$aWho = $aFamilies
 				? array('state' => 'ok', 'user' => array('hub_id' => $iMe, 'name' => (string) ($aData['user']['name'] ?? ''),

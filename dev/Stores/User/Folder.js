@@ -11,6 +11,8 @@ import { Settings, SettingsCapa } from 'Common/Globals';
 export const
 
 ignoredKeywords = [
+	// Quokka: "Fatto" on a starred email (sorter/tasks.py)
+	'$completed',
 	// rfc5788
 	'$forwarded',
 	'$mdnsent',

@@ -3,7 +3,7 @@ family's mailboxes, and learns from what people change in Quokka.
 
 Every minute, for each mailbox:
   - the new emails of INBOX get a category (classify.py) as an IMAP keyword: Quokka shows it, and so does any client
-    that shows keywords; the email itself is never moved or changed;
+    that shows keywords; the email itself is not moved or changed (unless one of the mailbox's rules says so, rules.py);
   - the emails it handled in the last 30 days are looked at again: when someone put another category on one (or took
     it off), that is a correction: the sender is remembered and the words are learned.
 
@@ -22,8 +22,11 @@ Settings
   PUSH_PORT               the notifications service for Quokka (default 8025, see push.py)
   INDEX_DAYS              how far back "All mailboxes" in Quokka goes (default 60, see inbox.py)
 
-It also sends the notifications of new emails to the devices that asked for them in Quokka (push.py), and keeps the
-index of every INBOX that Quokka shows as "All mailboxes" (inbox.py)."""
+It also sends the notifications of new emails to the devices that asked for them in Quokka (push.py), keeps the
+index of every INBOX that Quokka shows as "All mailboxes" (inbox.py), applies each mailbox's rules and sends its
+automatic reply (rules.py), brings back snoozed emails and sends scheduled ones (later.py), and keeps the due dates
+of the starred emails, with a reminder on the day (tasks.py).
+  SMTP_HOST / SMTP_PORT / SMTP_SECURITY   the provider's SMTP server for those two (465 / ssl by default)"""
 import datetime
 import email
 import email.policy
@@ -40,7 +43,10 @@ import time
 
 import classify
 import inbox
+import later
 import push
+import rules
+import tasks
 import secret
 
 log = logging.getLogger('sorter')
@@ -78,6 +84,9 @@ def db(path=None):
     conn.executescript(SCHEMA)
     push.init(conn)
     inbox.init(conn)
+    rules.init(conn)
+    later.init(conn)
+    tasks.init(conn)
     return conn
 
 
@@ -168,6 +177,14 @@ class Mailbox:
     def tag(self, uid, keyword):
         self.imap.uid('STORE', str(uid), '+FLAGS', f'({keyword})')
 
+    def mark(self, uid, flag):
+        self.imap.uid('STORE', str(uid), '+FLAGS', f'({flag})')
+
+    def move(self, uid, folder):
+        """To a folder named as Quokka writes it; False when the server says no (a folder that is gone)"""
+        target = inbox._imap_name(folder)
+        return bool(target) and inbox.move(self.imap, str(uid), target)
+
 
 def _flags(line):
     m = re.search(rb'FLAGS \(([^)]*)\)', line or b'')
@@ -211,6 +228,8 @@ def sort_round(conn, account, box, first_days=FIRST_DAYS):
     """One round on one mailbox: corrections first (they change what comes next), then the new emails.
     Returns (sorted, corrections)."""
     brain = Brain(conn, account)
+    my_rules = rules.rules_of(conn, account)
+    away = rules.active(rules.vacation_of(conn, account))
     uidvalidity, keywords_ok = box.select()
     if not keywords_ok:
         # no categories then, but the new emails are still seen (for the notifications)
@@ -253,22 +272,47 @@ def sort_round(conn, account, box, first_days=FIRST_DAYS):
         if raw is None:
             continue
         mail = parse(raw)
-        if row and '\\seen' not in flags:                 # new and unread (not at the first start): a notification
-            name, addr = email.utils.parseaddr(mail.sender)
-            head = raw.split(b'\r\n\r\n', 1)[0].lower()
-            signed = b'dkim=pass' in head                 # the receiving server checked the sender's domain signature
-            push.queue(conn, account, uid, name or addr or mail.sender, mail.subject, addr, signed)
+        fresh = bool(row) and '\\seen' not in flags     # new and unread (not at the first start)
+        # the mailbox's rules, only on new emails (at the first start the old ones stay as they are)
+        head = rules.headers_of(raw) if (my_rules or away) and row else {}
+        act = rules.actions(my_rules, head) if my_rules and row else None
         if not keywords_ok:
             cat, why = classify.NONE, 'no keywords'
         elif _categories(flags):                             # someone already chose: learn nothing, touch nothing
             cat, why = sorted(_categories(flags))[0], 'already'
+        elif act and act['category']:
+            cat, why = act['category'], 'rule'
+            box.tag(uid, cat)
         else:
             cat, why = classify.classify(mail, brain.senders, brain.learned)
             if cat:
                 box.tag(uid, cat)
+        moved = False
+        if act:
+            try:
+                if act['read'] and '\\seen' not in flags:
+                    box.mark(uid, '\\Seen')
+                    flags = set(flags) | {'\\seen'}
+                if act['flag']:
+                    box.mark(uid, '\\Flagged')
+                    flags = set(flags) | {'\\flagged'}
+                if act['folder']:
+                    moved = box.move(uid, act['folder'])
+                    if not moved:
+                        log.warning('%s: rule: folder %r refused the email', account, act['folder'])
+            except Exception as e:
+                log.warning('%s: rule on uid %s: %s: %s', account, uid, type(e).__name__, e)
+        if fresh and not moved and '\\seen' not in flags:   # a notification
+            name, addr = email.utils.parseaddr(mail.sender)
+            top = raw.split(b'\r\n\r\n', 1)[0].lower()
+            signed = b'dkim=pass' in top                  # the receiving server checked the sender's domain signature
+            push.queue(conn, account, uid, name or addr or mail.sender, mail.subject, addr, signed)
+        if fresh and away:
+            rules.reply_for(conn, account, head, cat)
         conn.execute('INSERT OR REPLACE INTO handled (account, uidvalidity, uid, sender, category, why, features) VALUES (?,?,?,?,?,?,?)',
                      (account, uidvalidity, uid, classify.address(mail.sender), cat, why, json.dumps(mail.features())))
-        inbox.add(conn, account, uid, raw, mail, set(flags or ()) | ({cat} if cat else set()), classify.CATEGORIES)
+        if not moved:
+            inbox.add(conn, account, uid, raw, mail, set(flags or ()) | ({cat} if cat else set()), classify.CATEGORIES)
         done += 1
     conn.execute('INSERT INTO mailbox (account, uidvalidity, last_uid) VALUES (?,?,?) ON CONFLICT (account) '
                  'DO UPDATE SET uidvalidity = excluded.uidvalidity, last_uid = excluded.last_uid', (account, uidvalidity, last))
@@ -365,7 +409,8 @@ def main():
     else:
         log.warning('notifications off: QUOKKA_SECRET is missing or shorter than 32 characters')
     while True:
-        for acc in accounts():
+        every = accounts()
+        for acc in every:
             try:
                 try:
                     imap = connect(acc)
@@ -375,6 +420,12 @@ def main():
                 _signed_in(conn, acc, True)
                 _checked(conn, acc['user'])
                 try:
+                    # snoozed emails whose time came: back in INBOX before the round, so they count as new
+                    try:
+                        later.wake(conn, acc['user'], imap)
+                    except Exception as e:
+                        conn.rollback()
+                        log.warning('%s: snoozed emails: %s: %s', acc['user'], type(e).__name__, e)
                     done, fixed = sort_round(conn, acc['user'], Mailbox(imap))
                     if done or fixed:
                         log.info('%s: %d sorted, %d corrections learned', acc['user'], done, fixed)
@@ -385,6 +436,13 @@ def main():
                     except Exception as e:
                         conn.rollback()
                         log.warning('%s: index of the system folders: %s: %s', acc['user'], type(e).__name__, e)
+                    # automatic replies decided in the round, scheduled emails whose time came
+                    try:
+                        rules.send_replies(conn, acc, password_of(acc))
+                        later.send_due(conn, acc['user'], imap, every, password_of, connect, rules.smtp_connect)
+                    except Exception as e:
+                        conn.rollback()
+                        log.warning('%s: sending: %s: %s', acc['user'], type(e).__name__, e)
                 finally:
                     try:
                         imap.logout()
@@ -397,6 +455,9 @@ def main():
             n = push.flush(conn, DATA)
             if n:
                 log.info('notifications sent: %d', n)
+            n = tasks.remind(conn, DATA)
+            if n:
+                log.info('to do reminders sent: %d', n)
         except Exception as e:
             conn.rollback()
             log.warning('notifications: %s: %s', type(e).__name__, e)

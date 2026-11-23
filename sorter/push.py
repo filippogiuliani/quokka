@@ -244,6 +244,25 @@ class Service:
         if path == '/search':
             import inbox
             return inbox.handle_search(self, data, self.connect, self.parse, self.categories)
+        # the mailbox's rules and automatic reply (rules.py); snooze and scheduled sending (later.py)
+        if path in ('/tasks', '/task', '/task-done', '/task-due'):
+            import tasks
+            if path == '/tasks':
+                return tasks.handle_list(self, data, self.connect, self.parse, self.categories)
+            if path == '/task-due':
+                return tasks.handle_due(self, data)
+            return (tasks.handle_set if path == '/task' else tasks.handle_done)(self, data, self.connect)
+        if path in ('/rules', '/vacation'):
+            import rules
+            return rules.handle(self, path, data, self.categories)
+        if path in ('/snooze', '/snoozed', '/unsnooze', '/schedule', '/scheduled', '/schedule-folder'):
+            import later
+            if path == '/snoozed':
+                return later.handle_snoozed(self, data)
+            if path == '/scheduled':
+                return later.handle_scheduled(self, data)
+            return {'/snooze': later.handle_snooze, '/unsnooze': later.handle_unsnooze, '/schedule': later.handle_schedule,
+                    '/schedule-folder': later.handle_schedule_folder}[path](self, data, self.connect)
         with _lock, self.conn() as c:
             if path == '/register':
                 return self.register(c, data)
@@ -351,7 +370,7 @@ def serve(service, port):
             self._run(b'')
 
         def do_POST(self):
-            n = min(int(self.headers.get('Content-Length') or 0), 20000)
+            n = min(int(self.headers.get('Content-Length') or 0), 200000)   # rules and a long automatic reply fit
             self._run(self.rfile.read(n))
 
         def log_message(self, *args):
