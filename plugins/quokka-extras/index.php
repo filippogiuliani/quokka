@@ -120,6 +120,8 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaInvite', 'JsonInvite');
 		$this->addJsonHook('QuokkaInviteAnswer', 'JsonInviteAnswer');
 		$this->addTemplate('templates/QuokkaPushSettingsTab.html');
+		// Wombat's home: the unread emails of a person (asked by Wombat with QUOKKA_HUB_KEY, server to server)
+		$this->addPartHook('QuokkaHubSummary', 'HubSummary');
 	}
 
 	private static function appUrl(string $sName) : string
@@ -144,11 +146,92 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if (!$bAdmin && \is_array($aResult) && !empty($aResult['Auth'])) {
 			$sKooka = $this->calendarBase();
 			$aResult['QuokkaCalendarUrl'] = $sKooka ? $sKooka . '/#/calendar' : '';
+			$aResult['QuokkaFamilyApps'] = $this->familyApps();
 			try {
 				$aResult['QuokkaHiddenCategories'] = \array_values($this->settings()['hiddenCategories'] ?? array());
 			} catch (\Throwable $oException) {
 			}
 		}
+	}
+
+	/**
+	 * The app switcher, as in the other family apps: {home: Wombat's address, icon, self, apps [{id, name, url, icon}]}, or null
+	 * (no Pocket ID sign-in, Wombat not set up or not answering). Also tells Wombat's home which mailboxes are this
+	 * person's (QuokkaHub::seen), for the unread emails.
+	 */
+	private function familyApps() : ?array
+	{
+		try {
+			$aWho = $this->who();
+			if ('ok' !== $aWho['state']) {
+				return null;
+			}
+			\QuokkaHub::seen((int) $aWho['user']['hub_id'], self::mailboxes());
+			$aFamily = \QuokkaHub::family($aWho, (int) ($this->settings()['hubFamily'] ?? 0));
+			$aApps = array();
+			foreach ($aFamily['switch'] ?? array() as $aApp) {
+				$aApps[] = $aApp + array('icon' => self::appIcon($aApp['id']));
+			}
+			return array('home' => $aWho['hub_url'] ?? '', 'icon' => self::appIcon('wombat'), 'self' => self::appIcon('quokka'),
+				'apps' => $aApps);
+		} catch (\Throwable $oException) {
+			\error_log('Quokka: family apps: ' . $oException->getMessage());
+			return null;
+		}
+	}
+
+	/** The family apps' logos (apps/*.svg, the same as famkit's), as data: addresses for the page */
+	private static function appIcon(string $sId) : string
+	{
+		$sFile = __DIR__ . '/apps/' . \preg_replace('/[^a-z]/', '', $sId) . '.svg';
+		return \is_file($sFile) ? 'data:image/svg+xml;base64,' . \base64_encode((string) \file_get_contents($sFile)) : '';
+	}
+
+	/**
+	 * ?QuokkaHubSummary/<family>&user=<hub id>: Wombat's home asks for the unread emails of that person
+	 * → {linked: false} (never opened Quokka after a Pocket ID sign-in, or not for 90 days)
+	 * | {linked: true, unread: n, mailboxes: [{address, unread}], url}
+	 * Only the counts of the INBOX, as the sorter last saw them (it reads every mailbox each minute): no email, no
+	 * subject. Wombat asks only for the person viewing its home, and only when they may use Quokka in that family.
+	 */
+	public function HubSummary(string $sName = '', string $sFamily = '') : bool
+	{
+		\header('Content-Type: application/json; charset=utf-8');
+		\header('Cache-Control: no-store');
+		if (!\QuokkaHub::isWombat()) {
+			\MailSo\Base\Http::StatusHeader(401);
+			echo \json_encode(array('error' => 'Unknown key'));
+			return true;
+		}
+		$aBoxes = \QuokkaHub::mailboxesOf((int) ($_GET['user'] ?? 0));
+		if (!$aBoxes) {
+			echo \json_encode(array('linked' => false));
+			return true;
+		}
+		[$iStatus, $aOut] = self::sorter('/inbox', array('accounts' => $aBoxes, 'limit' => 1, 'folders' => true), 3);
+		if (200 !== $iStatus) {
+			\MailSo\Base\Http::StatusHeader(502);
+			echo \json_encode(array('error' => 'The sorter does not answer'));
+			return true;
+		}
+		$aList = array();
+		foreach ($aBoxes as $sBox) {
+			// INBOX's count from the mail server (STATUS), else the sorter's index (the last INDEX_DAYS days)
+			$iUnread = null;
+			foreach ($aOut['folders'][$sBox] ?? array() as $aFolder) {
+				if ('inbox' === ($aFolder['role'] ?? '') && null !== ($aFolder['unseen'] ?? null)) {
+					$iUnread = (int) $aFolder['unseen'];
+				}
+			}
+			$iUnread = $iUnread ?? (isset($aOut['unread'][$sBox]) ? (int) $aOut['unread'][$sBox] : null);
+			if (null !== $iUnread) {
+				$aList[] = array('address' => $sBox, 'unread' => $iUnread);
+			}
+		}
+		$sUrl = \rtrim(\trim((string) \getenv('QUOKKA_PUBLIC_URL')), '/');
+		echo \json_encode(array('linked' => true, 'unread' => \array_sum(\array_column($aList, 'unread')), 'mailboxes' => $aList,
+			'url' => \preg_match('#^https?://#i', $sUrl) ? $sUrl : null));
+		return true;
 	}
 
 	/** {hidden: ["social", …]}: the category keys not to show */

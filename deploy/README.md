@@ -120,6 +120,9 @@ It works for whoever signs in with **Pocket ID** (the same Pocket ID as Wombat):
 which apps they use in which family. With address and password the family apps stay off. Kooka and Pelican must know the
 family: each person signs in there once with Pocket ID.
 
+Wombat's home also shows the unread emails: Wombat asks Quokka at `WOMBAT_APP_QUOKKA_URL` (or
+`WOMBAT_APP_QUOKKA_INTERNAL_URL`, when Wombat reaches Quokka by another address), so Wombat's container must reach it.
+
 ## Updating
 
 `sh ~/push-images.sh quokka quokka-sorter`, then Portainer → the stack → Update, with "Re-pull image". Settings,

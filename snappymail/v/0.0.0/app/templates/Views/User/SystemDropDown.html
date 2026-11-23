@@ -4,6 +4,27 @@
 		<div class="playIcon"><div></div></div>
 		<i class="stopIcon fontastic">⏸</i>
 	</div>
+	<!-- Quokka: the family apps, as in the other apps of the family (after a Pocket ID sign-in, with Wombat set up) -->
+	<!-- ko if: familyApps -->
+	<div class="btn-group dropdown quokka-family-apps" data-bind="registerBootstrapDropdown: true">
+		<a id="top-family-apps-id" href="#" tabindex="-1" class="btn single dropdown-toggle" data-i18n="[title]QUOKKA/FAMILY_APPS" aria-haspopup="menu">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="3" width="7" height="7" rx="2"></rect><rect x="3" y="14" width="7" height="7" rx="2"></rect><rect x="14" y="14" width="7" height="7" rx="2"></rect></svg>
+		</a>
+		<menu class="dropdown-menu right-edge" tabindex="-1" role="menu" aria-labelledby="top-family-apps-id">
+			<!-- ko if: familyApps.home -->
+			<li role="presentation"><a tabindex="-1" role="menuitem" data-bind="attr: {href: familyApps.home}">
+				<img alt="" width="28" height="28" data-bind="attr: {src: familyApps.icon}"><span><b>Wombat</b><small data-i18n="QUOKKA/FAMILY_HOME"></small></span></a></li>
+			<!-- /ko -->
+			<!-- ko foreach: familyApps.apps -->
+			<li role="presentation"><a tabindex="-1" role="menuitem" data-bind="attr: {href: url}">
+				<img alt="" width="28" height="28" data-bind="attr: {src: icon}"><span><b data-bind="text: name"></b></span></a></li>
+			<!-- /ko -->
+			<li role="presentation" class="current"><a tabindex="-1" role="menuitem" href="#/" aria-current="page">
+				<img alt="" width="28" height="28" data-bind="attr: {src: familyApps.self}"><span><b>Quokka</b></span>
+				<svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></a></li>
+		</menu>
+	</div>
+	<!-- /ko -->
 	<div class="btn-group dropdown" data-bind="registerBootstrapDropdown: true, initDom: accountMenu">
 		<a id="top-system-dropdown-id" href="#" tabindex="-1" class="btn single btn-block dropdown-toggle">
 			<i class="fontastic" data-bind="css: {'icon-spinner': accountsLoading()}">👤</i>

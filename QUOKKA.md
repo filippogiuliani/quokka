@@ -72,6 +72,12 @@ mailbox it opened, and forgotten at sign-out. A sign-in with address and passwor
 off, because the mail server's password says nothing about who someone is in the family. Settings → Family apps shows
 the link and, for whoever is in more than one family, which one to use.
 
+With the link, the top bar has the family apps' switcher, the same as in the other apps (Wombat's home and the apps the
+person uses in that family). And Quokka answers Wombat once: its home shows the unread emails of the person's
+mailboxes (`?QuokkaHubSummary/<family>&user=<id>`, with the same key; only the counts of the inbox, as the sorter last
+saw them). Quokka knows which mailboxes are whose from the last time that person opened it after a Pocket ID sign-in
+(`_data_/_default_/quokka-hub/`, forgotten after 90 days).
+
 ## Sign in with Pocket ID
 
 `plugins/quokka-sso/`: «Sign in with Pocket ID» under the usual form (which stays). OpenID Connect, authorization code

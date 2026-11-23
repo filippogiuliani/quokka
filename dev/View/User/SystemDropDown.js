@@ -39,6 +39,8 @@ export class SystemDropDownUserView extends AbstractViewRight {
 		this.inboxHref = ko.computed(() => (FolderUserStore.folderList(), mailBox(getFolderHashFromCacheList('INBOX'))));
 		// Quokka: Kooka's calendar in the bottom menu (when Kooka is there)
 		this.calendarUrl = SettingsGet('QuokkaCalendarUrl') || '';
+		// Quokka: the family apps' switcher ({home, icon, self, apps [{id, name, url, icon}]}, plugins/quokka-extras)
+		this.familyApps = SettingsGet('QuokkaFamilyApps') || null;
 		this.archiveHref = ko.computed(() => {
 			const archive = FolderUserStore.archiveFolder();
 			return archive && archive !== UNUSED_OPTION_VALUE ? mailBox(getFolderHashFromCacheList(archive)) : '';

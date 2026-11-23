@@ -387,6 +387,19 @@ input:focus, select:focus, textarea:focus {
 #top-system-dropdown-id { border-color: var(--fm-line) !important; border-radius: 999px !important; padding: 0 12px; height: 36px; }
 #top-system-dropdown-id::after { content: none; }
 
+/* ---------- the family apps (as the switcher of Kooka, Wallaby, Pelican and Wombat) ---------- */
+#top-family-apps-id { margin-right: 6px; border-radius: 999px !important; }
+#top-family-apps-id::after { content: none; }
+#top-family-apps-id svg { width: 18px; height: 18px; fill: currentColor; }
+.quokka-family-apps .dropdown-menu { min-width: 220px; padding: 6px; }
+.quokka-family-apps .dropdown-menu li > a { display: flex !important; align-items: center; gap: 10px; padding: 8px 10px !important; color: var(--fm-ink); }
+.quokka-family-apps .dropdown-menu li > a::before { content: none !important; }
+.quokka-family-apps .dropdown-menu img { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; }
+.quokka-family-apps .dropdown-menu span { display: flex; flex-direction: column; line-height: 1.2; flex: 1; }
+.quokka-family-apps .dropdown-menu small { color: var(--fm-muted); font-size: 0.8rem; }
+.quokka-family-apps .dropdown-menu li.current > a { background: var(--fm-primary-soft); }
+.quokka-family-apps .check { width: 16px; height: 16px; fill: none; stroke: var(--fm-primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
 /* ---------- the left column: name, a wide Scrivi, folders, categories, the account at the bottom ---------- */
 .b-folders { display: flex; flex-direction: column; }
 .b-folders .quokka-brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--fm-ink); }
