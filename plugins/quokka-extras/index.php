@@ -367,6 +367,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 				$oRequest = \SnappyMail\HTTP\Request::factory();
 				$oRequest->timeout = 20;
 				$oRequest->block_private_ips = true;   // an address written by whoever sent the email
+				$oRequest->verify_peer = true;         // SnappyMail's client does not check certificates by default
 				$oResponse = $oRequest->doRequest('POST', $aLinks['url'], 'List-Unsubscribe=One-Click',
 					array('Content-Type: application/x-www-form-urlencoded'));
 				$iStatus = $oResponse ? (int) $oResponse->status : 0;

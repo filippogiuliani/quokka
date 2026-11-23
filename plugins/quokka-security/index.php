@@ -160,10 +160,19 @@ class QuokkaSecurityPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	// ---------- sign-in ----------
 
-	/** Pocket ID: the one-time SSO hash, or the page that links a mailbox to it */
+	/**
+	 * Pocket ID: the one-time SSO hash of a mailbox already linked. Not the page that links one (?QuokkaSsoLink): there
+	 * someone is proving they may open that mailbox, so a mailbox with the code asks for it, as the usual sign-in does
+	 * (otherwise its password alone would be enough to link it to any Pocket ID and get in without the code).
+	 */
 	private static function viaPocketId() : bool
 	{
-		return (bool) \preg_match('/^(Sso|QuokkaSsoLink)(&|$)/', (string) ($_SERVER['QUERY_STRING'] ?? ''));
+		return (bool) \preg_match('/^Sso(&|$)/', (string) ($_SERVER['QUERY_STRING'] ?? ''));
+	}
+
+	private static function viaLink() : bool
+	{
+		return (bool) \preg_match('/^QuokkaSsoLink(&|$)/', (string) ($_SERVER['QUERY_STRING'] ?? ''));
 	}
 
 	private static function clientIp() : string
@@ -208,7 +217,8 @@ class QuokkaSecurityPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$bPocketId = self::viaPocketId();
 
 		if (!$bPocketId && self::enabled($aData)) {
-			$sCode = \trim((string) $this->jsonParam('quokka_code', ''));
+			// the usual sign-in sends it with the JSON request, the Pocket ID link page with its form
+			$sCode = \trim((string) (self::viaLink() ? ($_POST['quokka_code'] ?? '') : $this->jsonParam('quokka_code', '')));
 			if ('' === $sCode) {
 				throw new \RainLoop\Exceptions\ClientException(\RainLoop\Notifications::AuthError, null, 'QUOKKA_2FA_REQUIRED');
 			}
@@ -229,7 +239,7 @@ class QuokkaSecurityPlugin extends \RainLoop\Plugins\AbstractPlugin
 			$aData['totp']['wrong'] = 0;
 		}
 
-		$this->remember($aData, $bPocketId ? 'pocketid' : (self::enabled($aData) ? 'password+code' : 'password'), true);
+		$this->remember($aData, $bPocketId || self::viaLink() ? 'pocketid' : (self::enabled($aData) ? 'password+code' : 'password'), true);
 		if (!empty($aData['pwnedCheck'])) {
 			$this->checkPwned($aData, $oAccount);
 		}
@@ -334,6 +344,9 @@ class QuokkaSecurityPlugin extends \RainLoop\Plugins\AbstractPlugin
 	{
 		$oAccount = $this->account();
 		$aData = $this->load($oAccount);
+		if (self::enabled($aData)) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'ERR_ALREADY_ON'));   // replacing it takes turning it off first
+		}
 		$sKey = isset($aData['pending']) ? self::open($aData['pending'], $oAccount->Email()) : null;
 		if (!$sKey) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'ERR_START_AGAIN'));

@@ -145,6 +145,7 @@ final class QuokkaHub
 			$oRequest = \SnappyMail\HTTP\Request::factory();
 			$oRequest->timeout = $iTimeout;
 			$oRequest->block_private_ips = false;   // set by the admin: Wombat may well be on the Docker network
+			$oRequest->verify_peer = true;          // SnappyMail's client does not check certificates by default
 			$oResponse = $oRequest->doRequest($sMethod, self::url() . '/api/service' . $sPath,
 				null === $aPayload ? null : \json_encode($aPayload), array('Authorization: Bearer ' . self::env('QUOKKA_HUB_KEY'),
 					'Content-Type: application/json', 'Accept: application/json', 'User-Agent: Quokka'));

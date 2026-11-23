@@ -32,6 +32,8 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		DESCRIPTION = 'Sign in with Pocket ID (OpenID Connect); mailbox credentials kept encrypted on the server.';
 
 	const STATE_TTL = 600;
+	const LINK_TRIES = 5;            // wrong passwords or codes on one link page: then Pocket ID again
+	const LINK_DELAY = 3;            // seconds an answer to a wrong one waits (as the usual sign-in)
 
 	public function Init() : void
 	{
@@ -155,6 +157,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$oRequest = \SnappyMail\HTTP\Request::factory();
 		$oRequest->timeout = 15;
 		$oRequest->block_private_ips = false;           // Pocket ID may well be on the Docker network
+		$oRequest->verify_peer = true;                  // SnappyMail's client does not check certificates by default
 		$oResponse = $oRequest->doRequest($sMethod, $sUrl, $sBody, \array_merge(array('Accept: application/json'), $aHeaders));
 		if (!$oResponse || 200 > $oResponse->status || 300 <= $oResponse->status) {
 			\error_log("Quokka SSO: {$sMethod} {$sUrl} → " . ($oResponse ? $oResponse->status : 'no answer'));
@@ -275,6 +278,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		$sEmail = \trim((string) ($_POST['email'] ?? ''));
 		$sPassword = (string) ($_POST['password'] ?? '');
+		$bCode = '' !== \trim((string) ($_POST['quokka_code'] ?? ''));
 		try {
 			// the same check as the usual sign-in: the mail server says whether they are right
 			$oAccount = \RainLoop\Api::Actions()->LoginProcess($sEmail, new \SnappyMail\SensitiveString($sPassword));
@@ -285,6 +289,24 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 			\error_log('Quokka SSO: linking ' . $sEmail . ' failed: ' . \get_class($oException)
 				. ' ' . $oException->getCode() . ' ' . $oException->getMessage()
 				. ($oPrevious ? ' <- ' . \get_class($oPrevious) . ': ' . $oPrevious->getMessage() : ''));
+			// a wrong password or code: wait, as the usual sign-in does, and only a few tries on this page
+			$sWhy = $oException instanceof \RainLoop\Exceptions\ClientException ? (string) $oException->getAdditionalMessage() : '';
+			if ('QUOKKA_2FA_REQUIRED' !== $sWhy) {
+				$fWait = self::LINK_DELAY - (\microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);
+				0 < $fWait && \usleep((int) ($fWait * 1000000));
+				$aSaved['tries'] = (int) ($aSaved['tries'] ?? 0) + 1;
+				if (self::LINK_TRIES <= $aSaved['tries']) {
+					$oCacher->Delete('quokka-sso/ticket/' . $sTicket);
+					return $this->page($this->t('LINK_TOO_MANY'), '<p>' . $this->t('LINK_TOO_MANY_TEXT') . '</p><p><a class="btn" href="./?QuokkaSso">'
+						. $this->t('SIGN_IN_WITH') . '</a></p>');
+				}
+				$oCacher->Set('quokka-sso/ticket/' . $sTicket, \json_encode($aSaved));
+			}
+			// the mailbox has two-step verification: the same page again, with the code
+			if (\in_array($sWhy, array('QUOKKA_2FA_REQUIRED', 'QUOKKA_2FA_WRONG', 'QUOKKA_2FA_LOCKED'), true)) {
+				return $this->linkForm($sTicket, $sEmail, '', $this->t(array('QUOKKA_2FA_REQUIRED' => 'LINK_CODE_NEEDED',
+					'QUOKKA_2FA_WRONG' => 'LINK_CODE_WRONG', 'QUOKKA_2FA_LOCKED' => 'LINK_CODE_LOCKED')[$sWhy]), true);
+			}
 			switch ($oException instanceof \RainLoop\Exceptions\ClientException ? $oException->getCode() : 0) {
 				case \RainLoop\Notifications::ConnectionError:
 				case \RainLoop\Notifications::MailServerError:
@@ -299,7 +321,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 				default:
 					$sError = 'LINK_FAILED';
 			}
-			return $this->linkForm($sTicket, $sEmail, '', $this->t($sError));
+			return $this->linkForm($sTicket, $sEmail, '', $this->t($sError), $bCode);
 		}
 		$oCacher->Delete('quokka-sso/ticket/' . $sTicket);
 		if (!self::save($aSaved['sub'], $sEmail, $sPassword)) {
@@ -328,7 +350,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	// ---------- the pages of the flow ----------
 
-	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError) : bool
+	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError, bool $bCode = false) : bool
 	{
 		$h = fn($s) => \htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 		return $this->page($this->t('LINK_TITLE'),
@@ -339,6 +361,8 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 			. '<input type="hidden" name="ticket" value="' . $h($sTicket) . '">'
 			. '<label>' . $this->t('EMAIL') . '<input name="email" type="email" required autocomplete="username" value="' . $h($sEmail) . '"></label>'
 			. '<label>' . $this->t('MAILBOX_PASSWORD') . '<input name="password" type="password" required autocomplete="current-password" autofocus></label>'
+			// the mailbox has two-step verification (Quokka's): its code too, once, to link it
+			. ($bCode ? '<label>' . $this->t('LINK_CODE') . '<input name="quokka_code" required autocomplete="one-time-code" inputmode="numeric"></label>' : '')
 			. '<button type="submit">' . $this->t('LINK_AND_ENTER') . '</button>'
 			. '</form><p class="small"><a href="./">' . $this->t('CANCEL_USUAL') . '</a></p>');
 	}
