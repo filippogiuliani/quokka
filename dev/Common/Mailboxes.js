@@ -35,6 +35,8 @@ export const unifiedOn = ko.observable('0' !== remembered());
 unifiedOn.subscribe(remember);
 
 export const unifiedMessages = ko.observableArray([]);
+// the selection (a long press on the phone, as in the list of one mailbox)
+export const unifiedChecked = ko.computed(() => unifiedMessages().filter(m => m.checked()));
 export const unifiedUnread = ko.observable({});         // {mailbox (lower case): unread} of the INBOXes
 export const unifiedHere = ko.observable(0);            // unread in the folder shown (Trash of all the mailboxes…)
 export const unifiedSearching = ko.observable('');      // '' | 'busy' | 'done' | 'failed': the search everywhere
@@ -162,11 +164,12 @@ const filterOf = search => {
 const item = m => {
 	const box = boxOf(m.account) || { name: m.account, letter: '?', color: COLORS[COLORS.length - 1] },
 		unseen = ko.observable(!m.seen),
-		flagged = ko.observable(!!m.flagged);
+		flagged = ko.observable(!!m.flagged),
+		checked = ko.observable(false);
 	return {
-		...m, from: undefined, box, unseen, flagged,
+		...m, from: undefined, box, unseen, flagged, checked,
 		boxStyle: 'background:' + box.color,
-		lineCss: ko.computed(() => (unseen() ? 'unseen' : '') + (flagged() ? ' msgflag-\\flagged' : '')),
+		lineCss: ko.computed(() => (unseen() ? 'unseen' : '') + (flagged() ? ' msgflag-\\flagged' : '') + (checked() ? ' checked' : '')),
 		categoryLabel: ko.computed(() => CATEGORIES().find(([key]) => key === m.category)?.[1] || ''),
 		readTitle: ko.computed(() => i18n(unseen() ? 'QUOKKA/UNIFIED_READ' : 'QUOKKA/UNIFIED_UNREAD')),
 		// the sender's picture as in the list of one mailbox (avatars plugin); none: the initial
@@ -254,7 +257,7 @@ const countDown = (msg, by) => {
 };
 
 /** seen | unseen | flag | unflag | archive | trash | opened, on one email of the list */
-export const unifiedAct = (msg, action, done) => {
+const actHere = (msg, action) => {
 	if ('seen' === action || 'opened' === action) {
 		msg.unseen() && countDown(msg, 1);
 		msg.unseen(false);
@@ -267,14 +270,32 @@ export const unifiedAct = (msg, action, done) => {
 		msg.unseen() && countDown(msg, 1);
 		unifiedMessages.remove(msg);
 	}
-	rl.pluginRemoteRequest((iError, oData) => {
+};
+
+export const unifiedAct = (msg, action, done) => unifiedActMany([msg], action, done);
+
+/** The same action on several emails (the selection): at once here, then one call per mailbox and folder */
+export const unifiedActMany = (msgs, action, done) => {
+	const groups = new Map();
+	msgs.forEach(msg => {
+		const key = msg.account + '\n' + (msg.role || '') + '\n' + (msg.role ? '' : msg.folder);
+		groups.has(key) || groups.set(key, []);
+		groups.get(key).push(msg);
+		msg.checked(false);
+		actHere(msg, action);
+	});
+	let left = groups.size, failed = false;
+	left || done?.();
+	groups.forEach(list => rl.pluginRemoteRequest((iError, oData) => {
 		const error = iError || oData?.Result?.error;
-		if (error && 'opened' !== action) {
+		if (error && 'opened' !== action && !failed) {
+			failed = true;
 			loadUnified();                              // as it really is
 			alert(i18n('no_folder' === error ? 'QUOKKA/UNIFIED_NO_FOLDER' : 'QUOKKA/UNIFIED_FAILED'));
 		}
-		done?.();
-	}, 'QuokkaUnifiedAct', { account: msg.account, role: msg.role, in: msg.role ? '' : msg.folder, uids: [msg.uid], action });
+		--left || done?.();
+	}, 'QuokkaUnifiedAct', { account: list[0].account, role: list[0].role, in: list[0].role ? '' : list[0].folder,
+		uids: list.map(m => m.uid), action }));
 };
 
 /** To another of the person's mailboxes, then that address (the page starts again there) */

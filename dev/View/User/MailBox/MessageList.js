@@ -45,7 +45,7 @@ import { ComposePopupView } from 'View/Popup/Compose';
 import { MessageModel } from 'Model/Message';
 import { CATEGORY_KEYS, CATEGORIES, categorySearch, isQuickSearch } from 'Common/Categories';
 import { unifiedView, unifiedMessages, unifiedLoading, unifiedAvailable, unifiedMore, unifiedPending, unifiedTotal,
-	mailboxTitle, loadUnified, openUnified, unifiedAct, currentRole, unifiedHere,
+	mailboxTitle, loadUnified, openUnified, unifiedAct, unifiedActMany, unifiedChecked, currentRole, unifiedHere,
 	unifiedSearching, unifiedFound, unifiedFailed } from 'Common/Mailboxes';
 
 import { LayoutSideView, ClientSideKeyNameMessageListSize } from 'Common/EnumsUser';
@@ -205,13 +205,20 @@ export class MailMessageList extends AbstractViewRight {
 			allowDangerousActions: () => SettingsCapa('DangerousActions') || MessagelistUserStore.isTrashFolder(),
 
 			// Quokka: the selection bar (phone, tablet)
-			checkedCount: () => MessagelistUserStore.listChecked().length,
+			// ("All mailboxes": its own rows and selection)
+			checkedCount: () => (unifiedView() ? unifiedChecked() : MessagelistUserStore.listChecked()).length,
 			checkedText: () => {
-				const n = MessagelistUserStore.listChecked().length;
+				const n = this.checkedCount();
 				return 1 === n ? i18n('QUOKKA/SELECTED_ONE') : i18n('QUOKKA/SELECTED_MANY', { COUNT: n });
 			},
+			selCanArchive: () => unifiedView() ? unifiedChecked().some(m => m.canArchive) : this.archiveCommand.canExecute(),
+			selCanDelete: () => unifiedView() ? unifiedChecked().some(m => m.canTrash) : this.deleteCommand.canExecute(),
 
 			isIncompleteChecked: () => {
+				if (unifiedView()) {
+					const c = unifiedChecked().length;
+					return c && unifiedMessages().length > c;
+				}
 				const c = MessagelistUserStore.listChecked().length;
 				return c && MessagelistUserStore().length > c;
 			},
@@ -522,6 +529,33 @@ export class MailMessageList extends AbstractViewRight {
 		);
 	}
 
+	// Quokka: the selection bar, for one mailbox or for "All mailboxes"
+	selClear() {
+		unifiedView() ? unifiedChecked().forEach(m => m.checked(false)) : this.checkAll(false);
+	}
+
+	selAll() {
+		unifiedView() ? unifiedMessages().forEach(m => m.checked(true)) : this.checkAll(true);
+	}
+
+	selRead() {
+		if (unifiedView()) {
+			const checked = unifiedChecked();
+			unifiedActMany(checked.filter(m => m.unseen()), 'seen');
+			checked.forEach(m => m.checked(false));       // done with them, as after the other actions
+		} else {
+			this.listSetSeen();
+		}
+	}
+
+	selArchive() {
+		unifiedView() ? unifiedActMany(unifiedChecked().filter(m => m.canArchive), 'archive') : this.archiveCommand();
+	}
+
+	selDelete() {
+		unifiedView() ? unifiedActMany(unifiedChecked().filter(m => m.canTrash), 'trash') : this.deleteCommand();
+	}
+
 	listSetSeen() {
 		listAction(
 			FolderUserStore.currentFolderFullName(),
@@ -650,7 +684,8 @@ export class MailMessageList extends AbstractViewRight {
 		}, 1);
 
 		this.selector.init(b_content, ScopeMessageList);
-		initTouchList(b_content);       // Quokka: long press to select, swipe to bin or archive
+		// Quokka: long press to select, swipe to bin or archive (also the rows of "All mailboxes", outside b_content)
+		initTouchList(b_content.closest('.messageList') || b_content);
 
 		addEventsListeners(dom, {
 			click: event => {
