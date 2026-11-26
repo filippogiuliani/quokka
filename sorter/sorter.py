@@ -400,6 +400,15 @@ def _signed_in(conn, acc, ok):
         conn.commit()
 
 
+def alive():
+    """A round ended: the file's time is what Docker's health check looks at (a round stuck for long = unhealthy)."""
+    try:
+        with open(os.path.join(DATA, 'alive'), 'w') as f:
+            f.write(str(int(time.time())))
+    except OSError as e:
+        log.warning('health file: %s', e)
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     os.makedirs(DATA, exist_ok=True)
@@ -465,6 +474,7 @@ def main():
         except Exception as e:
             conn.rollback()
             log.warning('notifications: %s: %s', type(e).__name__, e)
+        alive()
         time.sleep(INTERVAL)
 
 

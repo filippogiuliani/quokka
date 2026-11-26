@@ -10,4 +10,7 @@ VOLUME /data
 # notifications: the service Quokka talks to on the internal network (push.py)
 EXPOSE 8025
 # `docker run … <image> encrypt` makes an accounts.json entry with an encrypted password
+# healthy while the rounds go on: the last one ended less than 10 minutes ago (sorter.alive)
+HEALTHCHECK --interval=60s --timeout=10s --start-period=10m --retries=2 \
+  CMD python -c "import os,sys,time; sys.exit(time.time() - os.path.getmtime(os.environ['DATA'] + '/alive') > 600)"
 ENTRYPOINT ["python", "sorter.py"]
