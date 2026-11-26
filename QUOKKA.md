@@ -60,11 +60,14 @@ every mailbox each round anyway, also with Quokka closed. Quokka asks it through
   is not in To/Cc (RFC 3834). Sent through `SMTP_HOST` with the mailbox's own sign-in.
 - **Snooze** (`sorter/later.py`, the alarm clock on a selection or an open email): the emails move to the mailbox's
   `Posticipate` folder (`Snoozed` in English, made the first time) and come back to INBOX unread at that time, so
-  they notify again. An open snoozed email says when it comes back and can come back now.
+  they notify again. An open snoozed email says when it comes back and can come back now. One that cannot move yet
+  is tried again each round (forgotten after a week); the round does not run the mailbox's rules and the automatic
+  reply again on an email back from snooze (the `woken` table).
 - **Send later** (the «Later» button next to «Send»): the email is saved as a draft (Bcc and attachments included)
   in the open mailbox's `Programmate` folder (`Scheduled`); at that time the sorter sends it from the chosen
   identity's mailbox (Bcc taken out of the headers), puts a copy in its Sent folder and deletes it from
-  `Programmate`. Deleting it there before then cancels it; after 5 failed tries it stays there, starred.
+  `Programmate`. Deleting it there before then cancels it; after 5 failed tries it stays there, starred. Once the
+  SMTP server took it, it is marked sent at once: if deleting it from `Programmate` fails, only that is tried again.
 Both find emails again by their Message-ID. The time choice is `dev/View/Popup/QuokkaWhen.js`.
 
 ## To do
@@ -76,7 +79,7 @@ emails of every folder of every mailbox (not Trash and Spam), read on the mail s
 the bar an open starred email shows) is kept by the sorter by Message-ID (folder and uid when there is none), since IMAP
 has none: Outlook and phones show the flag, not the date. «Fatto» takes the star off and puts `$Completed` (hidden in
 Quokka). A star taken off anywhere drops the due date the next time the list is read. On the due day at 9 (the
-sorter's `TZ`) the devices with the notifications on get one, opening «Da fare». After a Pocket ID sign-in with Kooka,
+sorter's `TZ`) the devices with the notifications on get one (one per device, for all its mailboxes), opening «Da fare». After a Pocket ID sign-in with Kooka,
 «anche in Kooka» puts the deadline there too (`QuokkaExtrasToKooka`, one way: done in Kooka does not take the star off).
 
 ## Contacts

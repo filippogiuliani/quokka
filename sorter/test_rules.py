@@ -337,3 +337,78 @@ def test_a_cancelled_scheduled_email_is_not_sent_and_a_failing_one_stops(tmp_pat
         later.send_due(conn, 'me@example.it', imap, accounts, lambda a: 'pw', None, boom)
     assert conn.execute('SELECT failed FROM scheduled').fetchone()[0] == 1
     assert '\\Flagged' in imap.box['"Programmate"'][1][1]                     # left there, starred
+
+
+def test_an_email_that_went_out_is_never_sent_again(tmp_path):
+    """SMTP took it, then taking it out of "Programmate" failed: the next rounds only retry that"""
+    conn = sorter.db(str(tmp_path / 's.db'))
+    draft = EmailMessage()
+    draft['From'], draft['To'], draft['Message-ID'], draft['Subject'] = 'me@example.it', 'a@example.it', '<once@x>', 'x'
+    draft.set_content('x')
+    imap = MemImap({'"Programmate"': {1: [draft.as_bytes(), set()]}, '"Posta inviata"': {}})
+    conn.execute("INSERT INTO scheduled (account, message_id, folder, send_from, at) VALUES "
+                 "('me@example.it', '<once@x>', '\"Programmate\"', 'me@example.it', '2026-01-01 00:00:00')")
+    accounts, sent = [{'user': 'me@example.it', 'password': 'x'}], []
+
+    class Smtp:
+        def sendmail(self, frm, to, data):
+            sent.append(to)
+
+        def quit(self):
+            pass
+    store = imap.uid
+
+    def broken(cmd, *args):                       # the server drops the connection on the STORE \Deleted
+        if cmd == 'STORE' and '\\Deleted' in args[-1]:
+            raise OSError('connection lost')
+        return store(cmd, *args)
+    imap.uid = broken
+    args = (accounts, lambda a: 'pw', lambda a: imap, lambda a, pw: Smtp())
+    assert later.send_due(conn, 'me@example.it', imap, *args) == 1
+    assert later.send_due(conn, 'me@example.it', imap, *args) == 0
+    assert len(sent) == 1 and len(imap.appended) == 1                          # once, and one copy in Sent
+    assert 1 in imap.box['"Programmate"']                                       # still there…
+    assert conn.execute('SELECT sent FROM scheduled').fetchone()[0] == 1
+    assert later.handle_scheduled(type('S', (), {'watched': lambda s, a: a, 'conn': lambda s: conn})(),
+                                  {'account': 'me@example.it'})[1]['emails'] == []   # not listed as waiting
+    imap.uid = store                                                            # …until the server is back
+    assert later.send_due(conn, 'me@example.it', imap, *args) == 0
+    assert imap.box['"Programmate"'] == {} and len(sent) == 1
+    assert conn.execute('SELECT COUNT(*) FROM scheduled').fetchone()[0] == 0
+
+
+def test_a_snoozed_email_that_cannot_move_stays_snoozed(tmp_path):
+    conn = sorter.db(str(tmp_path / 's.db'))
+    imap = MemImap({'"INBOX"': {}, '"Posticipate"': {4: [raw_mail('Anna <anna@example.it>', 'Bolletta'), {'\\Seen'}]}})
+    mid = re.search(rb'Message-ID: (<[^>]+>)', imap.box['"Posticipate"'][4][0]).group(1).decode()
+    conn.execute("INSERT INTO snoozed (account, message_id, folder, until) VALUES ('me@example.it', ?, '\"Posticipate\"', '2026-01-01 00:00:00')", (mid,))
+    imap.capabilities = ('IMAP4REV1',)                                          # no MOVE, no UIDPLUS: it cannot move
+    assert later.wake(conn, 'me@example.it', imap, now='2026-01-01 01:00:00') == 0
+    assert conn.execute('SELECT COUNT(*) FROM snoozed').fetchone()[0] == 1         # kept, tried again
+    assert later.wake(conn, 'me@example.it', imap, now='2026-01-09 01:00:00') == 0
+    assert conn.execute('SELECT COUNT(*) FROM snoozed').fetchone()[0] == 0         # after a week: forgotten
+    conn.execute("INSERT INTO snoozed (account, message_id, folder, until) VALUES ('me@example.it', ?, '\"Posticipate\"', '2026-01-01 00:00:00')", (mid,))
+    imap.uid = lambda cmd, *a: ('NO', [b'busy'])                               # a search the server refuses: not "gone"
+    later.wake(conn, 'me@example.it', imap, now='2026-01-01 01:00:00')
+    assert conn.execute('SELECT COUNT(*) FROM snoozed').fetchone()[0] == 1
+
+
+def test_an_email_back_from_snooze_does_not_run_rules_and_reply_again(tmp_path):
+    conn = sorter.db(str(tmp_path / 's.db'))
+    rules.save_rules(conn, 'me@example.it', [{'from': 'scuola.example', 'to': '', 'subject': '', 'folder': 'Scuola',
+                                              'category': '', 'read': False, 'flag': False}])
+    rules.save_vacation(conn, 'me@example.it', {'on': True, 'text': 'Via'})
+    box = RuleBox()
+    box.add_raw(raw_mail('X <x@example.it>', 'Prima'))
+    sorter.sort_round(conn, 'me@example.it', box)
+    raw = raw_mail('Segreteria <info@scuola.example>', 'Circolare')
+    mid = re.search(rb'Message-ID: (<[^>]+>)', raw).group(1).decode()
+    conn.execute("INSERT INTO woken (account, message_id) VALUES ('me@example.it', ?)", (mid,))
+    uid = box.add_raw(raw)
+    sorter.sort_round(conn, 'me@example.it', box)
+    assert uid in box.mails and not box.moved                                    # the rule moved it once already
+    assert conn.execute('SELECT COUNT(*) FROM reply_out').fetchone()[0] == 0     # no second automatic reply
+    assert conn.execute('SELECT COUNT(*) FROM woken').fetchone()[0] == 0
+    other = box.add_raw(raw_mail('Segreteria <info@scuola.example>', 'Nuova'))
+    sorter.sort_round(conn, 'me@example.it', box)
+    assert box.moved == {other: 'Scuola'}                                       # a new one still follows the rule

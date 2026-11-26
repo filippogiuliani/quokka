@@ -230,6 +230,7 @@ def sort_round(conn, account, box, first_days=FIRST_DAYS):
     brain = Brain(conn, account)
     my_rules = rules.rules_of(conn, account)
     away = rules.active(rules.vacation_of(conn, account))
+    back = later.woken(conn, account)                    # back from snooze: already handled once, rules and reply not again
     uidvalidity, keywords_ok = box.select()
     if not keywords_ok:
         # no categories then, but the new emails are still seen (for the notifications)
@@ -274,8 +275,11 @@ def sort_round(conn, account, box, first_days=FIRST_DAYS):
         mail = parse(raw)
         fresh = bool(row) and '\\seen' not in flags     # new and unread (not at the first start)
         # the mailbox's rules, only on new emails (at the first start the old ones stay as they are)
-        head = rules.headers_of(raw) if (my_rules or away) and row else {}
-        act = rules.actions(my_rules, head) if my_rules and row else None
+        head = rules.headers_of(raw) if (my_rules or away or back) and row else {}
+        again = bool(back) and head.get('message-id', '').strip() in back
+        if again:
+            later.forget_woken(conn, account, head['message-id'].strip())
+        act = rules.actions(my_rules, head) if my_rules and row and not again else None
         if not keywords_ok:
             cat, why = classify.NONE, 'no keywords'
         elif _categories(flags):                             # someone already chose: learn nothing, touch nothing
@@ -307,7 +311,7 @@ def sort_round(conn, account, box, first_days=FIRST_DAYS):
             top = raw.split(b'\r\n\r\n', 1)[0].lower()
             signed = b'dkim=pass' in top                  # the receiving server checked the sender's domain signature
             push.queue(conn, account, uid, name or addr or mail.sender, mail.subject, addr, signed)
-        if fresh and away:
+        if fresh and away and not again:
             rules.reply_for(conn, account, head, cat)
         conn.execute('INSERT OR REPLACE INTO handled (account, uidvalidity, uid, sender, category, why, features) VALUES (?,?,?,?,?,?,?)',
                      (account, uidvalidity, uid, classify.address(mail.sender), cat, why, json.dumps(mail.features())))

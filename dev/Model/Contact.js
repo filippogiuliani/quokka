@@ -89,7 +89,8 @@ export class ContactModel extends AbstractModel {
 			// One address per contact. This is never persisted, so it resets on
 			// every load, and defaulting it to true meant composing to anyone
 			// with several addresses silently added all of them.
-			sendToAll: true,
+			// Quokka: the contact view has no "all addresses" box: "Write" uses the first address, as a phone's address book
+			sendToAll: false,
 
 			deleted: false,
 			readOnly: false,

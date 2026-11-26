@@ -103,3 +103,20 @@ def test_an_email_without_message_id_still_gets_a_due_date(tmp_path):
     assert svc.handle('/task', {'account': 'me@example.it', 'folder': 'INBOX', 'uid': 3, 'due': '2026-12-02'})[0] == 200
     st, out = svc.handle('/tasks', {'accounts': ['me@example.it']})
     assert [(m['subject'], m['due']) for m in out['messages']] == [('Senza id', '2026-12-02')]
+
+
+def test_one_reminder_per_device_for_all_its_mailboxes(tmp_path):
+    conn, svc = service(tmp_path, None)
+    today = datetime.date.today().isoformat()
+    conn.executemany('INSERT INTO task (account, message_id, due, subject) VALUES (?,?,?,?)', [
+        ('me@example.it', '<a@x>', today, 'Pagare la mensa'), ('work@example.it', '<b@x>', today, 'Mandare il report')])
+    conn.executemany("INSERT INTO push_sub (endpoint, account, keys, url, lang) VALUES (?, ?, '{}', 'https://q.example/', 'it')", [
+        ('https://push.example/phone', 'me@example.it'), ('https://push.example/phone', 'work@example.it'),
+        ('https://push.example/pc', 'work@example.it')])
+    conn.commit()
+    sent = []
+    nine = datetime.datetime.combine(datetime.date.today(), datetime.time(9, 1))
+    assert tasks.remind(conn, str(tmp_path), now=nine, send=lambda *a: sent.append(a) or 201) == 2
+    by = {s[0]['endpoint']: s[1] for s in sent}
+    assert 'altre 1' in by['https://push.example/phone']['body'] and 'quokka-account' not in by['https://push.example/phone']['url']
+    assert by['https://push.example/pc']['body'] == 'Mandare il report' and 'quokka-account=work%40example.it' in by['https://push.example/pc']['url']

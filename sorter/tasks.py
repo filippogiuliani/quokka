@@ -205,27 +205,38 @@ def handle_due(service, data):
 
 
 def remind(conn, data_dir, now=None, send=None):
-    """The due day's notification, at REMIND_HOUR: one per mailbox, naming what is due. Returns how many went."""
+    """The due day's notification, at REMIND_HOUR: one per device, naming what is due in all its mailboxes
+    (a device that gets the notifications of several mailboxes gets one, not one each). Returns how many went."""
     import push
+    from urllib.parse import quote
     init(conn)
     now = now or datetime.datetime.now()
     if now.hour < REMIND_HOUR:
         return 0
     today = now.date().isoformat()
+    due = {}
+    for account, subject in conn.execute("SELECT account, subject FROM task WHERE reminded = 0 AND due != '' AND due <= ? "
+                                         "ORDER BY due, account", (today,)):
+        due.setdefault(account, []).append(subject)
+    if not due:
+        return 0
+    devices = {}
+    for s in conn.execute('SELECT * FROM push_sub WHERE account IN (%s) ORDER BY at' % ','.join('?' * len(due)), list(due)):
+        devices.setdefault(s['endpoint'], []).append(s)
     sent = 0
-    for account in [r[0] for r in conn.execute('SELECT DISTINCT account FROM task WHERE reminded = 0 AND due != \'\' AND due <= ?', (today,))]:
-        rows = conn.execute("SELECT subject FROM task WHERE account = ? AND reminded = 0 AND due != '' AND due <= ? ORDER BY due",
-                            (account, today)).fetchall()
-        for s in conn.execute('SELECT * FROM push_sub WHERE account = ?', (account,)).fetchall():
-            t = TEXTS.get(s['lang'], TEXTS['it'])
-            body = rows[0][0] or '…'
-            if len(rows) > 1:
-                body += ', ' + t['more'].format(n=len(rows) - 1)
-            base = s['url'].split('#')[0].split('?')[0]
-            from urllib.parse import quote
-            data = {'title': t['title'], 'body': body, 'url': f'{base}?quokka-account={quote(account)}&quokka-tasks=1#/mailbox/INBOX',
-                    'tag': f'tasks:{account}', 'icon': base + 'quokka-icon.png'}
-            sent += push._deliver(conn, data_dir, s, data, send or push._webpush)
+    for subs in devices.values():
+        s, accounts = subs[0], [x['account'] for x in subs]
+        subjects = [x for a in accounts for x in due[a]]
+        t = TEXTS.get(s['lang'], TEXTS['it'])
+        body = subjects[0] or '…'
+        if len(subjects) > 1:
+            body += ', ' + t['more'].format(n=len(subjects) - 1)
+        base = s['url'].split('#')[0].split('?')[0]
+        which = f'quokka-account={quote(accounts[0])}&' if len(accounts) == 1 else ''
+        data = {'title': t['title'], 'body': body, 'url': f'{base}?{which}quokka-tasks=1#/mailbox/INBOX',
+                'tag': 'tasks', 'icon': base + 'quokka-icon.png'}
+        sent += push._deliver(conn, data_dir, s, data, send or push._webpush)
+    for account in due:
         conn.execute("UPDATE task SET reminded = 1 WHERE account = ? AND due != '' AND due <= ?", (account, today))
     conn.commit()
     return sent

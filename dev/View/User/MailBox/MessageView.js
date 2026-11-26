@@ -57,7 +57,7 @@ import { CATEGORIES } from 'Common/Categories';
 import { readBill, euros, dayMonth } from 'Common/Bill';
 import { inviteCard } from 'Common/Invite';
 import { snoozeEmails } from 'Common/QuokkaLater';
-import { editDue, taskDone, dueOf, dueLabel, refreshDue } from 'Common/TasksPanel';
+import { editDue, taskDone, dueOf, dueLabel, refreshDue, isLate } from 'Common/TasksPanel';
 import { setFolderETag, getFolderFromCacheList } from 'Common/Cache';
 import { loadFolders } from 'Model/FolderCollection';
 
@@ -261,7 +261,7 @@ export class MailMessageView extends AbstractViewRight {
 			translateTrigger();
 			const due = dueOf(message.messageId || `uid:${message.folder}:${message.uid}`);
 			return { due, text: due ? i18n('QUOKKA/TASK_DUE', { WHEN: dueLabel(due, true) }) : i18n('QUOKKA/TASK_NO_DUE'),
-				late: !!due && due < new Date().toISOString().slice(0, 10) };
+				late: isLate(due) };
 		});
 		this.canSnooze = ko.computed(() => {
 			const message = currentMessage(), f = message && getFolderFromCacheList(message.folder),

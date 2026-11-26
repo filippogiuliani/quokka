@@ -20,6 +20,9 @@ const lower = s => String(s || '').toLowerCase(),
 	today = () => isoDay(new Date()),
 	inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return isoDay(d); };
 
+/** a due day before today (the local day, not UTC's) */
+export const isLate = day => !!day && day < today();
+
 export const tasksDue = ko.observable(0);          // due today or before: the number next to "Da fare"
 export const taskDues = ko.observable({});         // {Message-ID: day}, for the open email
 export const tasksOpen = ko.observable(false);
@@ -127,7 +130,7 @@ const row = m => {
 		boxName: box?.name || m.account,
 		where: 'INBOX' === String(m.folder).toUpperCase() ? '' : m.folder,
 		dueText: ko.computed(() => (translateTrigger(), due() ? dueLabel(due()) : '')),
-		late: ko.computed(() => !!due() && due() < today())
+		late: ko.computed(() => isLate(due()))
 	};
 };
 

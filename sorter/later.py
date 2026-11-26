@@ -8,7 +8,8 @@ Scheduled sending: Quokka saves the email (as a draft: Bcc and attachments inclu
 ("Scheduled") of the mailbox open in the page, and tells the sorter when, and from which of the person's mailboxes.
 At that time the sorter sends it through that mailbox's SMTP server, puts a copy in its Sent folder and deletes it
 from "Programmate". Deleting it from "Programmate" before then is cancelling it. After MAX_TRIES failed sends it is
-left there, starred.
+left there, starred. Once the email has gone out it is never sent again, even when what follows (taking it out of
+"Programmate") fails: that is tried again on the next rounds.
 
 Both find the email again by its Message-ID (uids change when an email moves).
 """
@@ -35,11 +36,17 @@ CREATE TABLE IF NOT EXISTS snoozed (account TEXT NOT NULL, message_id TEXT NOT N
 CREATE TABLE IF NOT EXISTS scheduled (account TEXT NOT NULL, message_id TEXT NOT NULL, folder TEXT NOT NULL,
     send_from TEXT NOT NULL, at TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (account, message_id));
+CREATE TABLE IF NOT EXISTS woken (account TEXT NOT NULL, message_id TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (account, message_id));
 '''
+GIVE_UP_DAYS = 7          # a snoozed email that cannot come back for this long is forgotten (its folder was deleted…)
 
 
 def init(conn):
     conn.executescript(SCHEMA)
+    # sent = 1: it went out, only taking it out of the schedule folder is left (never sent again)
+    if 'sent' not in {r[1] for r in conn.execute('PRAGMA table_info(scheduled)')}:
+        conn.execute('ALTER TABLE scheduled ADD COLUMN sent INTEGER NOT NULL DEFAULT 0')
 
 
 def _when(value):
@@ -97,10 +104,13 @@ def _message_ids(imap, uids):
 
 
 def _find(imap, message_id):
-    """The uid of the email with this Message-ID in the selected folder, or None"""
+    """The uid of the email with this Message-ID in the selected folder, or None when it is not there.
+    A search the server refuses raises: "not there" would mean cancelled or moved away."""
     clean = message_id.replace('\\', '').replace('"', '')
     typ, data = imap.uid('SEARCH', None, 'HEADER', 'Message-ID', f'"{clean}"')
-    uids = [int(u) for u in (data[0] or b'').split()] if typ == 'OK' and data else []
+    if typ != 'OK':
+        raise imaplib.IMAP4.error(f'search: {data}')
+    uids = [int(u) for u in ((data or [b''])[0] or b'').split()]
     return max(uids) if uids else None
 
 
@@ -243,7 +253,7 @@ def handle_schedule(service, data, connect):
             init(c)
             c.execute('INSERT INTO scheduled (account, message_id, folder, send_from, at) VALUES (?,?,?,?,?) '
                       'ON CONFLICT (account, message_id) DO UPDATE SET folder = excluded.folder, send_from = excluded.send_from, '
-                      'at = excluded.at, tries = 0, failed = 0', (account, mid, source, send_from, at))
+                      'at = excluded.at, tries = 0, failed = 0, sent = 0', (account, mid, source, send_from, at))
         log.info('%s: an email scheduled for %s UTC, from %s', account, at, send_from)
         return 200, {'ok': True}
     except Exception as e:
@@ -260,7 +270,7 @@ def handle_scheduled(service, data):
         return 404, {'error': 'not_watched'}
     with service.conn() as c:
         init(c)
-        rows = c.execute('SELECT message_id, at, send_from, failed FROM scheduled WHERE account = ? ORDER BY at', (account,)).fetchall()
+        rows = c.execute('SELECT message_id, at, send_from, failed FROM scheduled WHERE account = ? AND sent = 0 ORDER BY at', (account,)).fetchall()
     return 200, {'emails': [{'message_id': r[0], 'at': r[1].replace(' ', 'T') + 'Z', 'from': r[2], 'failed': bool(r[3])} for r in rows]}
 
 
@@ -274,31 +284,68 @@ def _logout(imap):
 # ---------- each round (sorter.main) ----------
 
 def wake(conn, account, imap, now=None):
-    """The snoozed emails whose time came: back to INBOX, unread. Returns how many."""
+    """The snoozed emails whose time came: back to INBOX, unread. Returns how many.
+    One that cannot be moved now stays snoozed and is tried again next round (forgotten after GIVE_UP_DAYS);
+    one no longer in the folder (someone moved it) is simply forgotten. Those that came back are remembered
+    (woken) so that the round does not run the rules and the automatic reply on them again."""
     init(conn)
-    rows = conn.execute('SELECT message_id, folder FROM snoozed WHERE account = ? AND until <= ?', (account, now or _now())).fetchall()
+    now = now or _now()
+    rows = conn.execute('SELECT message_id, folder, until FROM snoozed WHERE account = ? AND until <= ?', (account, now)).fetchall()
     back = 0
-    for mid, raw in rows:
+    for mid, raw, until in rows:
+        done = False
         try:
             if imap.select(raw)[0] == 'OK':
                 uid = _find(imap, mid)
-                if uid:
+                if not uid:
+                    done = True                            # taken out of the folder by hand: nothing to do
+                else:
                     imap.uid('STORE', str(uid), '-FLAGS', '(\\Seen)')
                     if inbox.move(imap, str(uid), 'INBOX'):
+                        conn.execute('INSERT OR REPLACE INTO woken (account, message_id) VALUES (?, ?)', (account, mid))
                         back += 1
-            conn.execute('DELETE FROM snoozed WHERE account = ? AND message_id = ?', (account, mid))
+                        done = True
+                    else:
+                        log.warning('%s: a snoozed email could not go back to INBOX: tried again next round', account)
+            else:
+                log.warning('%s: snooze folder %s cannot be opened: tried again next round', account, raw)
         except (imaplib.IMAP4.error, OSError) as e:
             log.warning('%s: snoozed email back: %s: %s', account, type(e).__name__, e)
-    conn.commit()
+        if not done and until < _ago(now, GIVE_UP_DAYS):
+            log.warning('%s: a snoozed email could not come back for %d days: forgotten', account, GIVE_UP_DAYS)
+            done = True
+        if done:
+            conn.execute('DELETE FROM snoozed WHERE account = ? AND message_id = ?', (account, mid))
+        conn.commit()
     if back:
         log.info('%s: %d snoozed emails back in INBOX', account, back)
     return back
 
 
-def send_due(conn, account, imap, accounts, password_of, connect_imap, smtp_connect, now=None):
-    """The scheduled emails saved in this mailbox whose time came: sent. Returns how many."""
+def _ago(now, days):
+    t = datetime.datetime.strptime(now, '%Y-%m-%d %H:%M:%S') - datetime.timedelta(days=days)
+    return t.strftime('%Y-%m-%d %H:%M:%S')
+
+
+def woken(conn, account):
+    """Message-IDs of the emails that came back from snooze and the round has not seen yet"""
     init(conn)
-    rows = conn.execute('SELECT message_id, folder, send_from, tries FROM scheduled WHERE account = ? AND failed = 0 AND at <= ?',
+    conn.execute("DELETE FROM woken WHERE at < datetime('now', '-2 days')")
+    return {r[0] for r in conn.execute('SELECT message_id FROM woken WHERE account = ?', (account,))}
+
+
+def forget_woken(conn, account, message_id):
+    conn.execute('DELETE FROM woken WHERE account = ? AND message_id = ?', (account, message_id))
+
+
+def send_due(conn, account, imap, accounts, password_of, connect_imap, smtp_connect, now=None):
+    """The scheduled emails saved in this mailbox whose time came: sent. Returns how many.
+    Once the server took an email it is marked sent at once: taking it out of the folder may fail and is tried again,
+    but the email never goes out twice."""
+    init(conn)
+    for mid, raw in conn.execute('SELECT message_id, folder FROM scheduled WHERE account = ? AND sent = 1', (account,)).fetchall():
+        _take_out(conn, account, imap, mid, raw)
+    rows = conn.execute('SELECT message_id, folder, send_from, tries FROM scheduled WHERE account = ? AND failed = 0 AND sent = 0 AND at <= ?',
                         (account, now or _now())).fetchall()
     sent = 0
     for mid, raw, send_from, tries in rows:
@@ -308,6 +355,7 @@ def send_due(conn, account, imap, accounts, password_of, connect_imap, smtp_conn
             uid = _find(imap, mid)
             if not uid:                                   # deleted (cancelled) or moved away: nothing to send
                 conn.execute('DELETE FROM scheduled WHERE account = ? AND message_id = ?', (account, mid))
+                conn.commit()
                 log.info('%s: a scheduled email is no longer there: not sent', account)
                 continue
             typ, data = imap.uid('FETCH', str(uid), '(BODY.PEEK[])')
@@ -328,27 +376,42 @@ def send_due(conn, account, imap, accounts, password_of, connect_imap, smtp_conn
                     smtp.quit()
                 except Exception:
                     pass
-            # sent: out of the schedule folder, a copy in Sent (of the mailbox it left from)
-            imap.uid('STORE', str(uid), '+FLAGS', '(\\Deleted)')
-            imap.uid('EXPUNGE', str(uid)) if 'UIDPLUS' in {str(c).upper() for c in (imap.capabilities or ())} else imap.expunge()
-            conn.execute('DELETE FROM scheduled WHERE account = ? AND message_id = ?', (account, mid))
-            conn.commit()
-            sent += 1
-            _to_sent(acc, msg, imap if acc['user'].lower() == account.lower() else None, connect_imap)
-            log.info('%s: scheduled email sent from %s to %d recipients', account, send_from, len(rcpt))
         except Exception as e:
             log.warning('%s: scheduled email: %s: %s', account, type(e).__name__, e)
             failed = tries + 1 >= MAX_TRIES
             conn.execute('UPDATE scheduled SET tries = tries + 1, failed = ? WHERE account = ? AND message_id = ?',
                          (1 if failed else 0, account, mid))
+            conn.commit()
             if failed:
                 try:                                       # left in the folder, starred: it was not sent
                     uid = _find(imap, mid)
                     uid and imap.uid('STORE', str(uid), '+FLAGS', '(\\Flagged)')
                 except Exception:
                     pass
-    conn.commit()
+            continue
+        # it went out: from here on nothing sends it again
+        conn.execute('UPDATE scheduled SET sent = 1 WHERE account = ? AND message_id = ?', (account, mid))
+        conn.commit()
+        sent += 1
+        log.info('%s: scheduled email sent from %s to %d recipients', account, send_from, len(rcpt))
+        _to_sent(acc, msg, imap if acc['user'].lower() == account.lower() else None, connect_imap)
+        _take_out(conn, account, imap, mid, raw)
     return sent
+
+
+def _take_out(conn, account, imap, mid, raw):
+    """A sent email out of the schedule folder; when it fails the row stays (sent = 1) and the next round tries again"""
+    try:
+        if imap.select(raw)[0] != 'OK':
+            raise imaplib.IMAP4.error('schedule folder gone')
+        uid = _find(imap, mid)
+        if uid:
+            imap.uid('STORE', str(uid), '+FLAGS', '(\\Deleted)')
+            imap.uid('EXPUNGE', str(uid)) if 'UIDPLUS' in {str(c).upper() for c in (imap.capabilities or ())} else imap.expunge()
+        conn.execute('DELETE FROM scheduled WHERE account = ? AND message_id = ?', (account, mid))
+    except Exception as e:
+        log.warning('%s: a sent scheduled email could not leave the folder (tried again): %s: %s', account, type(e).__name__, e)
+    conn.commit()
 
 
 def outgoing(raw):
