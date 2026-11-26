@@ -30,7 +30,7 @@ alone. Changing it forgets every link.
 
 ## Not generic yet
 
-It relies on small changes to SnappyMail's core made in this fork (proposed upstream: `signMe` for the SSO hash,
-`?Callback=` treated as `?Callback`, and letting the provider's redirect through the Sec-Fetch check), and
-`Hub.php` is specific to Quokka's family apps (Wombat). A generic version for SnappyMail's `plugins/` would leave
+It needs no change to SnappyMail's core any more: `signMe` for the SSO hash is upstream (#2145), and the plugin itself
+(the `filter.http-paths` hook, as SnappyMail's own login plugins) reads `?Callback=` as `?Callback` and lets the
+provider's redirect through the Sec-Fetch check, only as a page load. `Hub.php` is specific to Quokka's family apps (Wombat). A generic version for SnappyMail's `plugins/` would leave
 those out and take its settings from the plugin configuration.

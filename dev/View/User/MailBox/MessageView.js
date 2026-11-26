@@ -353,7 +353,7 @@ export class MailMessageView extends AbstractViewRight {
 
 			tagsToHTML: () => currentMessage()?.flags().map(value =>
 					isAllowedKeyword(value)
-					? '<span class="focused msgflag-'+encodeHtml(value)+'">'
+					? '<span class="msgflag-'+encodeHtml(value)+'">'
 						+ encodeHtml(i18n('MESSAGE_TAGS/'+value,0,value)) + '</span>'
 					: ''
 				).join(' '),
@@ -588,9 +588,13 @@ export class MailMessageView extends AbstractViewRight {
 		this.moveOrCopy(vm, event, 2);
 	}
 
+	setSeen() {
+		setAction(MessageSetAction.SetSeen);
+	}
+
 	setUnseen() {
 		setAction(MessageSetAction.UnsetSeen);
-		currentMessage(null);
+//		this.closeMessage();
 	}
 
 	goUpCommand() {

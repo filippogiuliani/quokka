@@ -66,7 +66,7 @@ export const closeCalendar = () => {
 document.addEventListener('click', event => {
 	const a = event.target.closest?.('a');
 	if (!a || !base()) return;
-	if (a.matches('.quokka-calendar-link, .quokka-tabbar .tab-calendar')) {
+	if (a.matches('.quokka-calendar-link:not(.quokka-tasks-link), .quokka-tabbar .tab-calendar')) {
 		event.preventDefault();
 		openCalendar('#/calendar');
 	} else if (a.href && a.href.startsWith(base()) && !a.closest('#quokka-calendar')) {

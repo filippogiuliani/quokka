@@ -24,8 +24,8 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 	const
 		NAME     = 'Quokka Pocket ID',
 		AUTHOR   = 'Quokka',
-		VERSION  = '1.0',
-		RELEASE  = '2026-11-18',
+		VERSION  = '1.1',
+		RELEASE  = '2026-11-26',
 		REQUIRED = '2.36.0',
 		CATEGORY = 'Login',
 		LICENSE  = 'AGPL-3.0',
@@ -41,6 +41,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJs('js/QuokkaSso.js');
 		$this->addTemplate('templates/QuokkaSsoSettingsTab.html');
 		$this->addHook('filter.app-data', 'FilterAppData');
+		$this->addHook('filter.http-paths', 'HttpPaths');
 		$this->addPartHook('QuokkaSso', 'Start');
 		$this->addPartHook('QuokkaSsoCallback', 'Callback');
 		$this->addPartHook('QuokkaSsoLink', 'Link');
@@ -48,6 +49,28 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaSsoUnlink', 'JsonUnlink');
 		$this->addHook('quokka.main-account', 'MainAccountChanged');
 		$this->addHook('json.before-Logout', 'Logout');
+	}
+
+	/**
+	 * Before SnappyMail's Sec-Fetch check, as its login-gmail and login-o365 plugins do:
+	 * - providers that rebuild the return address write "?QuokkaSsoCallback&code=…" as "?QuokkaSsoCallback=&code=…"
+	 *   (Pocket ID does): the same name without the empty "=";
+	 * - Pocket ID's way in (?QuokkaSso, which only sends people to Pocket ID: a link from its dashboard or from another
+	 *   app) and way back (?QuokkaSsoCallback, with its own checks: the state cookie and PKCE) are page loads another
+	 *   site starts: only those, and only as page loads, are let through. Everything after them starts from Quokka.
+	 */
+	public function HttpPaths(array &$aPaths) : void
+	{
+		if (empty($aPaths[0])) {
+			return;
+		}
+		$sName = \rtrim($aPaths[0], '=');
+		if (\in_array(\strtolower($sName), array('quokkasso', 'quokkassocallback'), true)) {
+			$aPaths[0] = $sName;
+			$oConfig = \RainLoop\Api::Config();
+			$oConfig->Set('security', 'secfetch_allow',
+				\trim($oConfig->Get('security', 'secfetch_allow', '') . ';mode=navigate,dest=document', ';'));
+		}
 	}
 
 	/** Signed out: this browser no longer stands for the Pocket ID identity (the family apps go off) */

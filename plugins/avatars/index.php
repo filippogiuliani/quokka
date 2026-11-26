@@ -10,8 +10,8 @@ class AvatarsPlugin extends \RainLoop\Plugins\AbstractPlugin
 		NAME     = 'Avatars',
 		AUTHOR   = 'SnappyMail',
 		URL      = 'https://snappymail.eu/',
-		VERSION  = '1.23',
-		RELEASE  = '2026-11-11',
+		VERSION  = '1.24',
+		RELEASE  = '2026-11-23',
 		REQUIRED = '2.33.0',
 		CATEGORY = 'Contacts',
 		LICENSE  = 'MIT',
@@ -144,7 +144,8 @@ class AvatarsPlugin extends \RainLoop\Plugins\AbstractPlugin
 			\header('Content-Type: image/png');
 			\readfile(APP_INDEX_ROOT_PATH . 'quokka-icon.png');
 		} else {
-			\MailSo\Base\Http::StatusHeader(404);
+//			\MailSo\Base\Http::StatusHeader(404);
+			\MailSo\Base\Http::StatusHeader(418);
 		}
 		exit;
 	}
@@ -443,10 +444,13 @@ class AvatarsPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	private static function getFavicon(string $sDomain) : ?array
 	{
+		$domain = static::serviceDomain($sDomain);
 		$aResult = static::getUrl('https://' . $sDomain . '/favicon.ico')
-			?: static::getUrl('https://' . static::serviceDomain($sDomain) . '/favicon.ico')
-			?: static::getUrl('https://www.' . static::serviceDomain($sDomain) . '/favicon.ico')
-			?: static::getUrl("https://www.google.com/s2/favicons?sz=48&domain_url={$sDomain}")
+			?: static::getUrl("https://{$domain}/favicon.ico")
+			?: static::getUrl("https://www.{$domain}/favicon.ico")
+//			?: static::getUrl("https://www.google.com/s2/favicons?sz=48&domain_url={$sDomain}")
+//			?: static::getUrl("https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=48&url=http://{$sDomain}")
+			?: static::getUrl("https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=48&url=http://{$domain}")
 			?: static::getUrl("https://api.faviconkit.com/{$sDomain}/48")
 //			?: static::getUrl("https://api.statvoo.com/favicon/{$sDomain}")
 		;
@@ -492,13 +496,19 @@ class AvatarsPlugin extends \RainLoop\Plugins\AbstractPlugin
 		try {
 			$oResponse = $oHTTP->doRequest('GET', $sUrl);
 			if ($oResponse) {
-				if (200 === $oResponse->status && \str_starts_with($oResponse->getHeader('content-type'), 'image/')) {
+				if (200 !== $oResponse->status) {
+					\SnappyMail\Log::notice('Avatar', "error {$oResponse->status} for {$sUrl}");
+				} else if (!\str_starts_with($oResponse->getHeader('content-type'), 'image/')) {
+					\SnappyMail\Log::notice('Avatar', "error not an image at {$sUrl}");
+				} else if (100 > \strlen($oResponse->body)) {
+					\SnappyMail\Log::notice('Avatar', "error not enough bytes {$sUrl}");
+				} else {
+					// Probably ok
 					return [
 						$oResponse->getHeader('content-type'),
 						$oResponse->body
 					];
 				}
-				\SnappyMail\Log::notice('Avatar', "error {$oResponse->status} for {$sUrl}");
 			} else {
 				\SnappyMail\Log::warning('Avatar', "failed for {$sUrl}");
 			}
