@@ -31,7 +31,12 @@ LABEL org.opencontainers.image.description="Quokka: a customised SnappyMail, ngi
       org.opencontainers.image.licenses="AGPL-3.0-only"
 
 # the base image's packages brought up to date (security fixes released after it was built)
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates nginx supervisor bash
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates nginx bash python3
+# supervisor from PyPI, not Alpine's: Alpine's package drags in setuptools, which supervisor (Python >= 3.8, importlib)
+# never uses. pip is only needed here and leaves with py3-pip, so the image has neither pip nor setuptools.
+RUN apk add --no-cache py3-pip \
+ && pip install --no-cache-dir --break-system-packages --root-user-action=ignore supervisor==4.3.0 \
+ && apk del py3-pip
 
 # apcu (cache), gd (avatars, thumbnails), intl, zip (attachments as zip), sqlite (contacts), tidy (HTML clean-up), gnupg (PGP)
 RUN set -eux; \
