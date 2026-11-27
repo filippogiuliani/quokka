@@ -30,7 +30,8 @@ FROM php:8.5-fpm-alpine AS final
 LABEL org.opencontainers.image.description="Quokka: a customised SnappyMail, nginx + php-fpm on Alpine" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 
-RUN apk add --no-cache ca-certificates nginx supervisor bash
+# the base image's packages brought up to date (security fixes released after it was built)
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates nginx supervisor bash
 
 # apcu (cache), gd (avatars, thumbnails), intl, zip (attachments as zip), sqlite (contacts), tidy (HTML clean-up), gnupg (PGP)
 RUN set -eux; \

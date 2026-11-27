@@ -1,7 +1,7 @@
 # Sorter: puts a category on the new emails of the mailboxes (see sorter.py)
 FROM python:3.12-alpine
 RUN adduser -D -u 1000 sorter && mkdir -p /data && chown sorter /data
-RUN pip install --no-cache-dir cryptography==50.0.2 pywebpush==2.5.0
+RUN apk upgrade --no-cache && pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir cryptography==50.0.2 pywebpush==2.5.0
 WORKDIR /app
 COPY classify.py inbox.py later.py push.py rules.py secret.py sorter.py tasks.py ./
 USER sorter
