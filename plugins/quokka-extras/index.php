@@ -116,6 +116,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		// "All mailboxes": the INBOX of every mailbox of the person in one list (the sorter's index, sorter/inbox.py)
 		$this->addJsonHook('QuokkaUnifiedList', 'JsonUnifiedList');
 		$this->addJsonHook('QuokkaUnifiedAct', 'JsonUnifiedAct');
+		$this->addJsonHook('QuokkaUnifiedStill', 'JsonUnifiedStill');
 		$this->addJsonHook('QuokkaUnifiedSearch', 'JsonUnifiedSearch');
 		// invitations in emails (.ics): what is on in Kooka at that time, saved there, answered to the organiser
 		$this->addJsonHook('QuokkaInvite', 'JsonInvite');
@@ -948,6 +949,23 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? array('ok' => true)
 			: array('error' => 0 === $iStatus ? 'slow' : ($aOut['error'] ?? 'unavailable')));
+	}
+
+	/** {account, role | in, uids} → {still: [uids]}: after an action with no answer, which emails are still there */
+	public function JsonUnifiedStill()
+	{
+		$sAccount = $this->ownMailbox();
+		if ('' === $sAccount || '' === (string) $this->jsonParam('account', '')) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
+		}
+		[$iStatus, $aOut] = self::sorter('/still', array(
+			'account' => $sAccount,
+			'role' => (string) $this->jsonParam('role', 'inbox'),
+			'in' => \mb_substr((string) $this->jsonParam('in', ''), 0, 300),
+			'uids' => \array_slice(\array_values(\array_filter(\array_map('intval', (array) $this->jsonParam('uids', array())))), 0, 500)
+		), 60);
+		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? array('still' => $aOut['still'] ?? array())
+			: array('error' => $aOut['error'] ?? 'unavailable'));
 	}
 
 	// ---------- rules, automatic reply, snooze, scheduled sending (the sorter does them) ----------

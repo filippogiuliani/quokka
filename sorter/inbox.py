@@ -436,6 +436,52 @@ def _act(account, acc, connect, service, action, role, source, uids, data):
             pass
 
 
+def handle_still(service, data, connect):
+    """{account, role | in, uids} → {still: [uids]}: which of these emails are still in that folder, asked to the mail
+    server (after an action Quokka got no answer to: was it done?)"""
+    account = service.watched(data.get('account'))
+    role = str(data.get('role') or ('' if data.get('in') else 'inbox'))
+    named = _imap_name(str(data.get('in') or '')) if not role else ''
+    try:
+        uids = sorted({int(u) for u in (data.get('uids') or [])[:MAX_UIDS] if int(u) > 0})
+    except (TypeError, ValueError):
+        uids = []
+    if not account:
+        return 404, {'error': 'not_watched'}
+    if not uids or (role not in ROLES and not named):
+        return 400, {'error': 'invalid'}
+    source = named
+    if not named:
+        with service.conn() as c:
+            state = c.execute('SELECT raw FROM inbox_state WHERE account = ? AND role = ?', (account, role)).fetchone()
+        source = state[0] if state else 'INBOX'
+    acc = next((a for a in service.accounts() if a['user'] == account), None)
+    if not acc or connect is None:
+        return 404, {'error': 'not_watched'}
+    try:
+        imap = connect(acc)
+    except Exception as e:
+        log.warning('%s: sign-in for a check: %s: %s', account, type(e).__name__, e)
+        return 502, {'error': 'imap'}
+    try:
+        if imap.select(source, readonly=True)[0] != 'OK':
+            return 502, {'error': 'imap'}
+        typ, found = imap.uid('SEARCH', None, 'UID', ','.join(map(str, uids)))
+        if typ != 'OK':
+            return 502, {'error': 'imap'}
+        still = sorted({int(u) for u in ((found or [b''])[0] or b'').split()} & set(uids))
+        still and log.warning('%s: %s still in %s after an action with no answer', account, still[:5], source)
+        return 200, {'still': still}
+    except Exception as e:
+        log.warning('%s: check: %s: %s', account, type(e).__name__, e)
+        return 502, {'error': 'imap'}
+    finally:
+        try:
+            imap.logout()
+        except Exception:
+            pass
+
+
 def _index(service, account, role, uids, column, value):
     _write_index(service, f'UPDATE inbox SET {column} = ? WHERE account = ? AND role = ? AND uid = ?',
                  [(value, account, role, u) for u in uids])

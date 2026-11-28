@@ -298,9 +298,9 @@ export const unifiedActMany = (msgs, action, done) => {
 	groups.forEach(list => rl.pluginRemoteRequest((iError, oData) => {
 		const error = oData?.Result?.error || (iError ? 'slow' : '');
 		if ('slow' === error) {
-			// no answer in time: the mail server is slow, the action is probably still going on; the list shows
-			// what is true at the next refreshes (the emails put away stay hidden meanwhile)
-			setTimeout(() => loadUnified(), 30000);
+			// no answer in time: the mail server is slow, the action is probably still going on. A minute later the
+			// mail server is asked whether the emails put away are still where they were: if so, it did not work
+			['trash', 'archive'].includes(action) ? setTimeout(() => stillThere(list), 60000) : setTimeout(() => loadUnified(), 30000);
 		} else if (error && 'opened' !== action && !failed) {
 			failed = true;
 			list.forEach(m => gone.delete(goneKey(m)));
@@ -311,6 +311,22 @@ export const unifiedActMany = (msgs, action, done) => {
 	}, 'QuokkaUnifiedAct', { account: list[0].account, role: list[0].role, in: list[0].role ? '' : list[0].folder,
 		uids: list.map(m => m.uid), action }, 75000));
 };
+
+/** After an action with no answer: the emails still in their folder come back, with the error; else nothing is said */
+const stillThere = list => rl.pluginRemoteRequest((iError, oData) => {
+	const still = oData?.Result?.still;
+	if (iError || !Array.isArray(still)) {
+		loadUnified();                                  // could not ask: the list as the index has it
+		return;
+	}
+	const back = list.filter(m => still.includes(m.uid));
+	if (back.length) {
+		back.forEach(m => gone.delete(goneKey(m)));
+		loadUnified();
+		alert(i18n('QUOKKA/UNIFIED_FAILED'));
+	}
+}, 'QuokkaUnifiedStill', { account: list[0].account, role: list[0].role, in: list[0].role ? '' : list[0].folder,
+	uids: list.map(m => m.uid) }, 75000);
 
 /** To another of the person's mailboxes, then that address (the page starts again there) */
 /**

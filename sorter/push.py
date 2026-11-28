@@ -11,7 +11,7 @@ Quokka talks to it over the internal network (the stack's "quokka" network), sig
   POST /unsubscribe {endpoint, account?}     that mailbox on that device (no account: every mailbox)
   POST /every       {account, every}          minutes, 0 (as soon as an email arrives) to 1440
   POST /test        {account, endpoint}       a notification to that device now
-  POST /inbox, /act                           "All mailboxes": see inbox.py
+  POST /inbox, /act, /still                   "All mailboxes": see inbox.py
 
 Settings: PUSH_PORT (8025). The VAPID key is made once and kept in DATA/vapid_private.pem."""
 import base64
@@ -238,6 +238,9 @@ class Service:
         if path == '/act':
             import inbox
             return inbox.handle_act(self, data, self.connect)
+        if path == '/still':
+            import inbox
+            return inbox.handle_still(self, data, self.connect)
         if path == '/folders':
             import inbox
             return inbox.handle_refresh(self, data, self.connect)

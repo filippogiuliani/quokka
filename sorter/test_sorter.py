@@ -650,3 +650,22 @@ def test_an_action_tries_the_sign_in_once_more(tmp_path, caplog):
         assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'trash'}) == (200, {'ok': True})
     assert len(tries) == 2 and ('MOVE', '1', '"Cestino"') in imap.calls
     assert any('trash [1] in INBOX: 200 ok' in r.getMessage() for r in caplog.records)      # how long it took, in the log
+
+
+def test_after_an_action_with_no_answer_the_server_says_what_is_still_there(tmp_path):
+    db_path = str(tmp_path / 's.db')
+    sorter.db(db_path)
+
+    class Box(FakeImap):
+        def uid(self, *args):
+            self.calls.append(args)
+            if args[0] == 'SEARCH':                       # 7 was moved away, 8 is still there
+                return 'OK', [b'8']
+            return 'OK', [None]
+    imap = Box(folders=[b'(\\HasNoChildren) "." INBOX'])
+    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET,
+                       connect=lambda acc: imap)
+    assert svc.handle('/still', {'account': 'me@example.it', 'role': 'inbox', 'uids': [7, 8]}) == (200, {'still': [8]})
+    assert imap.calls[-1] == ('SEARCH', None, 'UID', '7,8')
+    assert svc.handle('/still', {'account': 'nobody@example.it', 'uids': [7]})[0] == 404
+    assert svc.handle('/still', {'account': 'me@example.it', 'uids': []})[0] == 400
