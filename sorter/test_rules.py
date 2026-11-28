@@ -382,7 +382,9 @@ def test_a_snoozed_email_that_cannot_move_stays_snoozed(tmp_path):
     imap = MemImap({'"INBOX"': {}, '"Posticipate"': {4: [raw_mail('Anna <anna@example.it>', 'Bolletta'), {'\\Seen'}]}})
     mid = re.search(rb'Message-ID: (<[^>]+>)', imap.box['"Posticipate"'][4][0]).group(1).decode()
     conn.execute("INSERT INTO snoozed (account, message_id, folder, until) VALUES ('me@example.it', ?, '\"Posticipate\"', '2026-01-01 00:00:00')", (mid,))
-    imap.capabilities = ('IMAP4REV1',)                                          # no MOVE, no UIDPLUS: it cannot move
+    imap.capabilities = ('IMAP4REV1',)                                          # no MOVE: COPY, which this server refuses
+    real_uid = imap.uid
+    imap.uid = lambda cmd, *a: ('NO', [b'over quota']) if cmd == 'COPY' else real_uid(cmd, *a)
     assert later.wake(conn, 'me@example.it', imap, now='2026-01-01 01:00:00') == 0
     assert conn.execute('SELECT COUNT(*) FROM snoozed').fetchone()[0] == 1         # kept, tried again
     assert later.wake(conn, 'me@example.it', imap, now='2026-01-09 01:00:00') == 0

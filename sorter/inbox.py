@@ -504,15 +504,36 @@ def _write_index(service, sql, rows):
 
 
 def move(imap, uidset, target):
+    """These emails of the selected folder to another one: MOVE, else COPY and then removed (expunge_only)"""
     caps = {str(c).upper() for c in (imap.capabilities or ())}
     if 'MOVE' in caps:
         return imap.uid('MOVE', uidset, target)[0] == 'OK'
-    if 'UIDPLUS' not in caps:
-        return False                      # without UID EXPUNGE other emails marked deleted would go too
     if imap.uid('COPY', uidset, target)[0] != 'OK':
         return False
-    imap.uid('STORE', uidset, '+FLAGS', '(\\Deleted)')
-    return imap.uid('EXPUNGE', uidset)[0] == 'OK'
+    return expunge_only(imap, uidset)
+
+
+def expunge_only(imap, uidset):
+    """These emails of the selected folder removed for good, and no other one. With UIDPLUS: UID EXPUNGE. Without it
+    (Aruba's servers) EXPUNGE removes every email marked deleted in the folder: the others marked deleted lose the
+    mark for that moment and get it back right after."""
+    if 'UIDPLUS' in {str(c).upper() for c in (imap.capabilities or ())}:
+        imap.uid('STORE', uidset, '+FLAGS', '(\\Deleted)')
+        return imap.uid('EXPUNGE', uidset)[0] == 'OK'
+    mine = {int(u) for u in str(uidset).split(',') if u.strip().isdigit()}
+    typ, data = imap.uid('SEARCH', None, 'DELETED')
+    if typ != 'OK':
+        return False
+    others = sorted({int(u) for u in ((data or [b''])[0] or b'').split()} - mine)
+    spare = ','.join(map(str, others))
+    if others and imap.uid('STORE', spare, '-FLAGS', '(\\Deleted)')[0] != 'OK':
+        return False
+    try:
+        imap.uid('STORE', uidset, '+FLAGS', '(\\Deleted)')
+        return imap.expunge()[0] == 'OK'
+    finally:
+        if others:
+            imap.uid('STORE', spare, '+FLAGS', '(\\Deleted)')
 
 
 _LIST = re.compile(rb'^\((?P<flags>[^)]*)\) (?:"(?:[^"\\]|\\.)*"|NIL) (?P<name>.+)$')

@@ -400,6 +400,10 @@ class FakeImap:
     def list(self):
         return 'OK', list(self.folders)
 
+    def expunge(self):
+        self.calls.append(('EXPUNGE',))
+        return 'OK', [None]
+
     def logout(self):
         pass
 
@@ -424,9 +428,11 @@ def test_actions_go_to_the_mail_server_and_the_index(tmp_path):
     assert imap.calls[-1] == ('MOVE', '3', '"Gi&AOA- letti"')            # Quokka's folder, in IMAP's UTF-7
     left = [tuple(r) for r in sqlite3_rows(db_path, 'SELECT uid, flagged FROM inbox')]
     assert left == []
-    # no MOVE and no UIDPLUS: refused rather than expunge other people's deleted emails
-    svc.connect = lambda acc: FakeImap(caps=('IMAP4REV1',), folders=[b'(\\Trash) "." Trash'])
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [9], 'action': 'trash'})[0] == 502
+    # no MOVE and no UIDPLUS (Aruba's servers): copied, then only that one expunged (see the test below)
+    plain = FakeImap(caps=('IMAP4REV1',), folders=[b'(\\Trash) "." Trash'])
+    svc.connect = lambda acc: plain
+    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [9], 'action': 'trash'})[0] == 200
+    assert plain.calls[0] == ('COPY', '9', '"Trash"') and ('STORE', '9', '+FLAGS', '(\\Deleted)') in plain.calls
     svc.connect = lambda acc: FakeImap(folders=[b'(\\HasNoChildren) "." INBOX'])
     assert svc.handle('/act', {'account': 'me@example.it', 'uids': [9], 'action': 'trash'}) == (409, {'error': 'no_folder'})
 
@@ -669,3 +675,36 @@ def test_after_an_action_with_no_answer_the_server_says_what_is_still_there(tmp_
     assert imap.calls[-1] == ('SEARCH', None, 'UID', '7,8')
     assert svc.handle('/still', {'account': 'nobody@example.it', 'uids': [7]})[0] == 404
     assert svc.handle('/still', {'account': 'me@example.it', 'uids': []})[0] == 400
+
+
+class PlainImap:
+    """A server without MOVE and UIDPLUS, as Aruba's: {uid: flags} of one folder, EXPUNGE takes every \\Deleted"""
+
+    def __init__(self, mails):
+        self.capabilities, self.mails, self.copied = ('IMAP4REV1', 'IDLE'), mails, []
+
+    def uid(self, cmd, *args):
+        if cmd == 'COPY':
+            self.copied += args[0].split(',')
+            return 'OK', [None]
+        if cmd == 'SEARCH':
+            return 'OK', [' '.join(str(u) for u, f in self.mails.items() if '\\Deleted' in f).encode()]
+        if cmd == 'STORE':
+            for u in args[0].split(','):
+                (self.mails[int(u)].add if args[1].startswith('+') else self.mails[int(u)].discard)('\\Deleted')
+            return 'OK', [None]
+        raise AssertionError(cmd)
+
+    def expunge(self):
+        for u in [u for u, f in self.mails.items() if '\\Deleted' in f]:
+            del self.mails[u]
+        return 'OK', [None]
+
+
+def test_without_move_and_uidplus_only_the_chosen_email_goes(tmp_path):
+    """EXPUNGE removes every email marked deleted: those marked by someone else keep their mark and stay"""
+    import inbox
+    imap = PlainImap({1: set(), 2: {'\\Deleted', '\\Seen'}, 3: set(), 4: {'\\Deleted'}})
+    assert inbox.move(imap, '3', '"INBOX.Trash"')
+    assert imap.copied == ['3'] and sorted(imap.mails) == [1, 2, 4]
+    assert imap.mails[2] == {'\\Deleted', '\\Seen'} and imap.mails[4] == {'\\Deleted'}       # marks back

@@ -406,8 +406,8 @@ def _take_out(conn, account, imap, mid, raw):
             raise imaplib.IMAP4.error('schedule folder gone')
         uid = _find(imap, mid)
         if uid:
-            imap.uid('STORE', str(uid), '+FLAGS', '(\\Deleted)')
-            imap.uid('EXPUNGE', str(uid)) if 'UIDPLUS' in {str(c).upper() for c in (imap.capabilities or ())} else imap.expunge()
+            if not inbox.expunge_only(imap, str(uid)):
+                raise imaplib.IMAP4.error('expunge refused')
         conn.execute('DELETE FROM scheduled WHERE account = ? AND message_id = ?', (account, mid))
     except Exception as e:
         log.warning('%s: a sent scheduled email could not leave the folder (tried again): %s: %s', account, type(e).__name__, e)
