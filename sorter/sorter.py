@@ -81,6 +81,11 @@ FAILURES_OFF = 5
 def db(path=None):
     conn = sqlite3.connect(path or os.path.join(DATA, 'sorter.db'))
     conn.row_factory = sqlite3.Row
+    # WAL: Quokka's reads (the list of "All mailboxes", to do…) no longer wait for a round that is writing
+    try:
+        conn.execute('PRAGMA journal_mode=WAL')
+    except sqlite3.Error as e:
+        log.warning('database journal: %s', e)
     conn.executescript(SCHEMA)
     push.init(conn)
     inbox.init(conn)

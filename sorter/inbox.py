@@ -30,6 +30,7 @@ import email.utils
 import logging
 import os
 import re
+import sqlite3
 import time
 
 log = logging.getLogger('sorter.inbox')
@@ -406,8 +407,7 @@ def handle_act(service, data, connect):
             return 409, {'error': 'no_folder'}
         if not move(imap, uidset, target):
             return 502, {'error': 'imap'}
-        with service.conn() as c:
-            c.executemany('DELETE FROM inbox WHERE account = ? AND role = ? AND uid = ?', [(account, role, u) for u in uids])
+        _write_index(service, 'DELETE FROM inbox WHERE account = ? AND role = ? AND uid = ?', [(account, role, u) for u in uids])
         return 200, {'ok': True}
     except Exception as e:
         log.warning('%s: %s %s: %s: %s', account, action, uids[:5], type(e).__name__, e)
@@ -420,11 +420,24 @@ def handle_act(service, data, connect):
 
 
 def _index(service, account, role, uids, column, value):
-    with service.conn() as c:
-        init(c)
-        c.executemany(f'UPDATE inbox SET {column} = ? WHERE account = ? AND role = ? AND uid = ?',
-                      [(value, account, role, u) for u in uids])
+    _write_index(service, f'UPDATE inbox SET {column} = ? WHERE account = ? AND role = ? AND uid = ?',
+                 [(value, account, role, u) for u in uids])
     return 200, {'ok': True}
+
+
+def _write_index(service, sql, rows):
+    """The index follows what the mail server already did. When a round holds the database (a slow mail server can keep
+    it for long), it is not waited for: the action did happen, and the round's own reading of the folders brings the
+    index up to date. Waiting made Quokka give up, show an error and put back an email that was gone."""
+    try:
+        c = sqlite3.connect(service.db_path, timeout=2)
+        try:
+            with c:
+                c.executemany(sql, rows)
+        finally:
+            c.close()
+    except sqlite3.Error as e:
+        log.info('index not updated now (%s): the next round does it', e)
 
 
 def move(imap, uidset, target):

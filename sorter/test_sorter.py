@@ -606,3 +606,25 @@ def test_the_folders_of_every_mailbox_for_the_column(tmp_path):
     out = svc.handle('/folders', {'account': 'ME@example.it'})
     assert out[0] == 200 and [f['name'] for f in out[1]['folders']][-1] == 'Lavoro.Clienti'
     assert svc.handle('/folders', {'account': 'nobody@example.it'})[0] == 404
+
+
+def test_an_action_done_on_the_server_is_not_an_error_while_a_round_holds_the_database(tmp_path):
+    """The round writing (a slow mail server keeps it long): the email is moved, Quokka is told so at once"""
+    import sqlite3
+    import time as _time
+    db_path = str(tmp_path / 's.db')
+    conn = sorter.db(db_path)
+    _row(conn, 'me@example.it', 1, 1, 'm1')
+    conn.commit()
+    imap = FakeImap(folders=[b'(\\HasNoChildren) "." INBOX', b'(\\HasNoChildren \\Trash) "." "Cestino"'])
+    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET,
+                       connect=lambda acc: imap)
+    holder = sqlite3.connect(db_path)
+    holder.execute('BEGIN IMMEDIATE')                          # the round, in the middle of its writing
+    holder.execute("UPDATE inbox SET subject = subject")
+    t = _time.time()
+    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'trash'}) == (200, {'ok': True})
+    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'seen'}) == (200, {'ok': True})
+    assert _time.time() - t < 8 and imap.calls[-1][0] == 'STORE' and ('MOVE', '1', '"Cestino"') in imap.calls
+    holder.rollback()
+    holder.close()
