@@ -386,14 +386,29 @@ def handle_act(service, data, connect):
     acc = next((a for a in service.accounts() if a['user'] == account), None)
     if not acc or connect is None:
         return 404, {'error': 'not_watched'}
+    started = time.monotonic()
+    status, out = _act(account, acc, connect, service, action, role, source, uids, data)
+    took = time.monotonic() - started
+    (log.info if status == 200 else log.warning)('%s: %s %s in %s: %s %s (%.1f s)', account, action, uids[:5], source,
+                                                 status, out.get('error', 'ok'), took)
+    return status, out
+
+
+def _act(account, acc, connect, service, action, role, source, uids, data):
+    imap = None
+    for attempt in (1, 2):              # a mail server may refuse a sign-in now and then (too many at once): once more
+        try:
+            imap = connect(acc)
+            break
+        except Exception as e:
+            log.warning('%s: sign-in for %s (try %d): %s: %s', account, action, attempt, type(e).__name__, e)
+            if attempt == 2:
+                return 502, {'error': 'imap'}
+            time.sleep(2)
     try:
-        imap = connect(acc)
-    except Exception as e:
-        log.warning('%s: %s: %s', account, type(e).__name__, e)
-        return 502, {'error': 'imap'}
-    try:
-        typ, _ = imap.select(source)
+        typ, why = imap.select(source)
         if typ != 'OK':
+            log.warning('%s: folder %s not opened: %s', account, source, why)
             return 502, {'error': 'imap'}
         uidset = ','.join(map(str, uids))
         if action in FLAG_ACTIONS:
@@ -406,6 +421,8 @@ def handle_act(service, data, connect):
         if not target:
             return 409, {'error': 'no_folder'}
         if not move(imap, uidset, target):
+            log.warning('%s: the server refused moving to %s (capabilities: %s)', account, target,
+                        ' '.join(sorted(str(c) for c in (imap.capabilities or ()))))
             return 502, {'error': 'imap'}
         _write_index(service, 'DELETE FROM inbox WHERE account = ? AND role = ? AND uid = ?', [(account, role, u) for u in uids])
         return 200, {'ok': True}

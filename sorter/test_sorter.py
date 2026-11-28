@@ -628,3 +628,25 @@ def test_an_action_done_on_the_server_is_not_an_error_while_a_round_holds_the_da
     assert _time.time() - t < 8 and imap.calls[-1][0] == 'STORE' and ('MOVE', '1', '"Cestino"') in imap.calls
     holder.rollback()
     holder.close()
+
+
+def test_an_action_tries_the_sign_in_once_more(tmp_path, caplog):
+    import imaplib
+    import logging
+    db_path = str(tmp_path / 's.db')
+    conn = sorter.db(db_path)
+    _row(conn, 'me@example.it', 1, 1, 'm1')
+    conn.commit()
+    imap = FakeImap(folders=[b'(\\HasNoChildren) "." INBOX', b'(\\HasNoChildren \\Trash) "." "Cestino"'])
+    tries = []
+
+    def connect(acc):
+        tries.append(1)
+        if len(tries) == 1:
+            raise imaplib.IMAP4.error(b'[AUTHENTICATIONFAILED] Authentication failed.')
+        return imap
+    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET, connect=connect)
+    with caplog.at_level(logging.INFO, logger='sorter'):
+        assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'trash'}) == (200, {'ok': True})
+    assert len(tries) == 2 and ('MOVE', '1', '"Cestino"') in imap.calls
+    assert any('trash [1] in INBOX: 200 ok' in r.getMessage() for r in caplog.records)      # how long it took, in the log

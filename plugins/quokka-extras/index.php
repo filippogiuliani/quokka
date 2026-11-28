@@ -939,8 +939,15 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 				$aData['folder'] = $sFolder;
 			}
 		}
-		[$iStatus, $aOut] = self::sorter('/act', $aData, 30);
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? array('ok' => true) : array('error' => $aOut['error'] ?? 'unavailable'));
+		// a slow mail server can take a while (a new sign-in for each action): no answer is "slow", not "failed"
+		$fStart = \microtime(true);
+		[$iStatus, $aOut] = self::sorter('/act', $aData, 60);
+		if (200 !== $iStatus) {
+			\error_log(\sprintf('Quokka: %s on %s: sorter answered %d %s after %.1f s', $sAction, $sAccount, $iStatus,
+				$aOut['error'] ?? '-', \microtime(true) - $fStart));
+		}
+		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? array('ok' => true)
+			: array('error' => 0 === $iStatus ? 'slow' : ($aOut['error'] ?? 'unavailable')));
 	}
 
 	// ---------- rules, automatic reply, snooze, scheduled sending (the sorter does them) ----------

@@ -187,6 +187,11 @@ const item = m => {
 
 let seq = 0, timer = 0, shownRole = '';
 
+// emails just put in the Trash or the Archive: hidden from what the index answers meanwhile (the sorter may still
+// be moving them, and a refresh would bring them back for a while)
+const gone = new Map(),
+	goneKey = m => lower(m.account) + '\n' + m.role + '\n' + m.folder + '\n' + m.uid;
+
 /** (Re)load the list; more: the next page after the ones shown */
 export const loadUnified = more => {
 	if (!hasMailboxes()) return;
@@ -216,7 +221,10 @@ export const loadUnified = more => {
 		unifiedPending(r.pending || []);
 		r.folders && !more && boxFolders(Object.fromEntries(Object.entries(r.folders).map(([k, v]) => [lower(k), v])));
 		unifiedMore(!!r.more);
-		const items = (r.messages || []).map(item);
+		const items = (r.messages || []).map(item).filter(m => {
+			const until = gone.get(goneKey(m));
+			return !until || until < Date.now();
+		});
 		more ? unifiedMessages.push(...items) : unifiedMessages(items);
 		more || searchEverywhere(params.text, n);
 	}, 'QuokkaUnifiedList', params);
@@ -283,19 +291,25 @@ export const unifiedActMany = (msgs, action, done) => {
 		groups.get(key).push(msg);
 		msg.checked(false);
 		actHere(msg, action);
+		['trash', 'archive'].includes(action) && gone.set(goneKey(msg), Date.now() + 180000);
 	});
 	let left = groups.size, failed = false;
 	left || done?.();
 	groups.forEach(list => rl.pluginRemoteRequest((iError, oData) => {
-		const error = iError || oData?.Result?.error;
-		if (error && 'opened' !== action && !failed) {
+		const error = oData?.Result?.error || (iError ? 'slow' : '');
+		if ('slow' === error) {
+			// no answer in time: the mail server is slow, the action is probably still going on; the list shows
+			// what is true at the next refreshes (the emails put away stay hidden meanwhile)
+			setTimeout(() => loadUnified(), 30000);
+		} else if (error && 'opened' !== action && !failed) {
 			failed = true;
+			list.forEach(m => gone.delete(goneKey(m)));
 			loadUnified();                              // as it really is
 			alert(i18n('no_folder' === error ? 'QUOKKA/UNIFIED_NO_FOLDER' : 'QUOKKA/UNIFIED_FAILED'));
 		}
 		--left || done?.();
 	}, 'QuokkaUnifiedAct', { account: list[0].account, role: list[0].role, in: list[0].role ? '' : list[0].folder,
-		uids: list.map(m => m.uid), action }));
+		uids: list.map(m => m.uid), action }, 75000));
 };
 
 /** To another of the person's mailboxes, then that address (the page starts again there) */
