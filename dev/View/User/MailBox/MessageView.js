@@ -27,7 +27,7 @@ import {
 import { encodeHtml } from 'Common/Html';
 import { mailBox } from 'Common/Links';
 import { arrayLength } from 'Common/Utils';
-import { download, downloadZip, mailToHelper, showMessageComposer, moveAction } from 'Common/UtilsUser';
+import { download, downloadZip, mailToHelper, showMessageComposer, moveAction, unrouteMessage } from 'Common/UtilsUser';
 import { isFullscreen, exitFullscreen, toggleFullscreen } from 'Common/Fullscreen';
 
 import { SMAudio } from 'Common/Audio';
@@ -45,7 +45,6 @@ import * as Local from 'Storage/Client';
 
 import Remote from 'Remote/User/Fetch';
 
-import { decorateKoCommands } from 'Knoin/Knoin';
 import { AbstractViewRight } from 'Knoin/AbstractViews';
 
 import { PgpUserStore } from 'Stores/User/Pgp';
@@ -119,28 +118,14 @@ export class MailMessageView extends AbstractViewRight {
 				createCommand(() => {
 					const message = currentMessage();
 					if (message) {
-						currentMessage(null);
+						history.back();
+//						this.closeMessage();
 						rl.app.moveMessagesToFolderType(folderType, message.folder, new Set([message.uid]), bDelete);
 					}
 				}, this.messageVisible),
+
 			createCommandSetHelper = action =>
-				createCommand(() => setAction(action), this.messageVisible),
-			createCommandDeleteHelper = () =>
-				createCommand(() => {
-					/**
-					 * When FolderUserStore.trashFolder is set to "Do not use",
-					 * flag as \Deleted for removal by later EXPUNGE
-					 */
-					if (UNUSED_OPTION_VALUE === FolderUserStore.trashFolder()) {
-						setAction(MessageSetAction.SetDeleted);
-					} else {
-						const message = currentMessage();
-						if (message) {
-							currentMessage(null);
-							rl.app.moveMessagesToFolderType(FolderType.Trash, message.folder, new Set([message.uid]));
-						}
-					}
-				}, this.messageVisible);
+				createCommand(() => setAction(action), this.messageVisible);
 
 		this.msgDefaultAction = SettingsUserStore.msgDefaultAction;
 		this.simpleAttachmentsList = SettingsUserStore.simpleAttachmentsList;
@@ -303,7 +288,8 @@ export class MailMessageView extends AbstractViewRight {
 			if (!message || this.unsubscribeBusy()) return;
 			const who = message.from?.[0]?.name || message.from?.[0]?.email || i18n('QUOKKA/UNSUBSCRIBE_THIS_SENDER');
 			AskPopupView.showModal([
-				i18n('QUOKKA/UNSUBSCRIBE_ASK', { WHO: who }),
+				// the question is shown as HTML (AskPopupView): the sender's name is the sender's own text
+				i18n('QUOKKA/UNSUBSCRIBE_ASK', { WHO: encodeHtml(who) }),
 				() => {
 					this.unsubscribeBusy(true);
 					this.unsubscribeStatus(i18n('QUOKKA/UNSUBSCRIBING'));
@@ -425,10 +411,7 @@ export class MailMessageView extends AbstractViewRight {
 
 			pgpSupported: () => currentMessage() && PgpUserStore.isSupported(),
 
-			canBeUndeleted: () => currentMessage()?.isDeleted(),
-
-			messageListOrViewLoading:
-				() => MessagelistUserStore.isLoading() | MessageUserStore.loading()
+			canBeUndeleted: () => currentMessage()?.isDeleted()
 		});
 
 		addSubscribablesTo(this, {
@@ -464,21 +447,28 @@ export class MailMessageView extends AbstractViewRight {
 
 //		this.deleteCommand = createCommandActionHelper(FolderType.Trash);
 		// User setting hideDeleted || immediatelyMoveToTrash ??
-		this.deleteCommand = createCommandDeleteHelper();
+		this.deleteCommand = createCommand(() => {
+				/**
+				 * When FolderUserStore.trashFolder is set to "Do not use",
+				 * flag as \Deleted for removal by later EXPUNGE
+				 */
+				if (UNUSED_OPTION_VALUE === FolderUserStore.trashFolder()) {
+					setAction(MessageSetAction.SetDeleted);
+				} else {
+					const message = currentMessage();
+					if (message) {
+						history.back();
+//						this.closeMessage();
+						rl.app.moveMessagesToFolderType(FolderType.Trash, message.folder, new Set([message.uid]));
+					}
+				}
+			}, this.messageVisible);
 		// User setting !hideDeleted && !immediatelyMoveToTrash ??
 		this.undeleteCommand = createCommandSetHelper(MessageSetAction.UnsetDeleted);
 		this.deleteWithoutMoveCommand = createCommandActionHelper(FolderType.Trash, true);
 		this.archiveCommand = createCommandActionHelper(FolderType.Archive);
 		this.spamCommand = createCommandActionHelper(FolderType.Junk);
 		this.notSpamCommand = createCommandActionHelper(FolderType.Inbox);
-
-		decorateKoCommands(this, {
-			editCommand: self => self.messageVisible(),
-			moveCommand: self => self.messageVisible(),
-			copyCommand: self => self.messageVisible(),
-			goUpCommand: self => !self.messageListOrViewLoading(),
-			goDownCommand: self => !self.messageListOrViewLoading()
-		});
 	}
 
 	toggleFullInfo() {
@@ -553,18 +543,7 @@ export class MailMessageView extends AbstractViewRight {
 	}
 
 	closeMessage() {
-		currentMessage(null);
-		// The address bar still named the message that just closed, so a reload
-		// or a shared link would have reopened it. Replace rather than push: the
-		// entry this is undoing was pushed when the message opened, so Back still
-		// goes back to wherever the reader came from.
-		const folder = FolderUserStore.currentFolder();
-		folder && hasher.replaceHash(mailBox(
-			folder.fullNameHash,
-			mailRoute.page(),
-			mailRoute.search(),
-			mailRoute.threadUid()
-		));
+		unrouteMessage();
 	}
 
 	editCommand() {
@@ -598,15 +577,11 @@ export class MailMessageView extends AbstractViewRight {
 	}
 
 	goUpCommand() {
-		fireEvent('mailbox.message-list.selector.go-up',
-			!!currentMessage() // bForceSelect
-		);
+		fireEvent('mailbox.message-list.selector.go-up', true);
 	}
 
 	goDownCommand() {
-		fireEvent('mailbox.message-list.selector.go-down',
-			!!currentMessage() // bForceSelect
-		);
+		fireEvent('mailbox.message-list.selector.go-down', true);
 	}
 
 	/**
@@ -697,7 +672,7 @@ export class MailMessageView extends AbstractViewRight {
 						AppUserStore.focusedState(ScopeMessageList);
 					}
 				} else if (!preview) {
-					currentMessage(null);
+					this.closeMessage();
 				} else {
 					AppUserStore.focusedState(ScopeMessageList);
 				}

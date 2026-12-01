@@ -90,14 +90,12 @@ export class MailBoxUserScreen extends AbstractScreen {
 				MessagelistUserStore.listSearch(mailRoute.search());
 				MessagelistUserStore.threadUid(mailRoute.threadUid());
 				MessagelistUserStore.reload(false, false, setRouteMessage);
-			} else if (messageUid) {
-				// A message in the current mailbox is selected
+			} else {
+				// A message in the current mailbox might be selected
 				const current = MessageUserStore.message();
-				if (!current || current.uid != messageUid || current.folder !== folder.fullName) {
+				if (!messageUid || !current || current.uid != messageUid || current.folder !== folder.fullName) {
 					setRouteMessage();
 				}
-			} else {
-				MessageUserStore.message(null);
 			}
 		} else {
 			console.warn('FolderUserStore not yet loaded');
@@ -149,7 +147,7 @@ export class MailBoxUserScreen extends AbstractScreen {
 			}],
 			// Message: {folder}/m{uid}(/p{int})?(/{search})?
 			[/^([^/]+)\/m([1-9][0-9]*)(?:\/p([1-9][0-9]*))?(?:\/(.+))?$/, { normalize_: (request, vals) =>
-				[folder(request, vals), pInt(vals[2]), pString(vals[3]), pInt(vals[1])]
+				[folder(request, vals), pInt(vals[2]), decodeURI(pString(vals[3])), pInt(vals[1])]
 			}],
 			// Page: {folder}/p{int}(/{search})?
 			[/^([^/]+)\/p([1-9][0-9]*)(?:\/(.+))?$/, { normalize_: fNormS }]

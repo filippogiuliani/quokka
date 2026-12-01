@@ -272,8 +272,8 @@ class Message implements \JsonSerializable
 					}
 				}
 				// https://github.com/the-djmaze/snappymail/issues/1228
-				else if (\preg_match('@([\\d\\.]+)/([\\d\\.]+)@', $spam, $value)
-				  || \preg_match('@([\\d\\.]+)/([\\d\\.]+)@', $oHeaders->ValueByName(MimeHeader::X_SPAM_INFO), $value)
+				else if (\preg_match('@(-?[\d\.]+)/([\d\.]+)@', $spam, $value)
+				  || \preg_match('@(-?[\d\.]+)/([\d\.]+)@', $oHeaders->ValueByName(MimeHeader::X_SPAM_INFO), $value)
 				) {
 					if ($threshold = \floatval($value[2])) {
 						$oMessage->setSpamScore(100 * \floatval($value[1]) / $threshold);
@@ -399,7 +399,7 @@ class Message implements \JsonSerializable
 					$oMessage->pgpSigned['body'] = $sPgpText;
 				}
 				$sPgpSignatureText = $oFetchResponse->GetFetchValue(FetchType::BODY.'['.$oMessage->pgpSigned['sigPartId'].']');
-				if ($sPgpSignatureText && 0 < \strpos($sPgpSignatureText, 'BEGIN PGP SIGNATURE')) {
+				if ($sPgpSignatureText && \SnappyMail\PGP\Signature::validate($sPgpSignatureText)) {
 					$oMessage->pgpSigned['signature'] = $oPart->SubParts()[0]->PartID();
 				}
 */

@@ -13,6 +13,7 @@ import { showScreenPopup } from 'Knoin/Knoin';
 
 import { AccountPopupView } from 'View/Popup/Account';
 import { AskPopupView } from 'View/Popup/Ask';
+import { encodeHtml } from 'Common/Html';
 import { i18n, getNotification, translateTrigger } from 'Common/Translator';
 import { koComputable } from 'External/ko';
 import * as Boxes from 'Settings/User/Boxes';
@@ -109,7 +110,7 @@ export class UserSettingsAccounts /*extends AbstractViewSettings*/ {
 	makeMain(account) {
 		const order = [account.email, ...AccountUserStore.map(item => item.email).filter(email => email !== account.email)];
 		AskPopupView.showModal([
-			i18n('QUOKKA/MAKE_MAIN_ASK', { EMAIL: account.label() }),
+			i18n('QUOKKA/MAKE_MAIN_ASK', { EMAIL: encodeHtml(account.label()) }),   // shown as HTML (AskPopupView)
 			() => Remote.request('AccountMakeMain', (iError, data) => {
 				if (!iError && data?.Result) {
 					rl.route.root();
