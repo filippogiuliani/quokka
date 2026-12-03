@@ -17,7 +17,41 @@
 		form.append(box);
 	});
 
-	// Settings → Sign-in: the devices this mailbox opens from, new devices asking to come in, forget them
+	// A linked phone scanned a new device's QR code: <webmail>#login-oidc-pair=<id>.<key>. The part after # never
+	// reaches a server; it is kept for this tab (through a sign-in, if needed) and taken out of the address at once.
+	const PAIR = 'login-oidc-pair';
+	const m = location.hash.match(/^#login-oidc-pair=([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]{43})$/);
+	if (m) {
+		try { sessionStorage.setItem(PAIR, m[1] + '.' + m[2]); } catch (e) {}
+		history.replaceState(null, '', location.pathname + location.search);
+	}
+	const pairNow = () => {
+		let v = null;
+		try { v = sessionStorage.getItem(PAIR); sessionStorage.removeItem(PAIR); } catch (e) {}
+		const [id, key] = (v || '').split('.');
+		if (!id || !key) return;
+		rl.pluginRemoteRequest((iError, oData) => {
+			const r = oData?.Result;
+			if (iError || !r || r.error) {
+				alert(rl.i18n('LOGIN_OIDC/PAIR_GONE'));
+				return;
+			}
+			if (!confirm(rl.i18n('LOGIN_OIDC/PAIR_ASK', { NAME: r.name }))) return;
+			rl.pluginRemoteRequest((iError2, oData2) => {
+				const r2 = oData2?.Result;
+				alert(rl.i18n(!iError2 && r2?.ok ? 'LOGIN_OIDC/PAIR_DONE'
+					: 'not_this_device' === r2?.error ? 'LOGIN_OIDC/PAIR_NOT_HERE'
+					: 'off' === r2?.error ? 'LOGIN_OIDC/PAIR_OFF' : 'LOGIN_OIDC/PAIR_GONE'));
+			}, 'LoginOidcPairConfirm', { id, key });
+		}, 'LoginOidcPairInfo', { id });
+	};
+	// once signed in (the mail or the settings are on screen)
+	addEventListener('rl-view-model', e => {
+		const id = e.detail?.viewModelTemplateID || '';
+		if (/^(MailMessageList|SettingsPane|MailFolderList)$/.test(id)) setTimeout(pairNow, 300);
+	});
+
+	// Settings → Sign-in: the devices this mailbox opens from, pairing by QR code, forget them
 	class LoginOidcSettings
 	{
 		constructor()
@@ -26,7 +60,14 @@
 			this.email = ko.observable('');
 			this.provider = ko.observable('');
 			this.devices = ko.observableArray([]);
-			this.asks = ko.observableArray([]);
+			this.pairing = ko.observable(false);
+			this.pairingText = ko.computed(() => rl.i18n('LOGIN_OIDC/PAIRING'));
+			this.pairing.subscribe(on => this.loading || rl.pluginRemoteRequest((iError, oData) => {
+				if (iError || !oData?.Result) {
+					this.message(rl.i18n('LOGIN_OIDC/FAILED'));
+					this.loading = true; this.pairing(!on); this.loading = false;
+				}
+			}, 'LoginOidcSetPairing', { on: on ? 1 : 0 }));
 			this.message = ko.observable('');
 			this.linkedText = ko.computed(() => rl.i18n('LOGIN_OIDC/LINKED', { EMAIL: esc(this.email()), PROVIDER: esc(this.provider()) }));
 			this.titleText = ko.computed(() => rl.i18n('LOGIN_OIDC/SETTINGS_TITLE', { PROVIDER: this.provider() || 'OpenID Connect' }));
@@ -37,14 +78,6 @@
 		{
 			this.message('');
 			this.load();
-			// while the page is open: a new device asking shows up by itself
-			clearInterval(this.timer);
-			this.timer = setInterval(() => this.load(), 5000);
-		}
-
-		onHide()
-		{
-			clearInterval(this.timer);
 		}
 
 		load()
@@ -58,20 +91,8 @@
 				this.provider(r.provider || '');
 				this.devices((r.devices || []).map(d => ({ ...d, mine: rl.i18n('LOGIN_OIDC/THIS_DEVICE'), forgetText: rl.i18n('LOGIN_OIDC/FORGET'),
 					when: d.last ? rl.i18n('LOGIN_OIDC/LAST_USED', { WHEN: day.format(new Date(d.last * 1000)) }) : '' })));
-				this.asks((r.asks || []).map(a => ({ ...a, label: rl.i18n('LOGIN_OIDC/ASK_ROW', { NAME: a.name, CODE: a.code }),
-					yesText: rl.i18n('LOGIN_OIDC/APPROVE'), noText: rl.i18n('LOGIN_OIDC/REFUSE') })));
+				this.loading = true; this.pairing(!!r.pairing); this.loading = false;
 			}, 'LoginOidcStatus');
-		}
-
-		answer(ask, yes)
-		{
-			rl.pluginRemoteRequest((iError, oData) => {
-				const r = oData?.Result;
-				this.asks.remove(ask);
-				this.message(rl.i18n(iError || !r || r.error
-					? ('not_this_device' === r?.error ? 'LOGIN_OIDC/APPROVE_NOT_HERE' : 'LOGIN_OIDC/FAILED')
-					: (yes ? 'LOGIN_OIDC/APPROVED' : 'LOGIN_OIDC/ASK_REFUSED')));
-			}, 'LoginOidcApprove', { id: ask.id, yes: yes ? 1 : 0 });
 		}
 
 		forget(device)

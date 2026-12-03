@@ -11,7 +11,6 @@ Quokka talks to it over the internal network (the stack's "quokka" network), sig
   POST /unsubscribe {endpoint, account?}     that mailbox on that device (no account: every mailbox)
   POST /every       {account, every}          minutes, 0 (as soon as an email arrives) to 1440
   POST /test        {account, endpoint}       a notification to that device now
-  POST /approve     {account, name, code}     "a new device wants in": to every device of that mailbox
   POST /inbox, /act, /still                   "All mailboxes": see inbox.py
 
 Settings: PUSH_PORT (8025). The VAPID key is made once and kept in DATA/vapid_private.pem."""
@@ -39,11 +38,9 @@ CREATE TABLE IF NOT EXISTS push_pending (account TEXT NOT NULL, uid INTEGER NOT 
 '''
 TEXTS = {
     'it': {'more': 'Altre {n} nuove email', 'test': 'Le notifiche funzionano', 'test_body': 'Le nuove email di {account} arriveranno qui.',
-           'no_subject': '(senza oggetto)', 'approve': 'Nuovo accesso: lo confermi?',
-           'approve_body': '{name} vuole entrare in {account} con Pocket ID (codice {code}). Tocca per confermare o rifiutare.'},
+           'no_subject': '(senza oggetto)'},
     'en': {'more': '{n} more new emails', 'test': 'Notifications work', 'test_body': 'New emails of {account} will show up here.',
-           'no_subject': '(no subject)', 'approve': 'New sign-in: do you confirm it?',
-           'approve_body': '{name} wants to open {account} with Pocket ID (code {code}). Tap to confirm or refuse.'},
+           'no_subject': '(no subject)'},
 }
 
 _vapid = None
@@ -320,16 +317,6 @@ class Service:
                 c.execute('INSERT INTO push_setting (account, every) VALUES (?, ?) '
                           'ON CONFLICT (account) DO UPDATE SET every = excluded.every', (account, every))
                 return 200, {'ok': True, 'every': every}
-            if path == '/approve':
-                # a new device asks to be let in (quokka-sso): every device of the mailbox gets the question
-                name, code = str(data.get('name') or '?')[:60], str(data.get('code') or '')[:6]
-                sent = 0
-                for s in c.execute('SELECT * FROM push_sub WHERE account = ?', (account,)).fetchall():
-                    base = s['url'].split('#')[0].split('?')[0]
-                    sent += _deliver(c, self.data_dir, s, {'title': _t(s['lang'], 'approve'),
-                                                         'body': _t(s['lang'], 'approve_body', name=name, account=account, code=code),
-                                                         'url': base + '#/settings/sign-in', 'tag': 'approve'}, self.send or _webpush)
-                return 200, {'sent': sent}
             if path == '/test':
                 s = c.execute('SELECT * FROM push_sub WHERE endpoint = ? AND account = ?',
                               (str(data.get('endpoint') or ''), account)).fetchone()

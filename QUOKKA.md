@@ -130,8 +130,8 @@ saw them). Quokka knows which mailboxes are whose from the last time that person
 `plugins/login-oidc/`, a generic plugin (also proposed to SnappyMail, #2149; its README says how it works): «Sign in
 with Pocket ID» under the usual form, OpenID Connect with PKCE, the mailbox password asked once **per device** and kept
 encrypted with a key half of which only that device has (cookie `oidc_device`), the server's secret the other half;
-a new device is let in with the password or from a linked device (a two-digit code, Confirm / Refuse in Settings →
-Accesso, a notification from the worker); Settings → Accesso lists the devices. `plugins/quokka-sso/` is only what
+a new device gives the password once or, if the person turned it on in Settings → Accesso (off by default), shows a
+QR code scanned by a linked phone (nothing secret stays on the server meanwhile); Settings → Accesso lists the devices. `plugins/quokka-sso/` is only what
 Quokka adds around it (its README): settings from `QUOKKA_*`, the old `?QuokkaSso…` addresses (Pocket ID's redirect
 URI is still `?QuokkaSsoCallback`), the links made before (deleted at the container's start: the password once more per device), Wombat (`Hub.php`), the main
 account changing. The worker keeps its own copy of the passwords to read the mailboxes at night ("The worker": Tang).

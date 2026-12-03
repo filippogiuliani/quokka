@@ -719,18 +719,3 @@ def test_the_database_of_the_sorter_is_taken_over(tmp_path):
     worker.adopt_old_database(str(tmp_path))                 # once: nothing more to do
     assert (tmp_path / 'worker.db').read_bytes() == b'old'
 
-
-def test_a_new_device_asks_the_others(tmp_path):
-    db_path = str(tmp_path / 's.db')
-    worker.db(db_path).close()
-    sent = []
-    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET,
-                       send=lambda sub, data, *a: sent.append((sub['endpoint'], data)) or 201)
-    import sqlite3
-    with sqlite3.connect(db_path) as c:
-        c.executemany("INSERT INTO push_sub (endpoint, account, keys, url, lang) VALUES (?, 'me@example.it', '{}', ?, 'it')",
-                      [('https://push.example/phone', 'https://q.example/?x=1#/mailbox/INBOX'), ('https://push.example/pc', 'https://q.example/')])
-    assert svc.handle('/approve', {'account': 'me@example.it', 'name': 'Chrome · Windows', 'code': '42'}) == (200, {'sent': 2})
-    data = dict(sent)['https://push.example/phone']
-    assert 'Chrome · Windows' in data['body'] and '42' in data['body'] and data['url'] == 'https://q.example/#/settings/sign-in'
-    assert svc.handle('/approve', {'account': 'other@example.it', 'name': 'x', 'code': '1'})[0] == 404

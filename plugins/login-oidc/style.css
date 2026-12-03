@@ -8,5 +8,6 @@
 .login-oidc-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 0; border-top: 1px solid rgba(128,128,128,.25); }
 .login-oidc-list li small { opacity: .7; }
 .login-oidc-list li a { margin-left: auto; }
-.login-oidc-asks li span { flex: 1 1 auto; font-weight: 600; }
+.login-oidc-pairing label { display: flex; align-items: flex-start; gap: 8px; }
+.login-oidc-pairing small { display: block; opacity: .7; margin-top: 4px; }
 .login-oidc-note { font-size: 13px; opacity: .85; }

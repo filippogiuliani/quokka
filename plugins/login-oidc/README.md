@@ -11,8 +11,11 @@ server only takes a password. "Sign in with <provider>" appears under the usual 
   sign-in (`LoginProcess`, so other plugins such as two-step verification apply). Then it keeps them encrypted for
   **that device**, and the provider is enough there: the credentials go through SnappyMail's one-time SSO hash, with
   `signMe`.
-- Another device gives the password once, or is let in from a linked device: Settings → Sign-in on the linked device
-  lists the request with a two-digit code to compare, Confirm or Refuse.
+- Another device gives the password once. Optionally (Settings → Sign-in, **off by default**, each person for their
+  own mailbox) it can show a QR code instead, scanned by a linked phone: the address in the QR code carries the new
+  device's key after the `#`, which browsers never send to a server; the phone sends it with its own cookie, the
+  server makes the new device's copy at once and forgets both keys. Nothing secret waits on the server meanwhile: it
+  only knows that device X is waiting (5 minutes at most).
 - Settings → Sign-in lists the linked devices and removes one (a lost phone) or all of them.
 
 ## What is stored, and what opens it
@@ -48,6 +51,5 @@ the redirect URI as `?LoginOidcCallback=&code=…`: that works too.
 |---|---|
 | `login-oidc.settings (array &$aSettings)` | fill the settings, e.g. from the environment |
 | `login-oidc.signed-in (string $sEmail, array $aIdentity)` | someone came in with this identity (`iss`, `sub`, `email`, `name`) |
-| `login-oidc.device-approval (string $sEmail, string $sDevice, string $sCode)` | a new device asks the linked ones: e.g. send a notification |
 | `login-oidc.link-error (\Throwable $oError, ?array &$aField)` | the mailbox refused: ask for one more field on the link page (e.g. a two-step code) |
 | `login-oidc.move-link` (listened) `(string $sOld, string $sNew, SensitiveString $oPassword)` | another mailbox takes this one's place |

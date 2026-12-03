@@ -775,8 +775,7 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 .login-oidc-settings .login-oidc-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--fm-line); }
 .login-oidc-settings .login-oidc-list li small { opacity: 1; color: var(--fm-muted); }
 .login-oidc-settings .login-oidc-list li a { margin-left: auto; color: var(--fm-danger); }
-.login-oidc-asks li span { flex: 1 1 auto; font-weight: 600; }
-.login-oidc-asks li .btn { height: 34px; padding: 0 14px; }
+.login-oidc-pairing small { color: var(--fm-muted); opacity: 1; }
 .quokka-apps-settings .control-group input[type="password"] { flex: 1 1 260px; height: 38px; }
 .quokka-apps-settings .quokka-save { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
 .quokka-apps-settings .quokka-save .btn { height: 40px; padding: 0 20px; }

@@ -104,8 +104,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaExtrasUnsubscribe', 'JsonUnsubscribe');
 		// the worker reads every mailbox people sign in to (categories, notifications): Quokka passes them on
 		$this->addHook('login.success', 'RegisterMailboxes');
-		// login-oidc: a new device asks the linked ones to let it in; the worker tells them (a notification)
-		$this->addHook('login-oidc.device-approval', 'DeviceApproval');
 		$this->addHook('json.after-AccountSetup', 'RegisterMailboxes');
 		$this->addJsonHook('QuokkaPushStatus', 'JsonPushStatus');
 		$this->addJsonHook('QuokkaPushSubscribe', 'JsonPushSubscribe');
@@ -1131,13 +1129,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		} catch (\Throwable $oException) {
 			return '';
 		}
-	}
-
-	/** A new device wants to open this mailbox with Pocket ID: a notification to the mailbox's devices */
-	public function DeviceApproval(string $sEmail, string $sName, string $sCode) : void
-	{
-		[$iStatus, $aOut] = self::worker('/approve', array('account' => $sEmail, 'name' => $sName, 'code' => $sCode), 10);
-		200 === $iStatus || \error_log('Quokka: the approval notification did not go out: ' . $iStatus . ' ' . ($aOut['error'] ?? ''));
 	}
 
 	public function JsonPushTest()

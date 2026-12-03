@@ -14,15 +14,16 @@
  *   - so neither the server (its data and its secret) nor a stolen cookie alone opens a copy.
  *
  * Then the provider is enough on that device: the credentials go through SnappyMail's one-time SSO hash, with signMe.
- * Another device gives the password once, or is let in from a linked device (Settings → Sign-in: Confirm, after
- * comparing a two-digit code). Settings → Sign-in lists the devices and removes one (a lost phone) or all.
+ * Another device gives the password once or, if the person turned it on (Settings → Sign-in, off by default), shows a
+ * QR code that a linked phone scans: the new device's key travels in the QR (after the #, never sent to the server
+ * by the new device), the phone sends it with its own, and the server makes the new copy at once and forgets both.
+ * Nothing secret waits on the server meanwhile. Settings → Sign-in lists the devices and removes one or all.
  *
  * Settings: the plugin's configuration (admin panel), or another plugin through the hook below.
  *
  * Hooks it runs (for other plugins; nothing needs them):
  *   login-oidc.settings        (array &$aSettings)            fill or change the settings (e.g. from the environment)
  *   login-oidc.signed-in       (string $sEmail, array $aId)   someone came in with this identity (iss, sub, email, name)
- *   login-oidc.device-approval (string $sEmail, string $sDevice, string $sCode)   a new device asks the linked ones
  *   login-oidc.link-error      (\Throwable $oError, ?array &$aField)   the mailbox refused: another plugin may ask for
  *                              one more field on the link page: ['name' => …, 'label' => …, 'error' => …]
  * Hook it listens to:
@@ -42,7 +43,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		DESCRIPTION = 'Sign in with an OpenID Connect provider; the mailbox password is kept encrypted per device.';
 
 	const STATE_TTL = 600;
-	const ASK_TTL = 300;             // a new device's request to the linked ones
+	const PAIR_TTL = 300;            // a new device's QR code: 5 minutes
 	const LINK_TRIES = 5;            // wrong passwords on one link page: then the provider again
 	const LINK_DELAY = 3;            // seconds an answer to a wrong one waits (as the usual sign-in)
 	const DEVICE_COOKIE = 'oidc_device';
@@ -62,12 +63,14 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addPartHook('LoginOidc', 'Start');
 		$this->addPartHook('LoginOidcCallback', 'Callback');
 		$this->addPartHook('LoginOidcLink', 'Link');
-		$this->addPartHook('LoginOidcAsk', 'Ask');
+		$this->addPartHook('LoginOidcPair', 'Pair');
 		$this->addPartHook('LoginOidcWait', 'Wait');
 		$this->addJsonHook('LoginOidcStatus', 'JsonStatus');
 		$this->addJsonHook('LoginOidcUnlink', 'JsonUnlink');
 		$this->addJsonHook('LoginOidcForgetDevice', 'JsonForgetDevice');
-		$this->addJsonHook('LoginOidcApprove', 'JsonApprove');
+		$this->addJsonHook('LoginOidcPairInfo', 'JsonPairInfo');
+		$this->addJsonHook('LoginOidcPairConfirm', 'JsonPairConfirm');
+		$this->addJsonHook('LoginOidcSetPairing', 'JsonSetPairing');
 	}
 
 	protected function configMapping() : array
@@ -238,7 +241,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 	}
 
 	/** The link of this identity with one more device (or this device again), for this mailbox */
-	private function save(string $sSub, string $sEmail, string $sPassword, array $aDevice) : bool
+	private function save(string $sSub, string $sEmail, string $sPassword, array $aDevice, ?string $sName = null) : bool
 	{
 		$aStored = self::readStored($sSub);
 		// another mailbox than the one the other devices open: a new link, the other devices go
@@ -256,7 +259,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		\sodium_memzero($sPlain);
 		$aOld = $aStored['devices'][$aDevice['id']] ?? array();
 		$aStored['devices'][$aDevice['id']] = array('nonce' => \base64_encode($sNonce), 'data' => \base64_encode($sCipher),
-			'name' => self::deviceName(), 'at' => $aOld['at'] ?? \time(), 'last' => \time());
+			'name' => $sName ?? self::deviceName(), 'at' => $aOld['at'] ?? \time(), 'last' => \time());
 		$aStored['at'] = \time();
 		return self::writeStored($sSub, $aStored);
 	}
@@ -400,7 +403,8 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		// Not linked, or not on this device yet: the form, with a one-time ticket that stands for this identity
 		$sTicket = self::b64url(\random_bytes(24));
 		$oCacher->Set('login-oidc/ticket/' . $sTicket, \json_encode(array('sub' => $sSub, 'identity' => $aIdentity, 'time' => \time())));
-		return $this->linkForm($sTicket, $aIdentity['email'], $aIdentity['name'], '', null, $aStored && !empty($aStored['devices']));
+		return $this->linkForm($sTicket, $aIdentity['email'], $aIdentity['name'], '', null, $aStored && !empty($aStored['devices']),
+			$aStored && !empty($aStored['devices']) && !empty($aStored['pairing']));
 	}
 
 	/** POST ?LoginOidcLink: check the mailbox with the usual sign-in, keep it encrypted for this device, sign in */
@@ -415,7 +419,9 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		$sEmail = \trim((string) ($_POST['email'] ?? ''));
 		$sPassword = (string) ($_POST['password'] ?? '');
-		$bNewDevice = (bool) self::readStored($aSaved['sub']);
+		$aStoredNow = self::readStored($aSaved['sub']);
+		$bNewDevice = (bool) $aStoredNow;
+		$bPairing = $bNewDevice && !empty($aStoredNow['pairing']);
 		try {
 			$oAccount = \RainLoop\Api::Actions()->LoginProcess($sEmail, new \SnappyMail\SensitiveString($sPassword));
 			\RainLoop\Api::Actions()->SetSignMeToken($oAccount);
@@ -438,7 +444,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				$oCacher->Set('login-oidc/ticket/' . $sTicket, \json_encode($aSaved));
 			}
 			if ($aField) {
-				return $this->linkForm($sTicket, $sEmail, '', (string) ($aField['error'] ?? ''), $aField, $bNewDevice);
+				return $this->linkForm($sTicket, $sEmail, '', (string) ($aField['error'] ?? ''), $aField, $bNewDevice, $bPairing);
 			}
 			switch ($oException instanceof \RainLoop\Exceptions\ClientException ? $oException->getCode() : 0) {
 				case \RainLoop\Notifications::ConnectionError:
@@ -454,7 +460,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				default:
 					$sError = 'LINK_FAILED';
 			}
-			return $this->linkForm($sTicket, $sEmail, '', $this->t($sError), null, $bNewDevice);
+			return $this->linkForm($sTicket, $sEmail, '', $this->t($sError), null, $bNewDevice, $bPairing);
 		}
 		$oCacher->Delete('login-oidc/ticket/' . $sTicket);
 		$aDevice = self::device() ?: $this->newDevice();
@@ -480,91 +486,71 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return true;
 	}
 
-	// ---------- a new device let in by a linked one ----------
+	// ---------- a new device paired from a linked phone (a QR code; off unless the person turns it on) ----------
 
-	private static function askKey(string $sId) : string
+	private static function pairKey(string $sId) : string
 	{
-		return 'login-oidc/ask/' . $sId;
+		return 'login-oidc/pair/' . $sId;
 	}
 
-	/** The requests waiting for this mailbox's devices: [id => request] */
-	private static function asksOf(string $sEmail) : array
-	{
-		$oCacher = \RainLoop\Api::Actions()->Cacher();
-		$sList = 'login-oidc/asks/' . self::owner($sEmail);
-		$aOut = array();
-		foreach (\json_decode((string) $oCacher->Get($sList), true) ?: array() as $sId) {
-			$aAsk = \json_decode((string) $oCacher->Get(self::askKey($sId)), true);
-			if (\is_array($aAsk) && \time() - $aAsk['time'] <= self::ASK_TTL) {
-				$aOut[$sId] = $aAsk;
-			}
-		}
-		$oCacher->Set($sList, \json_encode(\array_keys($aOut)));
-		return $aOut;
-	}
-
-	/** POST ?LoginOidcAsk (the new device's page): ask the linked devices, then wait for an answer */
-	public function Ask() : bool
+	/** POST ?LoginOidcPair (the new device's page): its key, and the QR code a linked phone scans */
+	public function Pair() : bool
 	{
 		$oCacher = \RainLoop\Api::Actions()->Cacher();
 		$sTicket = (string) ($_POST['ticket'] ?? '');
 		$aSaved = $sTicket ? \json_decode((string) $oCacher->Get('login-oidc/ticket/' . $sTicket), true) : null;
 		$aStored = $aSaved ? self::readStored($aSaved['sub']) : null;
-		if (!$aSaved || \time() - $aSaved['time'] > self::STATE_TTL || !$aStored || empty($aStored['devices']) || empty($aStored['email'])) {
+		if (!$aSaved || \time() - $aSaved['time'] > self::STATE_TTL || !$aStored || empty($aStored['devices']) || empty($aStored['pairing'])) {
 			return $this->page($this->t('PAGE_TIMEOUT'), '<p>' . $this->t('PAGE_TIMEOUT_TEXT') . '</p>' . $this->again());
 		}
 		$aDevice = self::device() ?: $this->newDevice();
 		$sId = self::b64url(\random_bytes(18));
-		$sCode = (string) \random_int(10, 99);
-		$oCacher->Set(self::askKey($sId), \json_encode(array('sub' => $aSaved['sub'], 'identity' => $aSaved['identity'] ?? array(),
-			'device' => $aDevice['id'], 'name' => self::deviceName(), 'code' => $sCode, 'time' => \time(), 'state' => 'waiting')));
-		$aIds = \array_keys(self::asksOf($aStored['email']));
-		$aIds[] = $sId;
-		$oCacher->Set('login-oidc/asks/' . self::owner($aStored['email']), \json_encode($aIds));
-		// another plugin may tell the linked devices (a notification); else they see it in Settings → Sign-in
-		$this->Manager()->RunHook('login-oidc.device-approval', array($aStored['email'], self::deviceName(), $sCode));
-		return $this->waitPage($sId, $sCode);
+		// only who asks and from which device: nothing secret (the key is in this device's cookie and in its QR code)
+		$oCacher->Set(self::pairKey($sId), \json_encode(array('sub' => $aSaved['sub'], 'identity' => $aSaved['identity'] ?? array(),
+			'owner' => $aStored['owner'], 'device' => $aDevice['id'], 'name' => self::deviceName(), 'time' => \time())));
+		return $this->pairPage($sId, $aDevice);
 	}
 
-	private function waitPage(string $sId, string $sCode) : bool
+	/** The QR code: <webmail>#login-oidc-pair=<id>.<this device's key>; the part after # never reaches a server */
+	private function pairPage(string $sId, array $aDevice) : bool
 	{
+		$sUrl = $this->settings()['public_url'] . '#login-oidc-pair=' . $sId . '.' . self::b64url($aDevice['key']);
+		$oQr = \SnappyMail\QRCode::getMinimumQRCode($sUrl, \SnappyMail\QRCode::ERROR_CORRECT_LEVEL_M);
+		$n = $oQr->getModuleCount();
+		$sPath = '';
+		for ($r = 0; $r < $n; ++$r) {
+			for ($c = 0; $c < $n; ++$c) {
+				$oQr->isDark($r, $c) && $sPath .= 'M' . ($c + 4) . ' ' . ($r + 4) . 'h1v1h-1z';
+			}
+		}
+		$iSize = $n + 8;
 		\header('Refresh: 3; url=./?LoginOidcWait&r=' . \rawurlencode($sId));
-		return $this->page($this->t('ASK_TITLE'), '<p>' . $this->t('ASK_TEXT') . '</p><p class="code">'
-			. \htmlspecialchars($sCode, ENT_QUOTES, 'UTF-8') . '</p>'
-			. '<p class="small">' . $this->t('ASK_WAIT') . '</p>'
-			. '<p class="small"><a href="./?LoginOidc">' . $this->t('ASK_USE_PASSWORD') . '</a></p>');
+		return $this->page($this->t('PAIR_TITLE'), '<p>' . $this->t('PAIR_TEXT') . '</p>'
+			. "<div class=\"qr\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {$iSize} {$iSize}\" shape-rendering=\"crispEdges\">"
+			. "<rect width=\"{$iSize}\" height=\"{$iSize}\" fill=\"#fff\"/><path d=\"{$sPath}\" fill=\"#000\"/></svg></div>"
+			. '<p class="small">' . $this->t('PAIR_WAIT') . '</p>'
+			. '<p class="small"><a href="./?LoginOidc">' . $this->t('PAIR_USE_PASSWORD') . '</a></p>');
 	}
 
-	/** GET ?LoginOidcWait&r=…: the asking device (only it: its cookie) looks whether a linked device answered */
+	/** GET ?LoginOidcWait&r=…: the new device (only it: its cookie) looks whether a linked phone made its copy */
 	public function Wait() : bool
 	{
 		$oCacher = \RainLoop\Api::Actions()->Cacher();
 		$sId = (string) ($_GET['r'] ?? '');
-		$aAsk = $sId ? \json_decode((string) $oCacher->Get(self::askKey($sId)), true) : null;
+		$aPair = $sId ? \json_decode((string) $oCacher->Get(self::pairKey($sId)), true) : null;
 		$aDevice = self::device();
-		if (!\is_array($aAsk) || !$aDevice || !\hash_equals($aAsk['device'], $aDevice['id']) || \time() - $aAsk['time'] > self::ASK_TTL) {
-			$sId && $oCacher->Delete(self::askKey($sId));
-			return $this->page($this->t('PAGE_TIMEOUT'), '<p>' . $this->t('ASK_EXPIRED') . '</p>' . $this->again());
+		if (!\is_array($aPair) || !$aDevice || !\hash_equals($aPair['device'], $aDevice['id']) || \time() - $aPair['time'] > self::PAIR_TTL) {
+			$sId && $oCacher->Delete(self::pairKey($sId));
+			return $this->page($this->t('PAGE_TIMEOUT'), '<p>' . $this->t('PAIR_EXPIRED') . '</p>' . $this->again());
 		}
-		if ('refused' === $aAsk['state']) {
-			$oCacher->Delete(self::askKey($sId));
-			return $this->page($this->t('ASK_REFUSED_TITLE'), '<p>' . $this->t('ASK_REFUSED') . '</p>' . $this->again());
+		$aStored = self::readStored($aPair['sub']);
+		$aLinked = $aStored ? $this->openDevice($aPair['sub'], $aStored, $aDevice) : null;
+		if (!$aLinked) {
+			return $this->pairPage($sId, $aDevice);           // not yet: the same QR code again (from the cookie)
 		}
-		if ('approved' !== $aAsk['state']) {
-			return $this->waitPage($sId, (string) $aAsk['code']);
-		}
-		// the copy a linked device opened, sealed with the server's key for these few minutes: now this device's own
-		$oCacher->Delete(self::askKey($sId));
-		$sRaw = \base64_decode((string) $aAsk['sealed']);
-		$n = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
-		$sPlain = \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\substr($sRaw, $n), 'login-oidc-ask|' . $sId, \substr($sRaw, 0, $n), $this->key());
-		$aLinked = false === $sPlain ? null : \json_decode($sPlain, true);
-		if (!\is_array($aLinked) || empty($aLinked['email'])) {
-			return $this->page($this->t('PAGE_FAILED'), '<p>' . $this->t('ASK_EXPIRED') . '</p>' . $this->again());
-		}
+		$oCacher->Delete(self::pairKey($sId));
 		$this->giveDevice($aDevice);
-		$this->save($aAsk['sub'], $aLinked['email'], $aLinked['password'], $aDevice) || \SnappyMail\Log::error('LoginOidc', 'cannot write the link');
-		$this->Manager()->RunHook('login-oidc.signed-in', array($aLinked['email'], $aAsk['identity'] ?: array('sub' => $aAsk['sub'])));
+		$this->Manager()->RunHook('login-oidc.signed-in', array($aLinked['email'], $aPair['identity'] ?: array('sub' => $aPair['sub'])));
 		return $this->enter($aLinked['email'], $aLinked['password']);
 	}
 
@@ -580,7 +566,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return \htmlspecialchars($this->settings()['provider'], ENT_QUOTES, 'UTF-8');
 	}
 
-	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError, ?array $aField, bool $bNewDevice) : bool
+	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError, ?array $aField, bool $bNewDevice, bool $bPairing = false) : bool
 	{
 		$h = fn($s) => \htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 		return $this->page($this->t($bNewDevice ? 'DEVICE_TITLE' : 'LINK_TITLE'),
@@ -596,9 +582,9 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				. '" required autocomplete="one-time-code" inputmode="numeric"></label>' : '')
 			. '<button type="submit">' . $this->t('LINK_AND_ENTER') . '</button>'
 			. '</form>'
-			// already linked from another device: that device can let this one in, without the password
-			. ($bNewDevice ? '<form method="post" action="./?LoginOidcAsk"><input type="hidden" name="ticket" value="' . $h($sTicket) . '">'
-				. '<button type="submit" class="secondary">' . $this->t('ASK_BUTTON') . '</button></form>' : '')
+			// the person allows it (Settings → Sign-in): a linked phone scans this device's QR code, without the password
+			. ($bPairing ? '<form method="post" action="./?LoginOidcPair"><input type="hidden" name="ticket" value="' . $h($sTicket) . '">'
+				. '<button type="submit" class="secondary">' . $this->t('PAIR_BUTTON') . '</button></form>' : '')
 			. '<p class="small"><a href="./">' . $this->t('CANCEL_USUAL') . '</a></p>');
 	}
 
@@ -647,7 +633,7 @@ input{font:inherit;height:42px;padding:0 12px;border:1px solid var(--line);borde
 button,.btn{display:inline-flex;align-items:center;justify-content:center;width:100%;height:44px;border:0;border-radius:10px;
 background:var(--primary);color:var(--primary-ink);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;margin:4px 0 12px}
 button.secondary{background:transparent;color:var(--primary);border:1px solid var(--line)}
-.code{font-size:40px;font-weight:700;letter-spacing:.1em;text-align:center;color:var(--primary);margin:8px 0 16px}
+.qr{width:min(260px,100%);margin:8px auto 16px}.qr svg{display:block;width:100%;height:auto;border-radius:8px}
 a{color:var(--primary)}</style></head><body><main><h1>{$sTitle}</h1>{$sBody}</main></body></html>
 HTML;
 		return true;
@@ -659,19 +645,16 @@ HTML;
 	{
 		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
 		$aDevices = array();
-		$aAsks = array();
+		$bPairing = false;
 		$aMine = self::device();
 		if ($oAccount && $this->configured()) {
 			foreach ($this->linksOf($oAccount->Email()) as [$sSub, $aStored]) {
+				$bPairing = $bPairing || !empty($aStored['pairing']);
 				foreach ((array) ($aStored['devices'] ?? array()) as $sId => $aEntry) {
 					$aDevices[] = array('id' => (string) $sId, 'name' => (string) ($aEntry['name'] ?? '?'),
 						'at' => (int) ($aEntry['at'] ?? 0), 'last' => (int) ($aEntry['last'] ?? 0),
 						'current' => $aMine && \hash_equals($aMine['id'], (string) $sId));
 				}
-			}
-			foreach (self::asksOf($oAccount->Email()) as $sId => $aAsk) {
-				'waiting' === $aAsk['state'] && $aAsks[] = array('id' => $sId, 'name' => (string) $aAsk['name'],
-					'code' => (string) $aAsk['code'], 'time' => (int) $aAsk['time']);
 			}
 		}
 		\usort($aDevices, fn($a, $b) => $b['last'] <=> $a['last']);
@@ -680,38 +663,69 @@ HTML;
 			'provider' => $this->settings()['provider'],
 			'email' => $oAccount ? $oAccount->Email() : '',
 			'devices' => $aDevices,
-			'asks' => $aAsks
+			'pairing' => $bPairing
 		));
 	}
 
-	/** {id, yes}: a linked device (its own copy must open) lets the new one in, or refuses */
-	public function JsonApprove()
+	/** The pairing a scanned QR code points to, if it is for this mailbox: {name} (nothing secret) */
+	private function pairOf(string $sId) : ?array
 	{
 		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		$aPair = $oAccount && $this->configured() && '' !== $sId
+			? \json_decode((string) \RainLoop\Api::Actions()->Cacher()->Get(self::pairKey($sId)), true) : null;
+		return \is_array($aPair) && \time() - $aPair['time'] <= self::PAIR_TTL
+			&& \hash_equals((string) $aPair['owner'], self::owner($oAccount->Email())) ? $aPair : null;
+	}
+
+	/** {id}: what the phone that scanned the QR code asks about before confirming */
+	public function JsonPairInfo()
+	{
+		$aPair = $this->pairOf((string) $this->jsonParam('id', ''));
+		return $this->jsonResponse(__FUNCTION__, $aPair ? array('name' => (string) $aPair['name']) : array('error' => 'gone'));
+	}
+
+	/**
+	 * {id, key}: the phone confirms. Its own copy opens with its cookie; the new device's copy is made at once with the
+	 * key from the QR code; both keys are forgotten with this request. Only a linked device can do it.
+	 */
+	public function JsonPairConfirm()
+	{
 		$sId = (string) $this->jsonParam('id', '');
-		$aAsks = $oAccount && $this->configured() ? self::asksOf($oAccount->Email()) : array();
-		if (!isset($aAsks[$sId])) {
+		$aPair = $this->pairOf($sId);
+		$sKey = (string) $this->jsonParam('key', '');
+		$sRaw = \preg_match('/^[A-Za-z0-9_-]{43}$/D', $sKey) ? \base64_decode(\strtr($sKey, '-_', '+/') . '=') : '';
+		if (!$aPair || 32 !== \strlen($sRaw)) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'gone'));
 		}
-		$aAsk = $aAsks[$sId];
-		$oCacher = \RainLoop\Api::Actions()->Cacher();
-		if (!$this->jsonParam('yes', false)) {
-			$aAsk['state'] = 'refused';
-			$oCacher->Set(self::askKey($sId), \json_encode($aAsk));
-			return $this->jsonResponse(__FUNCTION__, array('ok' => true));
+		$aStored = self::readStored($aPair['sub']);
+		if (!$aStored || empty($aStored['pairing'])) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'off'));
 		}
-		$aStored = self::readStored($aAsk['sub']);
-		$aLinked = $aStored ? $this->openDevice($aAsk['sub'], $aStored, self::device()) : null;
-		if (!$aLinked || \strtolower($aLinked['email']) !== \strtolower($oAccount->Email())) {
+		$aLinked = $this->openDevice($aPair['sub'], $aStored, self::device());
+		if (!$aLinked) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_this_device'));
 		}
-		$sNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
-		$sPlain = \json_encode($aLinked);
-		$aAsk['sealed'] = \base64_encode($sNonce . \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sPlain, 'login-oidc-ask|' . $sId, $sNonce, $this->key()));
-		\sodium_memzero($sPlain);
-		$aAsk['state'] = 'approved';
-		$oCacher->Set(self::askKey($sId), \json_encode($aAsk));
-		return $this->jsonResponse(__FUNCTION__, array('ok' => true));
+		$bOk = $this->save($aPair['sub'], $aLinked['email'], $aLinked['password'], array('id' => $aPair['device'], 'key' => $sRaw), $aPair['name']);
+		\sodium_memzero($sRaw);
+		return $this->jsonResponse(__FUNCTION__, $bOk ? array('ok' => true) : array('error' => 'failed'));
+	}
+
+	/** {on}: allow (or not) a new device to be paired by scanning its QR code with a linked one */
+	public function JsonSetPairing()
+	{
+		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		if (!$oAccount || !$this->configured()) {
+			return $this->jsonResponse(__FUNCTION__, false);
+		}
+		$bOn = (bool) $this->jsonParam('on', false);
+		$bDone = false;
+		foreach ($this->linksOf($oAccount->Email()) as [$sSub, $aStored]) {
+			if ($sSub) {
+				$aStored['pairing'] = $bOn;
+				$bDone = self::writeStored($sSub, $aStored) || $bDone;
+			}
+		}
+		return $this->jsonResponse(__FUNCTION__, $bDone);
 	}
 
 	/** Forget every copy of this mailbox's password (the provider asks again, on every device) */

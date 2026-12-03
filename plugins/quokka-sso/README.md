@@ -12,6 +12,4 @@ proposed to SnappyMail). This plugin adds only what Quokka needs around it:
 - the family apps through Wombat for whoever signs in with Pocket ID (`Hub.php`);
 - another account made the main one: the link moves with it.
 
-The notification to the linked devices when a new one asks to come in is sent by Quokka's worker
-(`quokka-extras`, `DeviceApproval` on `login-oidc.device-approval`); two-step verification asks for its code on the
-link page through `login-oidc.link-error` (`quokka-security`).
+Two-step verification asks for its code on the link page through `login-oidc.link-error` (`quokka-security`).
