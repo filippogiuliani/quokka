@@ -33,6 +33,8 @@ class QuokkaSecurityPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->UseLangs(true);      // langs/*.json: QUOKKA_SECURITY/… (sign-in); the settings page's texts are QUOKKA/… in the core
 		$this->addJs('js/QuokkaSecurity.js');
 		$this->addHook('login.success', 'OnLogin');
+		// linking a mailbox to Pocket ID (login-oidc): a mailbox with the code asks for it on that page too
+		$this->addHook('login-oidc.link-error', 'OidcLinkError');
 		$this->addHook('filter.app-data', 'FilterAppData');
 		foreach (array('Get', 'TotpStart', 'TotpEnable', 'TotpDisable', 'TotpBackup', 'Pwned') as $sName) {
 			$this->addJsonHook('QuokkaSecurity' . $sName, 'Json' . $sName);
@@ -172,7 +174,7 @@ class QuokkaSecurityPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	private static function viaLink() : bool
 	{
-		return (bool) \preg_match('/^QuokkaSsoLink(&|$)/', (string) ($_SERVER['QUERY_STRING'] ?? ''));
+		return (bool) \preg_match('/^(LoginOidcLink|QuokkaSsoLink)(&|$)/', (string) ($_SERVER['QUERY_STRING'] ?? ''));
 	}
 
 	private static function clientIp() : string
@@ -208,6 +210,20 @@ class QuokkaSecurityPlugin extends \RainLoop\Plugins\AbstractPlugin
 			'ok' => $bOk
 		));
 		$aData['logins'] = \array_slice($aData['logins'], 0, self::KEEP_LOGINS);
+	}
+
+	/** login-oidc's link page: the code field when the mailbox needs it (no waiting when it was only missing) */
+	public function OidcLinkError(\Throwable $oError, ?array &$aField) : void
+	{
+		$sWhy = $oError instanceof \RainLoop\Exceptions\ClientException ? (string) $oError->getAdditionalMessage() : '';
+		$aTexts = array('QUOKKA_2FA_REQUIRED' => 'LINK_CODE_NEEDED', 'QUOKKA_2FA_WRONG' => 'LINK_CODE_WRONG', 'QUOKKA_2FA_LOCKED' => 'LINK_CODE_LOCKED');
+		if (isset($aTexts[$sWhy])) {
+			$fRead = fn($l) => (\json_decode((string) @\file_get_contents(__DIR__ . "/langs/{$l}.json"), true) ?: array())['QUOKKA_SECURITY'] ?? array();
+			$sLang = \explode('-', (string) (\RainLoop\Api::Actions()->GetLanguage() ?: 'en'))[0];
+			$t = \array_replace($fRead('en'), $fRead(\preg_replace('/[^a-z]/', '', $sLang)));
+			$aField = array('name' => 'quokka_code', 'label' => $t['LINK_CODE'] ?? 'Code', 'error' => $t[$aTexts[$sWhy]] ?? $sWhy,
+				'quiet' => 'QUOKKA_2FA_REQUIRED' === $sWhy);
+		}
 	}
 
 	public function OnLogin($oAccount) : void

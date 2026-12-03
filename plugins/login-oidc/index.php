@@ -1,0 +1,774 @@
+<?php
+/**
+ * Sign in with an OpenID Connect provider (Pocket ID, Authelia, Authentik, Keycloak…), for mail servers that only take
+ * a password.
+ *
+ * "Sign in with <provider>" under the usual form (which stays). Authorization code flow with PKCE and state, as a
+ * confidential client; the person is the `sub` of the userinfo endpoint. The mail server only takes a password, so the
+ * first time on a device the person gives the mailbox's address and password once: they are checked with the usual
+ * sign-in (LoginProcess) and kept encrypted for THAT device:
+ *
+ *   - each device has a random 32-byte key of its own, in an HttpOnly cookie (400 days, renewed at each sign-in);
+ *   - its copy is XChaCha20-Poly1305 with a key derived (HKDF) from that device key, with the server's secret as salt,
+ *     the identity and the device id as additional data;
+ *   - so neither the server (its data and its secret) nor a stolen cookie alone opens a copy.
+ *
+ * Then the provider is enough on that device: the credentials go through SnappyMail's one-time SSO hash, with signMe.
+ * Another device gives the password once, or is let in from a linked device (Settings → Sign-in: Confirm, after
+ * comparing a two-digit code). Settings → Sign-in lists the devices and removes one (a lost phone) or all.
+ *
+ * Settings: the plugin's configuration (admin panel), or another plugin through the hook below.
+ *
+ * Hooks it runs (for other plugins; nothing needs them):
+ *   login-oidc.settings        (array &$aSettings)            fill or change the settings (e.g. from the environment)
+ *   login-oidc.signed-in       (string $sEmail, array $aId)   someone came in with this identity (iss, sub, email, name)
+ *   login-oidc.device-approval (string $sEmail, string $sDevice, string $sCode)   a new device asks the linked ones
+ *   login-oidc.link-error      (\Throwable $oError, ?array &$aField)   the mailbox refused: another plugin may ask for
+ *                              one more field on the link page: ['name' => …, 'label' => …, 'error' => …]
+ *   login-oidc.legacy          (string $sSub, ?array &$aLinked)   a link kept by an older store: ['email', 'password']
+ * Hook it listens to:
+ *   login-oidc.move-link       (string $sOldEmail, string $sNewEmail, \SnappyMail\SensitiveString $oPassword)
+ *                              another mailbox takes the place of this one: only the device doing it stays linked
+ */
+class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
+{
+	const
+		NAME     = 'Login OpenID Connect',
+		AUTHOR   = 'Filippo Giuliani',
+		VERSION  = '1.0',
+		RELEASE  = '2026-12-03',
+		REQUIRED = '2.38.0',
+		CATEGORY = 'Login',
+		LICENSE  = 'MIT',
+		DESCRIPTION = 'Sign in with an OpenID Connect provider; the mailbox password is kept encrypted per device.';
+
+	const STATE_TTL = 600;
+	const ASK_TTL = 300;             // a new device's request to the linked ones
+	const LINK_TRIES = 5;            // wrong passwords on one link page: then the provider again
+	const LINK_DELAY = 3;            // seconds an answer to a wrong one waits (as the usual sign-in)
+	const DEVICE_COOKIE = 'oidc_device';
+	const DEVICE_DAYS = 400;         // the longest browsers keep a cookie
+
+	private static ?array $aSettings = null;
+
+	public function Init() : void
+	{
+		$this->UseLangs(true);
+		$this->addJs('js/LoginOidc.js');
+		$this->addCss('style.css');
+		$this->addTemplate('templates/LoginOidcSettingsTab.html');
+		$this->addHook('filter.app-data', 'FilterAppData');
+		$this->addHook('filter.http-paths', 'HttpPaths');
+		$this->addHook('login-oidc.move-link', 'MoveLink');
+		$this->addPartHook('LoginOidc', 'Start');
+		$this->addPartHook('LoginOidcCallback', 'Callback');
+		$this->addPartHook('LoginOidcLink', 'Link');
+		$this->addPartHook('LoginOidcAsk', 'Ask');
+		$this->addPartHook('LoginOidcWait', 'Wait');
+		$this->addJsonHook('LoginOidcStatus', 'JsonStatus');
+		$this->addJsonHook('LoginOidcUnlink', 'JsonUnlink');
+		$this->addJsonHook('LoginOidcForgetDevice', 'JsonForgetDevice');
+		$this->addJsonHook('LoginOidcApprove', 'JsonApprove');
+	}
+
+	protected function configMapping() : array
+	{
+		$P = fn($n) => \RainLoop\Plugins\Property::NewInstance($n);
+		$T = \RainLoop\Enumerations\PluginPropertyType::class;
+		return array(
+			$P('issuer')->SetLabel('Issuer')->SetType($T::URL)->SetPlaceholder('https://id.example.com'),
+			$P('client_id')->SetLabel('Client ID')->SetType($T::STRING),
+			$P('client_secret')->SetLabel('Client secret')->SetType($T::PASSWORD)->SetEncrypted(),
+			$P('provider')->SetLabel('Provider name')->SetType($T::STRING)->SetDefaultValue('OpenID Connect')
+				->SetDescription('Shown on the button: "Sign in with …"'),
+			$P('public_url')->SetLabel('Webmail address')->SetType($T::URL)->SetPlaceholder('https://mail.example.com/')
+				->SetDescription('As people open it. The redirect URI to register at the provider is this followed by ?LoginOidcCallback'),
+			$P('secret')->SetLabel('Server secret')->SetType($T::PASSWORD)
+				->SetDescription('At least 32 random characters (openssl rand -hex 32). Better: leave empty and set the environment variable LOGIN_OIDC_SECRET, so a copy of the data folder alone does not have it.')
+		);
+	}
+
+	// ---------- settings ----------
+
+	private function settings() : array
+	{
+		if (null === self::$aSettings) {
+			$oConfig = $this->Config();
+			$aSettings = array(
+				'issuer' => \trim((string) $oConfig->Get('plugin', 'issuer', '')),
+				'client_id' => \trim((string) $oConfig->Get('plugin', 'client_id', '')),
+				'client_secret' => \trim((string) $oConfig->getDecrypted('plugin', 'client_secret', '')),
+				'provider' => \trim((string) $oConfig->Get('plugin', 'provider', '')) ?: 'OpenID Connect',
+				'public_url' => \trim((string) $oConfig->Get('plugin', 'public_url', '')),
+				'secret' => \trim((string) \getenv('LOGIN_OIDC_SECRET')) ?: \trim((string) $oConfig->Get('plugin', 'secret', '')),
+				'redirect_uri' => ''
+			);
+			$this->Manager()->RunHook('login-oidc.settings', array(&$aSettings));
+			if ('' === $aSettings['public_url']) {
+				$oHttp = \MailSo\Base\Http::SingletonInstance();
+				$aSettings['public_url'] = ($oHttp->IsSecure() ? 'https://' : 'http://') . $oHttp->GetHost(true)
+					. \preg_replace('/[?#].*$/', '', (string) ($_SERVER['REQUEST_URI'] ?? '/'));
+			}
+			$aSettings['public_url'] = \rtrim($aSettings['public_url'], '/') . '/';
+			$aSettings['redirect_uri'] = $aSettings['redirect_uri'] ?: $aSettings['public_url'] . '?LoginOidcCallback';
+			self::$aSettings = $aSettings;
+		}
+		return self::$aSettings;
+	}
+
+	private function configured() : bool
+	{
+		$a = $this->settings();
+		return $a['issuer'] && $a['client_id'] && $a['client_secret'] && 32 <= \strlen($a['secret']);
+	}
+
+	public function FilterAppData($bAdmin, &$aResult) : void
+	{
+		if (!$bAdmin && \is_array($aResult)) {
+			$aResult['LoginOidc'] = $this->configured() ? $this->settings()['provider'] : '';
+		}
+	}
+
+	/**
+	 * Before SnappyMail's Sec-Fetch check: the provider's redirect back (and a link to the way in from another site)
+	 * are page loads another site starts. Only those two, and only as page loads; the callback has its own checks
+	 * (the state cookie, PKCE). Some providers write the return address "?LoginOidcCallback=&code=…".
+	 */
+	public function HttpPaths(array &$aPaths) : void
+	{
+		if (empty($aPaths[0])) {
+			return;
+		}
+		$sName = \rtrim($aPaths[0], '=');
+		if (\in_array($sName, array('LoginOidc', 'LoginOidcCallback'), true)) {
+			$aPaths[0] = $sName;
+			$oConfig = \RainLoop\Api::Config();
+			$oConfig->Set('security', 'secfetch_allow',
+				\trim($oConfig->Get('security', 'secfetch_allow', '') . ';mode=navigate,dest=document', ';'));
+		}
+	}
+
+	// ---------- storage: one file per identity, one encrypted copy per device ----------
+
+	private static function dir() : string
+	{
+		$sDir = APP_PRIVATE_DATA . 'login-oidc/';
+		\is_dir($sDir) || \mkdir($sDir, 0700, true);
+		return $sDir;
+	}
+
+	private static function file(string $sSub) : string
+	{
+		return self::dir() . \hash('sha256', 'login-oidc|' . $sSub) . '.json';
+	}
+
+	/** The server's half of every key */
+	private function key() : string
+	{
+		return \hash_hkdf('sha256', $this->settings()['secret'], SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES, 'login-oidc-v1');
+	}
+
+	private static function owner(string $sEmail) : string
+	{
+		return \hash('sha256', 'owner|' . \strtolower(\trim($sEmail)));
+	}
+
+	private static function b64url(string $s) : string
+	{
+		return \rtrim(\strtr(\base64_encode($s), '+/', '-_'), '=');
+	}
+
+	/** This browser's device key from its cookie: ['id' => …, 'key' => 32 bytes], or null */
+	private static function device() : ?array
+	{
+		$sCookie = (string) ($_COOKIE[self::DEVICE_COOKIE] ?? '');
+		if (!\preg_match('/^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/D', $sCookie, $m)) {
+			return null;
+		}
+		$sKey = \base64_decode(\strtr($m[2], '-_', '+/') . '=');
+		return 32 === \strlen($sKey) ? array('id' => $m[1], 'key' => $sKey) : null;
+	}
+
+	private function newDevice() : array
+	{
+		$aDevice = array('id' => self::b64url(\random_bytes(16)), 'key' => \random_bytes(32));
+		$this->giveDevice($aDevice);
+		return $aDevice;
+	}
+
+	/** The cookie (again: each sign-in starts its 400 days again) */
+	private function giveDevice(array $aDevice) : void
+	{
+		\setcookie(self::DEVICE_COOKIE, $aDevice['id'] . '.' . self::b64url($aDevice['key']), array(
+			'expires' => \time() + self::DEVICE_DAYS * 86400, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax',
+			'secure' => \str_starts_with($this->settings()['public_url'], 'https:')));
+	}
+
+	/** The key of one device's copy: its cookie AND the server's secret (either alone opens nothing) */
+	private function deviceKey(array $aDevice) : string
+	{
+		return \hash_hkdf('sha256', $aDevice['key'], SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES,
+			'login-oidc-device|' . $aDevice['id'], $this->key());
+	}
+
+	/** "Chrome · Android", "Safari · iPhone"…: to tell the devices apart */
+	private static function deviceName() : string
+	{
+		$sUa = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+		$sOs = \preg_match('/iPhone/', $sUa) ? 'iPhone' : (\preg_match('/iPad/', $sUa) ? 'iPad' : (\preg_match('/Android/', $sUa) ? 'Android'
+			: (\preg_match('/Windows/', $sUa) ? 'Windows' : (\preg_match('/Mac OS X|Macintosh/', $sUa) ? 'Mac' : (\preg_match('/Linux/', $sUa) ? 'Linux' : '')))));
+		$sBrowser = \preg_match('/Edg\//', $sUa) ? 'Edge' : (\preg_match('/Firefox\//', $sUa) ? 'Firefox'
+			: (\preg_match('/Chrome\//', $sUa) ? 'Chrome' : (\preg_match('/Safari\//', $sUa) ? 'Safari' : '')));
+		return \trim($sBrowser . ($sBrowser && $sOs ? ' · ' : '') . $sOs) ?: '?';
+	}
+
+	private static function readStored(string $sSub) : ?array
+	{
+		$aStored = \is_readable(self::file($sSub)) ? \json_decode((string) \file_get_contents(self::file($sSub)), true) : null;
+		return \is_array($aStored) ? $aStored : null;
+	}
+
+	private static function writeStored(string $sSub, array $aStored) : bool
+	{
+		$sFile = self::file($sSub);
+		if (empty($aStored['devices'])) {
+			return !\is_file($sFile) || \unlink($sFile);
+		}
+		$bOk = false !== \file_put_contents($sFile . '.tmp', \json_encode($aStored), LOCK_EX);
+		return $bOk && \chmod($sFile . '.tmp', 0600) && \rename($sFile . '.tmp', $sFile);
+	}
+
+	/** The link of this identity with one more device (or this device again), for this mailbox */
+	private function save(string $sSub, string $sEmail, string $sPassword, array $aDevice) : bool
+	{
+		$aStored = self::readStored($sSub);
+		// another mailbox than the one the other devices open: a new link, the other devices go
+		if (!$aStored || !\hash_equals((string) ($aStored['owner'] ?? ''), self::owner($sEmail))) {
+			// the identity itself, sealed with the server's key: to move the link when another mailbox takes its place
+			$sSubNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+			$aStored = array('v' => 1, 'devices' => array(), 'owner' => self::owner($sEmail),
+				'sub' => \base64_encode($sSubNonce . \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sSub, 'login-oidc-sub', $sSubNonce, $this->key())));
+		}
+		$aStored['email'] = $sEmail;        // the address (not a secret): to ask its devices for a new one
+		$sNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+		$sPlain = \json_encode(array('email' => $sEmail, 'password' => $sPassword));
+		$sCipher = \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sPlain, 'login-oidc|' . $sSub . '|' . $aDevice['id'],
+			$sNonce, $this->deviceKey($aDevice));
+		\sodium_memzero($sPlain);
+		$aOld = $aStored['devices'][$aDevice['id']] ?? array();
+		$aStored['devices'][$aDevice['id']] = array('nonce' => \base64_encode($sNonce), 'data' => \base64_encode($sCipher),
+			'name' => self::deviceName(), 'at' => $aOld['at'] ?? \time(), 'last' => \time());
+		$aStored['at'] = \time();
+		return self::writeStored($sSub, $aStored);
+	}
+
+	/** What this device's copy opens: ['email' => …, 'password' => …], or null */
+	private function openDevice(string $sSub, array $aStored, ?array $aDevice) : ?array
+	{
+		$aEntry = $aDevice ? ($aStored['devices'][$aDevice['id']] ?? null) : null;
+		if (!$aEntry) {
+			return null;
+		}
+		$sPlain = \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\base64_decode((string) $aEntry['data']),
+			'login-oidc|' . $sSub . '|' . $aDevice['id'], \base64_decode((string) $aEntry['nonce']), $this->deviceKey($aDevice));
+		$aData = false === $sPlain ? null : \json_decode($sPlain, true);
+		return \is_array($aData) && !empty($aData['email']) && isset($aData['password']) ? $aData : null;
+	}
+
+	/** This mailbox's links: [file => [sub or null, stored]] */
+	private function linksOf(string $sEmail) : array
+	{
+		$n = \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
+		$aOut = array();
+		foreach (\glob(self::dir() . '*.json') ?: array() as $sFile) {
+			$aStored = \json_decode((string) \file_get_contents($sFile), true);
+			if (!\is_array($aStored) || !\hash_equals((string) ($aStored['owner'] ?? ''), self::owner($sEmail))) {
+				continue;
+			}
+			$sRaw = \base64_decode((string) ($aStored['sub'] ?? ''));
+			$sSub = \strlen($sRaw) > $n
+				? \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\substr($sRaw, $n), 'login-oidc-sub', \substr($sRaw, 0, $n), $this->key())
+				: false;
+			$aOut[$sFile] = array(false !== $sSub && self::file($sSub) === $sFile ? $sSub : null, $aStored);
+		}
+		return $aOut;
+	}
+
+	// ---------- OpenID Connect ----------
+
+	private function http(string $sMethod, string $sUrl, ?string $sBody = null, array $aHeaders = array()) : ?array
+	{
+		$oRequest = \SnappyMail\HTTP\Request::factory();
+		$oRequest->timeout = 15;
+		$oRequest->block_private_ips = false;           // the provider may well be on the same network
+		$oRequest->verify_peer = true;
+		$oResponse = $oRequest->doRequest($sMethod, $sUrl, $sBody, \array_merge(array('Accept: application/json'), $aHeaders));
+		if (!$oResponse || 200 > $oResponse->status || 300 <= $oResponse->status) {
+			\SnappyMail\Log::warning('LoginOidc', "{$sMethod} {$sUrl} → " . ($oResponse ? $oResponse->status : 'no answer'));
+			return null;
+		}
+		$aData = \json_decode((string) $oResponse->body, true);
+		return \is_array($aData) ? $aData : null;
+	}
+
+	private function discovery() : ?array
+	{
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$sKey = 'login-oidc/discovery/' . \sha1($this->settings()['issuer']);
+		$sCached = $oCacher->Get($sKey);
+		if ($sCached && ($aData = \json_decode($sCached, true))) {
+			return $aData;
+		}
+		$aData = $this->http('GET', \rtrim($this->settings()['issuer'], '/') . '/.well-known/openid-configuration');
+		if ($aData && !empty($aData['authorization_endpoint']) && !empty($aData['token_endpoint']) && !empty($aData['userinfo_endpoint'])) {
+			$oCacher->Set($sKey, \json_encode($aData));
+			return $aData;
+		}
+		return null;
+	}
+
+	private function stateCookie() : array
+	{
+		return array('expires' => \time() + self::STATE_TTL, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax',
+			'secure' => \str_starts_with($this->settings()['public_url'], 'https:'));
+	}
+
+	/** ?LoginOidc: off to the provider */
+	public function Start() : bool
+	{
+		if (!$this->configured() || !($aDiscovery = $this->discovery())) {
+			return $this->page($this->t('PAGE_UNAVAILABLE'), '<p>' . $this->t('PAGE_UNAVAILABLE_TEXT') . '</p>');
+		}
+		$sState = self::b64url(\random_bytes(24));
+		$sVerifier = self::b64url(\random_bytes(48));
+		\RainLoop\Api::Actions()->Cacher()->Set('login-oidc/state/' . $sState, \json_encode(array('verifier' => $sVerifier, 'time' => \time())));
+		\setcookie('oidc_state', $sState, $this->stateCookie());
+		\header('Location: ' . $aDiscovery['authorization_endpoint'] . '?' . \http_build_query(array(
+			'response_type' => 'code',
+			'client_id' => $this->settings()['client_id'],
+			'redirect_uri' => $this->settings()['redirect_uri'],
+			'scope' => 'openid email profile',
+			'state' => $sState,
+			'code_challenge' => self::b64url(\hash('sha256', $sVerifier, true)),
+			'code_challenge_method' => 'S256'
+		)));
+		return true;
+	}
+
+	/** ?LoginOidcCallback&code=…&state=…: who it is; in at once if this device is linked, else the form */
+	public function Callback() : bool
+	{
+		$sState = (string) ($_GET['state'] ?? '');
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$sSaved = $sState ? $oCacher->Get('login-oidc/state/' . $sState, true) : null;
+		$aSaved = $sSaved ? \json_decode($sSaved, true) : null;
+		\setcookie('oidc_state', '', array('expires' => 1) + $this->stateCookie());
+		if (!$aSaved || !\hash_equals((string) ($_COOKIE['oidc_state'] ?? ''), $sState) || \time() - $aSaved['time'] > self::STATE_TTL) {
+			return $this->page($this->t('PAGE_EXPIRED'), '<p>' . $this->t('PAGE_EXPIRED_TEXT') . '</p>' . $this->again());
+		}
+		if (!empty($_GET['error']) || empty($_GET['code']) || !($aDiscovery = $this->discovery())) {
+			return $this->page($this->t('PAGE_FAILED'), '<p>' . $this->t('PAGE_NOT_CONFIRMED') . '</p><p><a class="btn" href="./">' . $this->t('BACK_TO_SIGN_IN') . '</a></p>');
+		}
+		$aToken = $this->http('POST', $aDiscovery['token_endpoint'], \http_build_query(array(
+			'grant_type' => 'authorization_code',
+			'code' => (string) $_GET['code'],
+			'redirect_uri' => $this->settings()['redirect_uri'],
+			'client_id' => $this->settings()['client_id'],
+			'client_secret' => $this->settings()['client_secret'],
+			'code_verifier' => $aSaved['verifier']
+		)), array('Content-Type: application/x-www-form-urlencoded'));
+		$aUser = !empty($aToken['access_token'])
+			? $this->http('GET', $aDiscovery['userinfo_endpoint'], null, array('Authorization: Bearer ' . $aToken['access_token']))
+			: null;
+		$sSub = (string) ($aUser['sub'] ?? '');
+		if ('' === $sSub) {
+			return $this->page($this->t('PAGE_FAILED'), '<p>' . $this->t('PAGE_NO_IDENTITY') . '</p><p><a class="btn" href="./">' . $this->t('BACK_TO_SIGN_IN') . '</a></p>');
+		}
+		$aIdentity = array('iss' => (string) ($aDiscovery['issuer'] ?? \rtrim($this->settings()['issuer'], '/')), 'sub' => $sSub,
+			'email' => (string) ($aUser['email'] ?? ''), 'email_verified' => !empty($aUser['email_verified']),
+			'name' => (string) ($aUser['name'] ?? ''));
+
+		$aDevice = self::device();
+		$aStored = self::readStored($sSub);
+		$aLinked = $aStored ? $this->openDevice($sSub, $aStored, $aDevice) : null;
+		if ($aLinked) {
+			$aStored['devices'][$aDevice['id']]['last'] = \time();
+			self::writeStored($sSub, $aStored);
+		} else if (!$aStored) {
+			// a link kept by an older store (another plugin may know it): it becomes this device's
+			$aOld = null;
+			$this->Manager()->RunHook('login-oidc.legacy', array($sSub, &$aOld));
+			if (\is_array($aOld) && !empty($aOld['email']) && isset($aOld['password'])) {
+				$aDevice = $aDevice ?: $this->newDevice();
+				$this->save($sSub, $aOld['email'], $aOld['password'], $aDevice) && $aLinked = $aOld;
+			}
+		}
+		if ($aLinked) {
+			$this->giveDevice($aDevice);
+			$this->Manager()->RunHook('login-oidc.signed-in', array($aLinked['email'], $aIdentity));
+			return $this->enter($aLinked['email'], $aLinked['password']);
+		}
+		// Not linked, or not on this device yet: the form, with a one-time ticket that stands for this identity
+		$sTicket = self::b64url(\random_bytes(24));
+		$oCacher->Set('login-oidc/ticket/' . $sTicket, \json_encode(array('sub' => $sSub, 'identity' => $aIdentity, 'time' => \time())));
+		return $this->linkForm($sTicket, $aIdentity['email'], $aIdentity['name'], '', null, $aStored && !empty($aStored['devices']));
+	}
+
+	/** POST ?LoginOidcLink: check the mailbox with the usual sign-in, keep it encrypted for this device, sign in */
+	public function Link() : bool
+	{
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$sTicket = (string) ($_POST['ticket'] ?? '');
+		$sSaved = $sTicket ? $oCacher->Get('login-oidc/ticket/' . $sTicket) : null;
+		$aSaved = $sSaved ? \json_decode($sSaved, true) : null;
+		if (!$aSaved || \time() - $aSaved['time'] > self::STATE_TTL) {
+			return $this->page($this->t('PAGE_TIMEOUT'), '<p>' . $this->t('PAGE_TIMEOUT_TEXT') . '</p>' . $this->again());
+		}
+		$sEmail = \trim((string) ($_POST['email'] ?? ''));
+		$sPassword = (string) ($_POST['password'] ?? '');
+		$bNewDevice = (bool) self::readStored($aSaved['sub']);
+		try {
+			$oAccount = \RainLoop\Api::Actions()->LoginProcess($sEmail, new \SnappyMail\SensitiveString($sPassword));
+			\RainLoop\Api::Actions()->SetSignMeToken($oAccount);
+		} catch (\Throwable $oException) {
+			$oPrevious = $oException->getPrevious();
+			\SnappyMail\Log::warning('LoginOidc', 'linking ' . $sEmail . ' failed: ' . \get_class($oException) . ' '
+				. $oException->getCode() . ' ' . $oException->getMessage() . ($oPrevious ? ' <- ' . $oPrevious->getMessage() : ''));
+			// another plugin (two-step verification…) may need one more field on this page
+			$aField = null;
+			$this->Manager()->RunHook('login-oidc.link-error', array($oException, &$aField));
+			if (empty($aField['quiet'])) {
+				// a wrong password: wait, as the usual sign-in does, and only a few tries on this page
+				$fWait = self::LINK_DELAY - (\microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);
+				0 < $fWait && \usleep((int) ($fWait * 1000000));
+				$aSaved['tries'] = (int) ($aSaved['tries'] ?? 0) + 1;
+				if (self::LINK_TRIES <= $aSaved['tries']) {
+					$oCacher->Delete('login-oidc/ticket/' . $sTicket);
+					return $this->page($this->t('LINK_TOO_MANY'), '<p>' . $this->t('LINK_TOO_MANY_TEXT') . '</p>' . $this->again());
+				}
+				$oCacher->Set('login-oidc/ticket/' . $sTicket, \json_encode($aSaved));
+			}
+			if ($aField) {
+				return $this->linkForm($sTicket, $sEmail, '', (string) ($aField['error'] ?? ''), $aField, $bNewDevice);
+			}
+			switch ($oException instanceof \RainLoop\Exceptions\ClientException ? $oException->getCode() : 0) {
+				case \RainLoop\Notifications::ConnectionError:
+				case \RainLoop\Notifications::MailServerError:
+					$sError = 'LINK_NO_SERVER'; break;
+				case \RainLoop\Notifications::DomainNotAllowed:
+				case \RainLoop\Notifications::AccountNotAllowed:
+					$sError = 'LINK_DOMAIN'; break;
+				case \RainLoop\Notifications::AuthError:
+					// a refused password comes as LoginBadCredentialsException, anything else is a server problem
+					$sError = $oPrevious && !($oPrevious instanceof \MailSo\Imap\Exceptions\LoginBadCredentialsException)
+						? 'LINK_NO_SERVER' : 'LINK_WRONG'; break;
+				default:
+					$sError = 'LINK_FAILED';
+			}
+			return $this->linkForm($sTicket, $sEmail, '', $this->t($sError), null, $bNewDevice);
+		}
+		$oCacher->Delete('login-oidc/ticket/' . $sTicket);
+		$aDevice = self::device() ?: $this->newDevice();
+		$this->giveDevice($aDevice);
+		$this->save($aSaved['sub'], $sEmail, $sPassword, $aDevice) || \SnappyMail\Log::error('LoginOidc', 'cannot write the link');
+		$this->Manager()->RunHook('login-oidc.signed-in', array($sEmail, $aSaved['identity'] ?? array('sub' => $aSaved['sub'])));
+		\header('Location: ./');
+		return true;
+	}
+
+	private function enter(string $sEmail, string $sPassword) : bool
+	{
+		$sHash = \RainLoop\Api::CreateUserSsoHash($sEmail, $sPassword, array('signMe' => true));
+		// Not a redirect: it would still belong to the page load the provider started, and SnappyMail rightly refuses
+		// ?Sso from other sites. This page moves on by itself, so ?Sso is a load started by the webmail.
+		$sUrl = \htmlspecialchars('./?Sso&hash=' . \rawurlencode((string) $sHash), ENT_QUOTES, 'UTF-8');
+		\header('Content-Type: text/html; charset=utf-8');
+		\header('Cache-Control: no-store');
+		\header("Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+		\header('Referrer-Policy: no-referrer');
+		echo "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url={$sUrl}\"><title>…</title>"
+			. "<p style=\"font:15px system-ui;text-align:center;margin-top:30vh\"><a href=\"{$sUrl}\">→</a></p>";
+		return true;
+	}
+
+	// ---------- a new device let in by a linked one ----------
+
+	private static function askKey(string $sId) : string
+	{
+		return 'login-oidc/ask/' . $sId;
+	}
+
+	/** The requests waiting for this mailbox's devices: [id => request] */
+	private static function asksOf(string $sEmail) : array
+	{
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$sList = 'login-oidc/asks/' . self::owner($sEmail);
+		$aOut = array();
+		foreach (\json_decode((string) $oCacher->Get($sList), true) ?: array() as $sId) {
+			$aAsk = \json_decode((string) $oCacher->Get(self::askKey($sId)), true);
+			if (\is_array($aAsk) && \time() - $aAsk['time'] <= self::ASK_TTL) {
+				$aOut[$sId] = $aAsk;
+			}
+		}
+		$oCacher->Set($sList, \json_encode(\array_keys($aOut)));
+		return $aOut;
+	}
+
+	/** POST ?LoginOidcAsk (the new device's page): ask the linked devices, then wait for an answer */
+	public function Ask() : bool
+	{
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$sTicket = (string) ($_POST['ticket'] ?? '');
+		$aSaved = $sTicket ? \json_decode((string) $oCacher->Get('login-oidc/ticket/' . $sTicket), true) : null;
+		$aStored = $aSaved ? self::readStored($aSaved['sub']) : null;
+		if (!$aSaved || \time() - $aSaved['time'] > self::STATE_TTL || !$aStored || empty($aStored['devices']) || empty($aStored['email'])) {
+			return $this->page($this->t('PAGE_TIMEOUT'), '<p>' . $this->t('PAGE_TIMEOUT_TEXT') . '</p>' . $this->again());
+		}
+		$aDevice = self::device() ?: $this->newDevice();
+		$sId = self::b64url(\random_bytes(18));
+		$sCode = (string) \random_int(10, 99);
+		$oCacher->Set(self::askKey($sId), \json_encode(array('sub' => $aSaved['sub'], 'identity' => $aSaved['identity'] ?? array(),
+			'device' => $aDevice['id'], 'name' => self::deviceName(), 'code' => $sCode, 'time' => \time(), 'state' => 'waiting')));
+		$aIds = \array_keys(self::asksOf($aStored['email']));
+		$aIds[] = $sId;
+		$oCacher->Set('login-oidc/asks/' . self::owner($aStored['email']), \json_encode($aIds));
+		// another plugin may tell the linked devices (a notification); else they see it in Settings → Sign-in
+		$this->Manager()->RunHook('login-oidc.device-approval', array($aStored['email'], self::deviceName(), $sCode));
+		return $this->waitPage($sId, $sCode);
+	}
+
+	private function waitPage(string $sId, string $sCode) : bool
+	{
+		\header('Refresh: 3; url=./?LoginOidcWait&r=' . \rawurlencode($sId));
+		return $this->page($this->t('ASK_TITLE'), '<p>' . $this->t('ASK_TEXT') . '</p><p class="code">'
+			. \htmlspecialchars($sCode, ENT_QUOTES, 'UTF-8') . '</p>'
+			. '<p class="small">' . $this->t('ASK_WAIT') . '</p>'
+			. '<p class="small"><a href="./?LoginOidc">' . $this->t('ASK_USE_PASSWORD') . '</a></p>');
+	}
+
+	/** GET ?LoginOidcWait&r=…: the asking device (only it: its cookie) looks whether a linked device answered */
+	public function Wait() : bool
+	{
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$sId = (string) ($_GET['r'] ?? '');
+		$aAsk = $sId ? \json_decode((string) $oCacher->Get(self::askKey($sId)), true) : null;
+		$aDevice = self::device();
+		if (!\is_array($aAsk) || !$aDevice || !\hash_equals($aAsk['device'], $aDevice['id']) || \time() - $aAsk['time'] > self::ASK_TTL) {
+			$sId && $oCacher->Delete(self::askKey($sId));
+			return $this->page($this->t('PAGE_TIMEOUT'), '<p>' . $this->t('ASK_EXPIRED') . '</p>' . $this->again());
+		}
+		if ('refused' === $aAsk['state']) {
+			$oCacher->Delete(self::askKey($sId));
+			return $this->page($this->t('ASK_REFUSED_TITLE'), '<p>' . $this->t('ASK_REFUSED') . '</p>' . $this->again());
+		}
+		if ('approved' !== $aAsk['state']) {
+			return $this->waitPage($sId, (string) $aAsk['code']);
+		}
+		// the copy a linked device opened, sealed with the server's key for these few minutes: now this device's own
+		$oCacher->Delete(self::askKey($sId));
+		$sRaw = \base64_decode((string) $aAsk['sealed']);
+		$n = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
+		$sPlain = \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\substr($sRaw, $n), 'login-oidc-ask|' . $sId, \substr($sRaw, 0, $n), $this->key());
+		$aLinked = false === $sPlain ? null : \json_decode($sPlain, true);
+		if (!\is_array($aLinked) || empty($aLinked['email'])) {
+			return $this->page($this->t('PAGE_FAILED'), '<p>' . $this->t('ASK_EXPIRED') . '</p>' . $this->again());
+		}
+		$this->giveDevice($aDevice);
+		$this->save($aAsk['sub'], $aLinked['email'], $aLinked['password'], $aDevice) || \SnappyMail\Log::error('LoginOidc', 'cannot write the link');
+		$this->Manager()->RunHook('login-oidc.signed-in', array($aLinked['email'], $aAsk['identity'] ?: array('sub' => $aAsk['sub'])));
+		return $this->enter($aLinked['email'], $aLinked['password']);
+	}
+
+	// ---------- the pages of the flow ----------
+
+	private function again() : string
+	{
+		return '<p><a class="btn" href="./?LoginOidc">' . $this->t('SIGN_IN_WITH', array('PROVIDER' => $this->provider())) . '</a></p>';
+	}
+
+	private function provider() : string
+	{
+		return \htmlspecialchars($this->settings()['provider'], ENT_QUOTES, 'UTF-8');
+	}
+
+	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError, ?array $aField, bool $bNewDevice) : bool
+	{
+		$h = fn($s) => \htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+		return $this->page($this->t($bNewDevice ? 'DEVICE_TITLE' : 'LINK_TITLE'),
+			($sName ? '<p>' . $this->t('LINK_HELLO', array('NAME' => $h($sName))) . '</p>' : '')
+			. '<p>' . $this->t($bNewDevice ? 'DEVICE_TEXT' : 'LINK_TEXT', array('PROVIDER' => $this->provider())) . '</p>'
+			. ($sError ? '<p class="err">' . $h($sError) . '</p>' : '')
+			. '<form method="post" action="./?LoginOidcLink">'
+			. '<input type="hidden" name="ticket" value="' . $h($sTicket) . '">'
+			. '<label>' . $this->t('EMAIL') . '<input name="email" type="email" required autocomplete="username" value="' . $h($sEmail) . '"></label>'
+			. '<label>' . $this->t('MAILBOX_PASSWORD') . '<input name="password" type="password" required autocomplete="current-password" autofocus></label>'
+			// asked by another plugin (two-step verification…)
+			. ($aField ? '<label>' . $h($aField['label'] ?? '') . '<input name="' . $h($aField['name'] ?? 'code')
+				. '" required autocomplete="one-time-code" inputmode="numeric"></label>' : '')
+			. '<button type="submit">' . $this->t('LINK_AND_ENTER') . '</button>'
+			. '</form>'
+			// already linked from another device: that device can let this one in, without the password
+			. ($bNewDevice ? '<form method="post" action="./?LoginOidcAsk"><input type="hidden" name="ticket" value="' . $h($sTicket) . '">'
+				. '<button type="submit" class="secondary">' . $this->t('ASK_BUTTON') . '</button></form>' : '')
+			. '<p class="small"><a href="./">' . $this->t('CANCEL_USUAL') . '</a></p>');
+	}
+
+	private static function lang() : string
+	{
+		try {
+			return \RainLoop\Api::Actions()->GetLanguage() ?: 'en';
+		} catch (\Throwable $oException) {
+			return 'en';
+		}
+	}
+
+	/** A text of the plugin's own pages, from langs/<language>.json over langs/en.json; %KEY% filled from $aVars */
+	private function t(string $sKey, array $aVars = array()) : string
+	{
+		static $aTexts = null;
+		if (null === $aTexts) {
+			$fRead = fn($sLang) => (\json_decode((string) @\file_get_contents(__DIR__ . "/langs/{$sLang}.json"), true) ?: array())['LOGIN_OIDC'] ?? array();
+			$sLang = \preg_replace('/[^a-zA-Z-]/', '', self::lang());
+			$aTexts = \array_replace($fRead('en'), $fRead(\explode('-', $sLang)[0]), $fRead($sLang));
+		}
+		$sText = $aTexts[$sKey] ?? $sKey;
+		foreach ($aVars as $sName => $sValue) {
+			$sText = \str_replace('%' . $sName . '%', $sValue, $sText);
+		}
+		return $sText;
+	}
+
+	private function page(string $sTitle, string $sBody) : bool
+	{
+		\header('Content-Type: text/html; charset=utf-8');
+		\header('Cache-Control: no-store');
+		\header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+		$sTitle = \htmlspecialchars($sTitle, ENT_QUOTES, 'UTF-8');
+		$sLang = \htmlspecialchars(self::lang(), ENT_QUOTES, 'UTF-8');
+		echo <<<HTML
+<!doctype html><html lang="{$sLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{$sTitle}</title><style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f8fa,#111317);--surface:light-dark(#fff,#1a1d23);--ink:light-dark(#111827,#e8eaed);
+--muted:light-dark(#6b7280,#9aa0a9);--line:light-dark(#e5e7eb,#2c313a);--primary:light-dark(#1e3a5f,#8fb3d9);--primary-ink:light-dark(#fff,#0f1a26);--danger:light-dark(#c2410c,#f08a5d)}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px;box-sizing:border-box}
+main{width:min(420px,100%);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px}
+h1{margin:0 0 12px;font-size:22px;letter-spacing:-.02em;color:var(--primary)}p{margin:0 0 12px}.small{font-size:13px;color:var(--muted)}
+.err{color:var(--danger);font-weight:600}label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;margin:0 0 12px}
+input{font:inherit;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;width:100%;height:44px;border:0;border-radius:10px;
+background:var(--primary);color:var(--primary-ink);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;margin:4px 0 12px}
+button.secondary{background:transparent;color:var(--primary);border:1px solid var(--line)}
+.code{font-size:40px;font-weight:700;letter-spacing:.1em;text-align:center;color:var(--primary);margin:8px 0 16px}
+a{color:var(--primary)}</style></head><body><main><h1>{$sTitle}</h1>{$sBody}</main></body></html>
+HTML;
+		return true;
+	}
+
+	// ---------- Settings → Sign-in ----------
+
+	public function JsonStatus()
+	{
+		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		$aDevices = array();
+		$aAsks = array();
+		$aMine = self::device();
+		if ($oAccount && $this->configured()) {
+			foreach ($this->linksOf($oAccount->Email()) as [$sSub, $aStored]) {
+				foreach ((array) ($aStored['devices'] ?? array()) as $sId => $aEntry) {
+					$aDevices[] = array('id' => (string) $sId, 'name' => (string) ($aEntry['name'] ?? '?'),
+						'at' => (int) ($aEntry['at'] ?? 0), 'last' => (int) ($aEntry['last'] ?? 0),
+						'current' => $aMine && \hash_equals($aMine['id'], (string) $sId));
+				}
+			}
+			foreach (self::asksOf($oAccount->Email()) as $sId => $aAsk) {
+				'waiting' === $aAsk['state'] && $aAsks[] = array('id' => $sId, 'name' => (string) $aAsk['name'],
+					'code' => (string) $aAsk['code'], 'time' => (int) $aAsk['time']);
+			}
+		}
+		\usort($aDevices, fn($a, $b) => $b['last'] <=> $a['last']);
+		return $this->jsonResponse(__FUNCTION__, array(
+			'configured' => $this->configured(),
+			'provider' => $this->settings()['provider'],
+			'email' => $oAccount ? $oAccount->Email() : '',
+			'devices' => $aDevices,
+			'asks' => $aAsks
+		));
+	}
+
+	/** {id, yes}: a linked device (its own copy must open) lets the new one in, or refuses */
+	public function JsonApprove()
+	{
+		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		$sId = (string) $this->jsonParam('id', '');
+		$aAsks = $oAccount && $this->configured() ? self::asksOf($oAccount->Email()) : array();
+		if (!isset($aAsks[$sId])) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'gone'));
+		}
+		$aAsk = $aAsks[$sId];
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		if (!$this->jsonParam('yes', false)) {
+			$aAsk['state'] = 'refused';
+			$oCacher->Set(self::askKey($sId), \json_encode($aAsk));
+			return $this->jsonResponse(__FUNCTION__, array('ok' => true));
+		}
+		$aStored = self::readStored($aAsk['sub']);
+		$aLinked = $aStored ? $this->openDevice($aAsk['sub'], $aStored, self::device()) : null;
+		if (!$aLinked || \strtolower($aLinked['email']) !== \strtolower($oAccount->Email())) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_this_device'));
+		}
+		$sNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+		$sPlain = \json_encode($aLinked);
+		$aAsk['sealed'] = \base64_encode($sNonce . \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sPlain, 'login-oidc-ask|' . $sId, $sNonce, $this->key()));
+		\sodium_memzero($sPlain);
+		$aAsk['state'] = 'approved';
+		$oCacher->Set(self::askKey($sId), \json_encode($aAsk));
+		return $this->jsonResponse(__FUNCTION__, array('ok' => true));
+	}
+
+	/** Forget every copy of this mailbox's password (the provider asks again, on every device) */
+	public function JsonUnlink()
+	{
+		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		if (!$oAccount || !$this->configured()) {
+			return $this->jsonResponse(__FUNCTION__, false);
+		}
+		$iRemoved = 0;
+		foreach (\array_keys($this->linksOf($oAccount->Email())) as $sFile) {
+			\unlink($sFile) && $iRemoved++;
+		}
+		return $this->jsonResponse(__FUNCTION__, array('removed' => $iRemoved));
+	}
+
+	/** {id}: forget one device's copy (a lost phone): its cookie opens nothing any more */
+	public function JsonForgetDevice()
+	{
+		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		$sId = (string) $this->jsonParam('id', '');
+		if (!$oAccount || !$this->configured() || '' === $sId) {
+			return $this->jsonResponse(__FUNCTION__, false);
+		}
+		$bDone = false;
+		foreach ($this->linksOf($oAccount->Email()) as [$sSub, $aStored]) {
+			if ($sSub && isset($aStored['devices'][$sId])) {
+				unset($aStored['devices'][$sId]);
+				$bDone = self::writeStored($sSub, $aStored);
+			}
+		}
+		return $this->jsonResponse(__FUNCTION__, $bDone);
+	}
+
+	/** Another mailbox takes this one's place: only the device doing it can be kept (the others' keys are on them) */
+	public function MoveLink(string $sOldEmail, string $sNewEmail, \SnappyMail\SensitiveString $oPassword) : void
+	{
+		if (!$this->configured()) {
+			return;
+		}
+		$aDevice = self::device();
+		foreach ($this->linksOf($sOldEmail) as $sFile => [$sSub, $aStored]) {
+			\unlink($sFile);
+			if ($sSub && $aDevice) {
+				$this->save($sSub, $sNewEmail, $oPassword->getValue(), $aDevice) || \SnappyMail\Log::error('LoginOidc', 'cannot move a link');
+			}
+		}
+	}
+}

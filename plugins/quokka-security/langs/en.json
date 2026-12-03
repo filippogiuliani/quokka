@@ -5,6 +5,10 @@
 		"CODE_WRONG": "Wrong code: try again with the one the app shows now",
 		"CODE_LOCKED": "Too many wrong codes: try again in ten minutes",
 		"STOLEN_ALERT": "This mailbox's password appears %COUNT% times in lists of stolen passwords. Whoever knows it could get in: change it at your mail provider.",
-		"GO_TO_SECURITY": "Go to Security"
+		"GO_TO_SECURITY": "Go to Security",
+		"LINK_CODE": "Code from the authenticator app (or a backup code)",
+		"LINK_CODE_NEEDED": "This mailbox has two-step verification: enter the password again and the code from the app.",
+		"LINK_CODE_WRONG": "The code is not right: enter the password again and a new code.",
+		"LINK_CODE_LOCKED": "Too many wrong codes: wait a few minutes and try again."
 	}
 }

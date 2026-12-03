@@ -5,6 +5,10 @@
 		"CODE_WRONG": "Codice non valido: riprova con quello che vedi ora nell'app",
 		"CODE_LOCKED": "Troppi codici sbagliati: riprova tra dieci minuti",
 		"STOLEN_ALERT": "La password di questa casella compare %COUNT% volte in elenchi di password rubate. Chi la conosce potrebbe entrare: cambiala dal pannello del tuo fornitore di posta.",
-		"GO_TO_SECURITY": "Vai a Sicurezza"
+		"GO_TO_SECURITY": "Vai a Sicurezza",
+		"LINK_CODE": "Codice dell'app di autenticazione (o un codice di riserva)",
+		"LINK_CODE_NEEDED": "Questa casella ha la verifica in due passaggi: inserisci di nuovo la password e il codice dell'app.",
+		"LINK_CODE_WRONG": "Il codice non è giusto: inserisci di nuovo la password e un codice nuovo.",
+		"LINK_CODE_LOCKED": "Troppi codici sbagliati: aspetta qualche minuto e riprova."
 	}
 }

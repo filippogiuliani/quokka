@@ -111,13 +111,13 @@ elif [ -n "${QUOKKA_HUB_URL:-}" ]; then
 fi
 [ -z "${QUOKKA_PELICAN_URL:-}${QUOKKA_PATRACK_URL:-}" ] || echo "[INFO] Quokka: QUOKKA_PELICAN_URL is no longer used (Pelican is reached through Wombat)"
 mkdir -p "$DATA/plugins"
-for plugin in quokka-extras quokka-sso quokka-security avatars; do
+for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars; do
     rm -rf "$DATA/plugins/$plugin"
     cp -r "/quokka/plugins/$plugin" "$DATA/plugins/$plugin"
 done
 chown -R www-data:www-data "$DATA/plugins"
 set_ini plugins enable 'On'
-set_ini plugins enabled_list '"quokka-extras,quokka-sso,quokka-security,avatars"'
+set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars"'
 # the senders' pictures (list, email, notifications): the contact's photo, the brand's logo (BIMI) and the site's
 # icon, only for emails whose domain signed them (DKIM); not Gravatar (it would tell a third party who writes to us)
 cat > "$DATA/configs/plugin-avatars.json" <<'JSON'

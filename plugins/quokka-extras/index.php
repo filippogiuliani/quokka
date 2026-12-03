@@ -104,8 +104,8 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaExtrasUnsubscribe', 'JsonUnsubscribe');
 		// the worker reads every mailbox people sign in to (categories, notifications): Quokka passes them on
 		$this->addHook('login.success', 'RegisterMailboxes');
-		// quokka-sso: a new device asks the linked ones to let it in; the worker tells them (a notification)
-		$this->addHook('quokka.device-approval', 'DeviceApproval');
+		// login-oidc: a new device asks the linked ones to let it in; the worker tells them (a notification)
+		$this->addHook('login-oidc.device-approval', 'DeviceApproval');
 		$this->addHook('json.after-AccountSetup', 'RegisterMailboxes');
 		$this->addJsonHook('QuokkaPushStatus', 'JsonPushStatus');
 		$this->addJsonHook('QuokkaPushSubscribe', 'JsonPushSubscribe');
