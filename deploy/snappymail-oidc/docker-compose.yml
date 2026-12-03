@@ -1,0 +1,14 @@
+# SnappyMail (upstream) + login-oidc, to try the plugin on its own. Put it behind your reverse proxy (HTTPS).
+services:
+  snappymail:
+    image: ${REGISTRY:?the registry with the image, e.g. registry.example.com}/snappymail-oidc:latest
+    container_name: snappymail-oidc
+    restart: unless-stopped
+    environment:
+      # the server's half of the keys: at least 32 random characters (openssl rand -hex 32)
+      LOGIN_OIDC_SECRET: ${LOGIN_OIDC_SECRET:?at least 32 random characters}
+      UPLOAD_MAX_SIZE: 25M
+    ports:
+      - "8888:8888"
+    volumes:
+      - ${SNAPPYMAIL_DATA:?folder for its data}:/var/lib/snappymail

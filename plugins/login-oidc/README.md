@@ -39,7 +39,9 @@ have it), else the plugin setting. At least 32 random characters, e.g. `openssl 
    `openid email profile`.
 2. Admin panel → Extensions → Login OpenID Connect: issuer (e.g. `https://id.example.com`), client id and secret,
    the provider's name for the button, the webmail's address as people open it.
-3. `LOGIN_OIDC_SECRET` in the environment of the web server (PHP).
+3. `LOGIN_OIDC_SECRET` in the environment of PHP. With PHP-FPM (the official Docker image) the environment is not
+   passed on by default (`clear_env`): add `env[LOGIN_OIDC_SECRET] = "…"` to the pool's configuration, or use the
+   plugin setting.
 
 The redirect back from the provider is a top-level navigation started by another site: the plugin lets only its own
 two routes through SnappyMail's Sec-Fetch check, and only as page loads (`filter.http-paths`). Some providers rebuild

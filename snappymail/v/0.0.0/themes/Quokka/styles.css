@@ -772,6 +772,9 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 .login-oidc-settings .login-oidc-note a { color: var(--fm-danger); white-space: nowrap; }
 .login-oidc-list { flex-direction: column; align-items: stretch !important; }
 .login-oidc-list ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.login-oidc-settings .login-oidc-list > div { display: block; width: 100%; margin: 6px 0 0 !important; padding: 0 !important; flex: 0 0 auto; }
+.login-oidc-settings .login-oidc-list > label { flex: 0 0 auto !important; font-weight: 600; }
+.login-oidc-settings .login-oidc-list ul { width: 100% !important; max-width: none !important; margin: 0 !important; }
 .login-oidc-settings .login-oidc-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--fm-line); }
 .login-oidc-settings .login-oidc-list li small { opacity: 1; color: var(--fm-muted); }
 .login-oidc-settings .login-oidc-list li a { margin-left: auto; color: var(--fm-danger); }

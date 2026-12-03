@@ -61,7 +61,6 @@
 			this.provider = ko.observable('');
 			this.devices = ko.observableArray([]);
 			this.pairing = ko.observable(false);
-			this.pairingText = ko.computed(() => rl.i18n('LOGIN_OIDC/PAIRING'));
 			this.pairing.subscribe(on => this.loading || rl.pluginRemoteRequest((iError, oData) => {
 				if (iError || !oData?.Result) {
 					this.message(rl.i18n('LOGIN_OIDC/FAILED'));
