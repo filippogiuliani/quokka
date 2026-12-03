@@ -40,7 +40,10 @@ and on the rows, named in the person's language. When someone changes a category
 email), the worker notices at the next round: it remembers the sender (and the whole domain
 after two addresses) and learns the words. Nothing leaves the server. Its rules read Italian mail (the words in `classify.py`); for another language, add words. The passwords in `accounts.json` are encrypted
 with `QUOKKA_SECRET` (`worker/secret.py`; `docker run … quokka-worker encrypt` makes an entry), plain ones are
-refused. Tests: `python -m pytest worker`.
+refused. With `WORKER_TANG_URL` (a Tang server on another machine, `worker/tang.py`, the McCallum-Relyea exchange
+written in Python) the passwords Quokka passes on are sealed `enc:v2:` with a main key too, which only Tang helps to
+rebuild at each start; until it answers the worker waits and reads nothing (deploy/README.md, "The worker's key").
+Tests: `python -m pytest worker`.
 
 Each person chooses which categories to see in Settings → Categories (`plugins/quokka-extras`, kept in their
 settings and sent with the page as `QuokkaHiddenCategories`). A category turned off disappears from the column, the

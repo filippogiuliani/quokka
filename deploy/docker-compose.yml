@@ -65,6 +65,11 @@ services:
       SMTP_SECURITY: ${SMTP_SECURITY:-ssl}
       QUOKKA_SECRET: ${QUOKKA_SECRET:?at least 32 random characters}
       FIRST_DAYS: ${WORKER_FIRST_DAYS:-${SORTER_FIRST_DAYS:-30}}
+      # optional, recommended: a Tang server on ANOTHER machine of the house (README.md, "The worker's key"). The
+      # mailbox passwords then open only with its help: not from a backup, a stolen disk or a stolen machine
+      WORKER_TANG_URL: ${WORKER_TANG_URL:-}
+      # optional: the thumbprint `tang-show-keys` prints on the Tang machine (else the first answer is trusted)
+      WORKER_TANG_THP: ${WORKER_TANG_THP:-}
       TZ: ${TZ:?your time zone, e.g. Europe/Berlin}
     volumes:
       # optional: mailboxes nobody opens in Quokka (the others Quokka passes on by itself)

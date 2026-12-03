@@ -38,6 +38,31 @@ refused), set as `WORKER_ACCOUNTS`:
 
     sudo chown 1000:1000 /srv/quokka/accounts.json && sudo chmod 600 /srv/quokka/accounts.json
 
+### The worker's key (Tang, optional and recommended)
+
+The worker signs in to the mailboxes by itself, also at night, so it keeps their passwords. Without Tang they are
+encrypted with `QUOKKA_SECRET`: a backup of `WORKER_DATA` alone gives nothing away, but the server (data and stack
+together) does. With a [Tang](https://github.com/latchset/tang) server on **another** machine of the house they are
+encrypted with a main key too, which no disk keeps: at each start the worker rebuilds it with Tang's help
+(worker/tang.py). A backup, the stolen disk or the stolen server, away from the house's network, open nothing.
+Tang itself keeps nothing about the worker: that machine alone opens nothing either. (Whoever controls the running
+server can still read the passwords from memory: so can any service that signs in to mailboxes by itself.)
+
+On the other machine, e.g. a Debian LXC container on Proxmox (Tang needs very little):
+
+    apt update && apt install -y tang
+    systemctl edit tangd.socket        # in the editor:  [Socket]  ListenStream=  ListenStream=7500
+    systemctl enable --now tangd.socket
+    tang-show-keys 7500                # the thumbprint for WORKER_TANG_THP
+
+Keep port 7500 reachable from the Quokka server only (the house's network, never published to the internet). Then
+set `WORKER_TANG_URL=http://<that machine>:7500` and `WORKER_TANG_THP` in the stack. At the next start
+`docker logs quokka-worker` says `main key made and bound to Tang …`: the passwords already kept are sealed again
+with it, and `WORKER_DATA/tang.json` keeps the binding (useless without Tang; back it up with the rest).
+When Tang does not answer, the worker waits and reads no mailbox (`Tang … does not answer: waiting for it`) and
+goes on by itself as soon as it does; the container shows unhealthy after 10 minutes. Losing the Tang machine
+loses only the kept passwords: delete `tang.json`, and they come back as people sign in to Quokka again.
+
 ## 4. The stack
 
 Portainer → Stacks → Add stack → name `quokka`, paste `docker-compose.yml`, then in "Environment variables" →

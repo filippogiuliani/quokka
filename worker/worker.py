@@ -425,12 +425,48 @@ def adopt_old_database(data=None):
         log.info('database sorter.db taken over as worker.db')
 
 
+def unlock_with_tang(conn, url, pin=None, wait=time.sleep):
+    """The main key from the Tang server (tang.py), waiting for it as long as needed: nothing is read meanwhile.
+    The passwords Quokka passed on before (sealed with the environment variable alone) are sealed again with it."""
+    import tang
+    path = os.path.join(DATA, 'tang.json')
+    said = False
+    while True:
+        try:
+            main_key, binding, new = tang.load_or_bind(path, url, pin)
+            break
+        except OSError as e:
+            said or log.warning('Tang (%s) does not answer: waiting for it, nothing is read meanwhile (%s)', url, e)
+            said = True
+        except ValueError as e:
+            log.error('Tang (%s): %s', url, e)
+        wait(30)
+    secret.unlock(main_key)
+    if new:
+        log.info('main key made and bound to Tang %s (signing key %s); %s keeps the binding, useless without it',
+                 url, binding['signer'], path)
+    else:
+        log.info('main key given by Tang %s', url)
+    moved = 0
+    for user, value in conn.execute("SELECT account, password FROM from_quokka WHERE password LIKE 'enc:v1:%'").fetchall():
+        try:
+            conn.execute('UPDATE from_quokka SET password = ? WHERE account = ?', (secret.seal(secret.open_(value, user), user), user))
+            moved += 1
+        except Exception as e:
+            log.warning('%s: password not sealed again: %s: %s', user, type(e).__name__, e)
+    conn.commit()
+    moved and log.info('%d passwords sealed again with the main key', moved)
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     os.makedirs(DATA, exist_ok=True)
     adopt_old_database()
     conn = db()
     log.info('worker: categories %s, every %ss', ', '.join(classify.CATEGORIES), INTERVAL)
+    # optional: the main key from a Tang server on another machine (tang.py); before anything reads a mailbox
+    if os.environ.get('WORKER_TANG_URL'):
+        unlock_with_tang(conn, os.environ['WORKER_TANG_URL'].strip(), os.environ.get('WORKER_TANG_THP', '').strip() or None)
     secret_key = os.environ.get('QUOKKA_SECRET', '')
     if len(secret_key) >= 32:
         push.serve(push.Service(os.path.join(DATA, 'worker.db'), DATA, accounts, secret_key, connect=connect, parse=parse,

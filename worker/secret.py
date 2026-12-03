@@ -1,7 +1,9 @@
 """The mailbox passwords in accounts.json, encrypted: "enc:v1:<base64>" (AES-256-GCM, 12-byte nonce first).
 
 The key comes from QUOKKA_SECRET (the same environment variable Quokka uses) through HKDF-SHA256, so the file alone,
-or a backup of it, gives nothing away. The mailbox address is bound in as associated data: a value copied onto
+or a backup of it, gives nothing away. With a Tang server (WORKER_TANG_URL, tang.py) the passwords Quokka passes on
+are sealed "enc:v2", with the main key too: then the environment variable and the data together still open nothing
+without the Tang server, which is on another machine. The mailbox address is bound in as associated data: a value copied onto
 another entry does not open.
 
     docker run --rm -it -e QUOKKA_SECRET=… <image> encrypt      asks for the address and password, prints the entry
@@ -14,6 +16,31 @@ import os
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 PREFIX = 'enc:v1:'
+PREFIX2 = 'enc:v2:'          # with the main key from Tang too (tang.py): the environment variable alone opens nothing
+
+_main = None                 # the main key, in memory only, once Tang gave it (unlock)
+
+
+class Locked(Exception):
+    """A password sealed with the main key, and Tang has not given it yet"""
+
+
+def unlock(main_key):
+    global _main
+    _main = main_key
+
+
+def unlocked():
+    return _main is not None
+
+
+def key2(secret=None):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    if _main is None:
+        raise Locked('the main key is not there: is the Tang server reachable?')
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=_main,
+                info=b'quokka-worker passwords v2').derive(key(secret))
 
 
 def key(secret=None):
@@ -25,15 +52,18 @@ def key(secret=None):
 
 
 def seal(password, user, secret=None):
+    """With the main key when Tang gave it (enc:v2), else with the environment variable alone (enc:v1)"""
     nonce = os.urandom(12)
-    data = AESGCM(key(secret)).encrypt(nonce, password.encode(), user.strip().lower().encode())
-    return PREFIX + base64.b64encode(nonce + data).decode()
+    k, prefix = (key2(secret), PREFIX2) if _main is not None else (key(secret), PREFIX)
+    data = AESGCM(k).encrypt(nonce, password.encode(), user.strip().lower().encode())
+    return prefix + base64.b64encode(nonce + data).decode()
 
 
 def open_(value, user, secret=None):
+    k = key2(secret) if value.startswith(PREFIX2) else key(secret)
     raw = base64.b64decode(value[len(PREFIX):])
-    return AESGCM(key(secret)).decrypt(raw[:12], raw[12:], user.strip().lower().encode()).decode()
+    return AESGCM(k).decrypt(raw[:12], raw[12:], user.strip().lower().encode()).decode()
 
 
 def is_sealed(value):
-    return isinstance(value, str) and value.startswith(PREFIX)
+    return isinstance(value, str) and (value.startswith(PREFIX) or value.startswith(PREFIX2))

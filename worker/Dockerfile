@@ -3,7 +3,7 @@ FROM python:3.12-alpine
 RUN adduser -D -u 1000 worker && mkdir -p /data && chown worker /data
 RUN apk upgrade --no-cache && pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir cryptography==50.0.2 pywebpush==2.5.0
 WORKDIR /app
-COPY classify.py inbox.py later.py push.py rules.py secret.py worker.py tasks.py ./
+COPY classify.py inbox.py later.py push.py rules.py secret.py tang.py worker.py tasks.py ./
 USER worker
 ENV PYTHONUNBUFFERED=1 DATA=/data ACCOUNTS=/config/accounts.json
 VOLUME /data
