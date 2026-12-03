@@ -1,4 +1,4 @@
-"""Sorter: puts a category keyword (bills, school, bank, shipping, account, social, promotions) on the new emails of the
+"""Worker: puts a category keyword (bills, school, bank, shipping, account, social, promotions) on the new emails of the
 family's mailboxes, and learns from what people change in Quokka.
 
 Every minute, for each mailbox:
@@ -49,7 +49,7 @@ import rules
 import tasks
 import secret
 
-log = logging.getLogger('sorter')
+log = logging.getLogger('worker')
 DATA = os.environ.get('DATA', '/data')
 ACCOUNTS = os.environ.get('ACCOUNTS', '/config/accounts.json')
 INTERVAL = int(os.environ.get('INTERVAL', '30'))
@@ -79,7 +79,7 @@ FAILURES_OFF = 5
 
 
 def db(path=None):
-    conn = sqlite3.connect(path or os.path.join(DATA, 'sorter.db'))
+    conn = sqlite3.connect(path or os.path.join(DATA, 'worker.db'))
     conn.row_factory = sqlite3.Row
     # WAL: Quokka's reads (the list of "All mailboxes", to do…) no longer wait for a round that is writing
     try:
@@ -360,7 +360,7 @@ def password_of(acc):
         return secret.open_(value, acc['user'])
     if os.environ.get('ALLOW_PLAIN_PASSWORDS') == '1':
         return value
-    raise ValueError('plain password in accounts.json: encrypt it (sorter encrypt) or, on a test server only, '
+    raise ValueError('plain password in accounts.json: encrypt it (worker encrypt) or, on a test server only, '
                      'set ALLOW_PLAIN_PASSWORDS=1')
 
 
@@ -381,7 +381,7 @@ def accounts(path=None):
             out = [a for a in json.load(f) if a.get('user') and a.get('password')]
     seen = {a['user'].lower() for a in out}
     try:
-        with sqlite3.connect(path or os.path.join(DATA, 'sorter.db'), timeout=15) as conn:
+        with sqlite3.connect(path or os.path.join(DATA, 'worker.db'), timeout=15) as conn:
             conn.executescript(SCHEMA)
             for user, password in conn.execute('SELECT account, password FROM from_quokka WHERE failures < ?', (FAILURES_OFF,)):
                 if user.lower() not in seen:
@@ -392,7 +392,7 @@ def accounts(path=None):
 
 
 def _checked(conn, account):
-    """When the mailbox was last read (shown in Quokka, Settings → Notifications: proof the sorter reads it)."""
+    """When the mailbox was last read (shown in Quokka, Settings → Notifications: proof the worker reads it)."""
     conn.execute("INSERT INTO checked (account, at) VALUES (?, datetime('now')) ON CONFLICT (account) DO UPDATE SET at = excluded.at",
                  (account,))
     conn.commit()
@@ -414,14 +414,26 @@ def alive():
         log.warning('health file: %s', e)
 
 
+def adopt_old_database(data=None):
+    """The service was called "sorter": its database was sorter.db. Taken over once, as worker.db."""
+    data = data or DATA
+    old, new = os.path.join(data, 'sorter.db'), os.path.join(data, 'worker.db')
+    if os.path.exists(old) and not os.path.exists(new):
+        for suffix in ('', '-wal', '-shm'):
+            if os.path.exists(old + suffix):
+                os.replace(old + suffix, new + suffix)
+        log.info('database sorter.db taken over as worker.db')
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     os.makedirs(DATA, exist_ok=True)
+    adopt_old_database()
     conn = db()
-    log.info('sorter: categories %s, every %ss', ', '.join(classify.CATEGORIES), INTERVAL)
+    log.info('worker: categories %s, every %ss', ', '.join(classify.CATEGORIES), INTERVAL)
     secret_key = os.environ.get('QUOKKA_SECRET', '')
     if len(secret_key) >= 32:
-        push.serve(push.Service(os.path.join(DATA, 'sorter.db'), DATA, accounts, secret_key, connect=connect, parse=parse,
+        push.serve(push.Service(os.path.join(DATA, 'worker.db'), DATA, accounts, secret_key, connect=connect, parse=parse,
                                  categories=classify.CATEGORIES),
                    int(os.environ.get('PUSH_PORT', '8025')))
     else:

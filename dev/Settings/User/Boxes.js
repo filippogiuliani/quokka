@@ -128,7 +128,7 @@ export const toggleBox = box => {
 	box.open() && !box.loaded && loadBox(box);
 };
 
-/** After a change of its folders: here, in the column (the sorter reads them again) and, for the open mailbox, its tree */
+/** After a change of its folders: here, in the column (the worker reads them again) and, for the open mailbox, its tree */
 const foldersChanged = async box => {
 	await loadFoldersOf(box);
 	isOpen(box.email) && loadFolders();

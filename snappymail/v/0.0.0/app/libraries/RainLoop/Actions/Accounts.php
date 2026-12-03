@@ -290,7 +290,7 @@ trait Accounts
 			'HideDeleted' => true,
 			'ShowUnreadCount' => false,
 			'UnhideKolabFolders' => false,
-			// Quokka: every minute for every account (the notifications with the app closed come from the sorter)
+			// Quokka: every minute for every account (the notifications with the app closed come from the worker)
 			'CheckMailInterval' => \max(1, $minRefreshInterval)
 		];
 		$oSettingsLocal = $this->SettingsProvider(true)->Load($oAccount);

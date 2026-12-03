@@ -1,5 +1,5 @@
 // Quokka's service worker, at the root of the site so it covers every page (no Service-Worker-Allowed needed).
-// - push: the notifications of new emails the sorter sends, also with Quokka closed (sorter/push.py)
+// - push: the notifications of new emails the worker sends, also with Quokka closed (worker/push.py)
 // - notificationclick / close: SnappyMail's own notifications, shown while Quokka is open, tell the page
 'use strict';
 

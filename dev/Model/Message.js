@@ -209,7 +209,7 @@ export class MessageModel extends AbstractModel {
 				return this.threadsLen() + (unseenLen > 0 ? '/' + unseenLen : '');
 			},
 
-			// Quokka: the category the sorter (or a person) put on it
+			// Quokka: the category the worker (or a person) put on it
 			categoryKey: () => categoryOf(this.flags())?.[0] || '',
 			categoryLabel: () => categoryOf(this.flags())?.[1] || '',
 
@@ -283,7 +283,7 @@ export class MessageModel extends AbstractModel {
 			this.uid);
 	}
 
-	/** Quokka: one category instead of the current one ('' = none). The sorter learns from this change. */
+	/** Quokka: one category instead of the current one ('' = none). The worker learns from this change. */
 	setCategory(key) {
 		CATEGORY_KEYS.forEach(k => (k === key) !== this.flags().includes(k) && toggleTag(this, k));
 	}

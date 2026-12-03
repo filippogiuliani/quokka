@@ -18,7 +18,7 @@ services:
       SMTP_SECURITY: ${SMTP_SECURITY:-ssl}
       # Quokka's own address, e.g. https://mail.example.it (Pocket ID's callback is <this>/?QuokkaSsoCallback)
       QUOKKA_PUBLIC_URL: ${QUOKKA_PUBLIC_URL:?the https address of Quokka}
-      # the key of what is kept encrypted (Pocket ID links, two-step secrets, the sorter's passwords):
+      # the key of what is kept encrypted (Pocket ID links, two-step secrets, the worker's passwords):
       # at least 32 random characters (openssl rand -hex 32). Only here, never in the data folder; changing it
       # forgets the Pocket ID links and the two-step verification
       QUOKKA_SECRET: ${QUOKKA_SECRET:?at least 32 random characters}
@@ -32,8 +32,8 @@ services:
       QUOKKA_HUB_KEY: ${QUOKKA_HUB_KEY:-}
       # optional: Kooka's calendar inside Quokka for everyone, also without Pocket ID
       QUOKKA_KOOKA_URL: ${QUOKKA_KOOKA_URL:-}
-      # notifications with Quokka closed: the sorter sends them (its service on the "quokka" network)
-      QUOKKA_SORTER_URL: ${QUOKKA_SORTER_URL:-http://quokka-sorter:8025}
+      # notifications with Quokka closed: the worker sends them (its service on the "quokka" network)
+      QUOKKA_WORKER_URL: ${QUOKKA_WORKER_URL:-http://quokka-worker:8025}
       QUOKKA_TITLE: ${QUOKKA_TITLE:-Quokka}
       QUOKKA_LANGUAGE: ${QUOKKA_LANGUAGE:-it}
       QUOKKA_ENCRYPTION: ${QUOKKA_ENCRYPTION:-Off}
@@ -50,9 +50,9 @@ services:
   # automatic reply and the scheduled emails, brings snoozed emails back. It signs in to each mailbox of
   # the mailboxes people sign in to in Quokka (Quokka passes them on), and optionally accounts.json (README.md).
   # It runs as user 1000: on the host, chown 1000:1000 accounts.json and its data folder, chmod 600 the file.
-  sorter:
-    image: ${QUOKKA_REGISTRY:?the registry with the images, e.g. registry.example.com}/quokka-sorter:${QUOKKA_TAG:-latest}
-    container_name: quokka-sorter
+  worker:
+    image: ${QUOKKA_REGISTRY:?the registry with the images, e.g. registry.example.com}/quokka-worker:${QUOKKA_TAG:-latest}
+    container_name: quokka-worker
     restart: unless-stopped
     environment:
       IMAP_HOST: ${IMAP_HOST:?your mail provider's IMAP server, e.g. imap.example.com}
@@ -64,12 +64,13 @@ services:
       SMTP_PORT: ${SMTP_PORT:-465}
       SMTP_SECURITY: ${SMTP_SECURITY:-ssl}
       QUOKKA_SECRET: ${QUOKKA_SECRET:?at least 32 random characters}
-      FIRST_DAYS: ${SORTER_FIRST_DAYS:-30}
+      FIRST_DAYS: ${WORKER_FIRST_DAYS:-${SORTER_FIRST_DAYS:-30}}
       TZ: ${TZ:?your time zone, e.g. Europe/Berlin}
     volumes:
       # optional: mailboxes nobody opens in Quokka (the others Quokka passes on by itself)
-      - ${SORTER_ACCOUNTS:-/dev/null}:/config/accounts.json:ro
-      - ${SORTER_DATA:?folder for what it learns}:/data
+      # (SORTER_ACCOUNTS, SORTER_DATA: the names before, when the service was called "sorter")
+      - ${WORKER_ACCOUNTS:-${SORTER_ACCOUNTS:-/dev/null}}:/config/accounts.json:ro
+      - ${WORKER_DATA:-${SORTER_DATA:?folder for what it learns}}:/data
     networks:
       - quokka
 

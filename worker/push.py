@@ -1,6 +1,6 @@
 """Notifications of new emails on people's devices, also with Quokka closed (Web Push).
 
-The sorter already looks at every mailbox each minute: the new unread emails of INBOX are kept here and sent as one
+The worker already looks at every mailbox each minute: the new unread emails of INBOX are kept here and sent as one
 notification per email (like Gmail), sent at most every N minutes as chosen for that mailbox in Quokka (0 = as soon as they arrive).
 Quokka talks to it over the internal network (the stack's "quokka" network), signing each call with QUOKKA_SECRET:
 
@@ -25,7 +25,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-log = logging.getLogger('sorter.push')
+log = logging.getLogger('worker.push')
 MAX_EVERY = 1440                # minutes: any number from 0 (as soon as one arrives) to a day
 DEFAULT_EVERY = 0               # as soon as an email arrives (Quokka shows no interval: one notification per email, at once)
 MAX_SKEW = 300                  # a signed call older than this is refused
@@ -212,8 +212,8 @@ class Service:
 
     def __init__(self, db_path, data_dir, accounts, secret, send=None, connect=None, parse=None, categories=()):
         self.db_path, self.data_dir, self.accounts, self.secret, self.send = db_path, data_dir, accounts, secret, send
-        self.connect = connect              # sorter.connect: an IMAP session on a mailbox (for /act, /search)
-        self.parse, self.categories = parse, categories     # sorter.parse, classify.CATEGORIES (for /search)
+        self.connect = connect              # worker.connect: an IMAP session on a mailbox (for /act, /search)
+        self.parse, self.categories = parse, categories     # worker.parse, classify.CATEGORIES (for /search)
 
     def conn(self):
         c = sqlite3.connect(self.db_path, timeout=15)

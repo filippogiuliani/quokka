@@ -1,6 +1,6 @@
 // Quokka: "Da fare", as Outlook's flagged emails: every starred email of every mailbox and folder (not Trash and
 // Spam), the ones with a due date first. A panel over the mail, like the calendar's; "Fatto" takes the star off.
-// The sorter reads them on the mail servers and keeps the due dates (sorter/tasks.py); on the due day, at nine, the
+// The worker reads them on the mail servers and keeps the due dates (worker/tasks.py); on the due day, at nine, the
 // devices with the notifications on get one.
 import ko from 'ko';
 import { i18n, translateTrigger } from 'Common/Translator';

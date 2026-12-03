@@ -2,17 +2,17 @@
 
 "Da fare" in Quokka lists the starred emails of every folder of every mailbox (not Trash and Spam), each with its due
 date if it has one; "Done" takes the star off (and puts $Completed, where the server keeps keywords). IMAP has no due
-date: the sorter keeps them, by Message-ID (uids change when an email moves). A star taken off anywhere (Outlook, a
+date: the worker keeps them, by Message-ID (uids change when an email moves). A star taken off anywhere (Outlook, a
 phone) drops the due date the next time the list is read.
 
-On the due day, at REMIND_HOUR (the sorter's TZ), the devices that get the notifications of that mailbox get one.
+On the due day, at REMIND_HOUR (the worker's TZ), the devices that get the notifications of that mailbox get one.
 """
 import datetime
 import logging
 
 import inbox
 
-log = logging.getLogger('sorter')
+log = logging.getLogger('worker')
 
 REMIND_HOUR = 9
 PER_FOLDER = 200                # the newest starred emails of each folder

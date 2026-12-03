@@ -21,7 +21,7 @@ def key(secret=None):
     if len(secret) < 32:
         raise ValueError('QUOKKA_SECRET is missing or shorter than 32 characters')
     prk = hmac.new(b'\0' * 32, secret.encode(), hashlib.sha256).digest()          # HKDF extract, no salt
-    return hmac.new(prk, b'quokka-sorter\x01', hashlib.sha256).digest()       # HKDF expand, one block
+    return hmac.new(prk, b'quokka-worker\x01', hashlib.sha256).digest()       # HKDF expand, one block
 
 
 def seal(password, user, secret=None):

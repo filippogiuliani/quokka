@@ -102,7 +102,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaExtrasToPelican', 'JsonToPelican');
 		$this->addJsonHook('QuokkaExtrasToKooka', 'JsonToKooka');
 		$this->addJsonHook('QuokkaExtrasUnsubscribe', 'JsonUnsubscribe');
-		// the sorter reads every mailbox people sign in to (categories, notifications): Quokka passes them on
+		// the worker reads every mailbox people sign in to (categories, notifications): Quokka passes them on
 		$this->addHook('login.success', 'RegisterMailboxes');
 		$this->addHook('json.after-AccountSetup', 'RegisterMailboxes');
 		$this->addJsonHook('QuokkaPushStatus', 'JsonPushStatus');
@@ -113,7 +113,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaOpenAccount', 'JsonOpenAccount');
 		$this->addJsonHook('QuokkaBoxInfo', 'JsonBoxInfo');
 		$this->addJsonHook('QuokkaBoxRefresh', 'JsonBoxRefresh');
-		// "All mailboxes": the INBOX of every mailbox of the person in one list (the sorter's index, sorter/inbox.py)
+		// "All mailboxes": the INBOX of every mailbox of the person in one list (the worker's index, worker/inbox.py)
 		$this->addJsonHook('QuokkaUnifiedList', 'JsonUnifiedList');
 		$this->addJsonHook('QuokkaUnifiedAct', 'JsonUnifiedAct');
 		$this->addJsonHook('QuokkaUnifiedStill', 'JsonUnifiedStill');
@@ -125,7 +125,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		// Wombat's home: the unread emails of a person (asked by Wombat with QUOKKA_HUB_KEY, server to server)
 		$this->addPartHook('QuokkaHubSummary', 'HubSummary');
 		$this->addHook('main.fabrica', 'MainFabrica');
-		// rules, automatic reply, snooze and scheduled sending: done by the sorter (sorter/rules.py, sorter/later.py)
+		// rules, automatic reply, snooze and scheduled sending: done by the worker (worker/rules.py, worker/later.py)
 		$this->addJsonHook('QuokkaRules', 'JsonRules');
 		$this->addJsonHook('QuokkaVacation', 'JsonVacation');
 		$this->addJsonHook('QuokkaSnooze', 'JsonSnooze');
@@ -134,7 +134,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaScheduleFolder', 'JsonScheduleFolder');
 		$this->addJsonHook('QuokkaSchedule', 'JsonSchedule');
 		$this->addJsonHook('QuokkaScheduled', 'JsonScheduled');
-		// to do: the starred emails, with due dates (sorter/tasks.py)
+		// to do: the starred emails, with due dates (worker/tasks.py)
 		$this->addJsonHook('QuokkaTasks', 'JsonTasks');
 		$this->addJsonHook('QuokkaTaskSet', 'JsonTaskSet');
 		$this->addJsonHook('QuokkaTaskDone', 'JsonTaskDone');
@@ -218,7 +218,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	 * ?QuokkaHubSummary/<family>&user=<hub id>: Wombat's home asks for the unread emails of that person
 	 * → {linked: false} (never opened Quokka after a Pocket ID sign-in, or not for 90 days)
 	 * | {linked: true, unread: n, mailboxes: [{address, unread}], url}
-	 * Only the counts of the INBOX, as the sorter last saw them (it reads every mailbox each minute): no email, no
+	 * Only the counts of the INBOX, as the worker last saw them (it reads every mailbox each minute): no email, no
 	 * subject. Wombat asks only for the person viewing its home, and only when they may use Quokka in that family.
 	 */
 	public function HubSummary(string $sName = '', string $sFamily = '') : bool
@@ -235,15 +235,15 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			echo \json_encode(array('linked' => false));
 			return true;
 		}
-		[$iStatus, $aOut] = self::sorter('/inbox', array('accounts' => $aBoxes, 'limit' => 1, 'folders' => true), 3);
+		[$iStatus, $aOut] = self::worker('/inbox', array('accounts' => $aBoxes, 'limit' => 1, 'folders' => true), 3);
 		if (200 !== $iStatus) {
 			\MailSo\Base\Http::StatusHeader(502);
-			echo \json_encode(array('error' => 'The sorter does not answer'));
+			echo \json_encode(array('error' => 'The worker does not answer'));
 			return true;
 		}
 		$aList = array();
 		foreach ($aBoxes as $sBox) {
-			// INBOX's count from the mail server (STATUS), else the sorter's index (the last INDEX_DAYS days)
+			// INBOX's count from the mail server (STATUS), else the worker's index (the last INDEX_DAYS days)
 			$iUnread = null;
 			foreach ($aOut['folders'][$sBox] ?? array() as $aFolder) {
 				if ('inbox' === ($aFolder['role'] ?? '') && null !== ($aFolder['unseen'] ?? null)) {
@@ -659,13 +659,15 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$oActions->SendBuiltMessage($oAccount, $oMessage);
 	}
 
-	// ---------- notifications with Quokka closed: the sorter sends them (sorter/push.py) ----------
+	// ---------- notifications with Quokka closed: the worker sends them (worker/push.py) ----------
 
-	/** A signed call to the sorter's notifications service, on the internal network. [status, data] */
-	private static function sorter(string $sPath, array $aData = array(), int $iTimeout = 15) : array
+	/** A signed call to the worker's notifications service, on the internal network. [status, data] */
+	private static function worker(string $sPath, array $aData = array(), int $iTimeout = 15) : array
 	{
 		$sSecret = \trim((string) \getenv('QUOKKA_SECRET'));
-		$sBase = \rtrim(\trim((string) \getenv('QUOKKA_SORTER_URL')) ?: 'http://quokka-sorter:8025', '/');
+		// QUOKKA_SORTER_URL: the name before (the service was called "sorter")
+		$sBase = \rtrim(\trim((string) \getenv('QUOKKA_WORKER_URL')) ?: \trim((string) \getenv('QUOKKA_SORTER_URL'))
+			?: 'http://quokka-worker:8025', '/');
 		if (32 > \strlen($sSecret)) {
 			return array(0, array());
 		}
@@ -675,12 +677,12 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		try {
 			$oRequest = \SnappyMail\HTTP\Request::factory();
 			$oRequest->timeout = $iTimeout;
-			$oRequest->block_private_ips = false;   // the sorter is on the stack's own network
+			$oRequest->block_private_ips = false;   // the worker is on the stack's own network
 			$oResponse = $oRequest->doRequest($aData ? 'POST' : 'GET', $sBase . $sPath, $sBody, array(
 				'Content-Type: application/json', 'X-Quokka-Time: ' . $sTime, 'X-Quokka-Sign: ' . $sSign
 			));
 		} catch (\Throwable $oException) {
-			\error_log('Quokka notifications: the sorter does not answer: ' . $oException->getMessage());
+			\error_log('Quokka notifications: the worker does not answer: ' . $oException->getMessage());
 			return array(0, array());
 		}
 		$aOut = \json_decode((string) ($oResponse->body ?? ''), true);
@@ -706,9 +708,9 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	}
 
 	/**
-	 * The person's mailboxes (the main one and the added ones, with their passwords) to the sorter, which keeps them
+	 * The person's mailboxes (the main one and the added ones, with their passwords) to the worker, which keeps them
 	 * sealed with QUOKKA_SECRET and reads them from then on: categories and notifications with nothing to set up.
-	 * At every sign-in and after an account is added or changed; a sorter that does not answer never stops a sign-in.
+	 * At every sign-in and after an account is added or changed; a worker that does not answer never stops a sign-in.
 	 */
 	public function RegisterMailboxes() : void
 	{
@@ -729,29 +731,29 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 				}
 			}
 			foreach ($aBoxes as $sEmail => $sPassword) {
-				[$iStatus] = self::sorter('/register', array('account' => $sEmail, 'password' => $sPassword), 3);
+				[$iStatus] = self::worker('/register', array('account' => $sEmail, 'password' => $sPassword), 3);
 				if (0 === $iStatus) {
 					break;   // not there: no point waiting for each mailbox
 				}
 			}
 		} catch (\Throwable $oException) {
-			\error_log('Quokka: mailboxes not passed on to the sorter: ' . $oException->getMessage());
+			\error_log('Quokka: mailboxes not passed on to the worker: ' . $oException->getMessage());
 		}
 	}
 
 	/** {endpoint} → {available, watched, every, subscribed, key, mailbox} */
 	public function JsonPushStatus()
 	{
-		[$iKey, $aKey] = self::sorter('/key');
+		[$iKey, $aKey] = self::worker('/key');
 		if (200 !== $iKey || empty($aKey['key'])) {
 			return $this->jsonResponse(__FUNCTION__, array('available' => false));
 		}
 		$aParams = array('account' => self::mailbox(), 'endpoint' => (string) $this->jsonParam('endpoint', ''));
-		[, $aStatus] = self::sorter('/status', $aParams);
+		[, $aStatus] = self::worker('/status', $aParams);
 		if (empty($aStatus['watched'])) {
 			// signed in before Quokka passed mailboxes on (kept signed in): pass them on now
 			$this->RegisterMailboxes();
-			[, $aStatus] = self::sorter('/status', $aParams);
+			[, $aStatus] = self::worker('/status', $aParams);
 		}
 		return $this->jsonResponse(__FUNCTION__, array('available' => true, 'key' => $aKey['key'], 'mailbox' => self::mailbox()) + $aStatus);
 	}
@@ -772,24 +774,24 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aBase = array('subscription' => \is_array($aSub) ? $aSub : array(), 'url' => $sUrl . '/', 'lang' => (string) $this->jsonParam('lang', 'it'));
 		foreach ($aBoxes as $sEmail) {
 			if ($sEmail !== $sCurrent) {
-				self::sorter('/subscribe', array('account' => $sEmail, 'test' => false) + $aBase);
+				self::worker('/subscribe', array('account' => $sEmail, 'test' => false) + $aBase);
 			}
 		}
-		[$iStatus, $aOut] = self::sorter('/subscribe', array('account' => $sCurrent, 'label' => \implode(', ', $aBoxes)) + $aBase);
+		[$iStatus, $aOut] = self::worker('/subscribe', array('account' => $sCurrent, 'label' => \implode(', ', $aBoxes)) + $aBase);
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => $aOut['error'] ?? 'unavailable'));
 	}
 
 	public function JsonPushUnsubscribe()
 	{
 		// every mailbox on this device, as they were turned on together
-		[$iStatus] = self::sorter('/unsubscribe', array('endpoint' => (string) $this->jsonParam('endpoint', '')));
+		[$iStatus] = self::worker('/unsubscribe', array('endpoint' => (string) $this->jsonParam('endpoint', '')));
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus);
 	}
 
 	/** {every}: minutes between two notifications of this mailbox (0 = as soon as an email arrives) */
 	public function JsonPushEvery()
 	{
-		[$iStatus, $aOut] = self::sorter('/every', array('account' => self::mailbox(), 'every' => (int) $this->jsonParam('every', 5)));
+		[$iStatus, $aOut] = self::worker('/every', array('account' => self::mailbox(), 'every' => (int) $this->jsonParam('every', 5)));
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => $aOut['error'] ?? 'unavailable'));
 	}
 
@@ -850,11 +852,11 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $this->jsonResponse(__FUNCTION__, $aOut);
 	}
 
-	/** Its folders changed: the sorter reads them again now, for the column (else at its next round) */
+	/** Its folders changed: the worker reads them again now, for the column (else at its next round) */
 	public function JsonBoxRefresh()
 	{
 		$oAccount = \RainLoop\Api::Actions()->getAccountFromToken();
-		[$iStatus, $aOut] = self::sorter('/folders', array('account' => $oAccount->Email()), 30);
+		[$iStatus, $aOut] = self::worker('/folders', array('account' => $oAccount->Email()), 30);
 		return $this->jsonResponse(__FUNCTION__, array('ok' => 200 === $iStatus));
 	}
 
@@ -881,11 +883,11 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			'limit' => 50,
 			'folders' => !empty($this->jsonParam('folders', false))     // every mailbox's folders, for the column
 		);
-		[$iStatus, $aOut] = self::sorter('/inbox', $aParams, 10);
+		[$iStatus, $aOut] = self::worker('/inbox', $aParams, 10);
 		if (200 === $iStatus && !empty($aOut['missing'])) {
-			// mailboxes the sorter does not read yet (added before Quokka passed them on): pass them on now
+			// mailboxes the worker does not read yet (added before Quokka passed them on): pass them on now
 			$this->RegisterMailboxes();
-			[$iStatus, $aOut] = self::sorter('/inbox', $aParams, 10);
+			[$iStatus, $aOut] = self::worker('/inbox', $aParams, 10);
 		}
 		if (200 !== $iStatus) {
 			return $this->jsonResponse(__FUNCTION__, array('available' => false));
@@ -909,7 +911,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if ('' === $sText || !$aBoxes) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'invalid'));
 		}
-		[$iStatus, $aOut] = self::sorter('/search', array('accounts' => $aBoxes, 'text' => $sText), 90);
+		[$iStatus, $aOut] = self::worker('/search', array('accounts' => $aBoxes, 'text' => $sText), 90);
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus
 			? array('messages' => $aOut['messages'] ?? array(), 'more' => !empty($aOut['more']), 'failed' => $aOut['failed'] ?? array())
 			: array('error' => 'unavailable'));
@@ -934,7 +936,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			'uids' => \array_slice(\array_values(\array_filter(\array_map('intval', (array) $this->jsonParam('uids', array())))), 0, 500)
 		);
 		if ('archive' === $sAction || 'trash' === $sAction) {
-			// the folder that mailbox uses (Settings → Folders), else the sorter finds the server's own
+			// the folder that mailbox uses (Settings → Folders), else the worker finds the server's own
 			$sFolder = self::systemFolder($sAccount, 'archive' === $sAction ? 'ArchiveFolder' : 'TrashFolder');
 			if ($sFolder) {
 				$aData['folder'] = $sFolder;
@@ -942,9 +944,9 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		// a slow mail server can take a while (a new sign-in for each action): no answer is "slow", not "failed"
 		$fStart = \microtime(true);
-		[$iStatus, $aOut] = self::sorter('/act', $aData, 60);
+		[$iStatus, $aOut] = self::worker('/act', $aData, 60);
 		if (200 !== $iStatus) {
-			\error_log(\sprintf('Quokka: %s on %s: sorter answered %d %s after %.1f s', $sAction, $sAccount, $iStatus,
+			\error_log(\sprintf('Quokka: %s on %s: worker answered %d %s after %.1f s', $sAction, $sAccount, $iStatus,
 				$aOut['error'] ?? '-', \microtime(true) - $fStart));
 		}
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? array('ok' => true)
@@ -958,7 +960,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if ('' === $sAccount || '' === (string) $this->jsonParam('account', '')) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
 		}
-		[$iStatus, $aOut] = self::sorter('/still', array(
+		[$iStatus, $aOut] = self::worker('/still', array(
 			'account' => $sAccount,
 			'role' => (string) $this->jsonParam('role', 'inbox'),
 			'in' => \mb_substr((string) $this->jsonParam('in', ''), 0, 300),
@@ -968,7 +970,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			: array('error' => $aOut['error'] ?? 'unavailable'));
 	}
 
-	// ---------- rules, automatic reply, snooze, scheduled sending (the sorter does them) ----------
+	// ---------- rules, automatic reply, snooze, scheduled sending (the worker does them) ----------
 
 	/** One of the person's mailboxes as written (the open one when none is named), '' when it is not theirs */
 	private function ownMailbox(string $sParam = 'account') : string
@@ -982,17 +984,17 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return false === $iKey ? '' : $aBoxes[$iKey];
 	}
 
-	/** The sorter's answer as the page's: its data on 200, {error} otherwise */
-	private function sorterJson(string $sFunction, string $sPath, array $aData, int $iTimeout = 20, array $aExtra = array())
+	/** The worker's answer as the page's: its data on 200, {error} otherwise */
+	private function workerJson(string $sFunction, string $sPath, array $aData, int $iTimeout = 20, array $aExtra = array())
 	{
 		if ('' === ($aData['account'] ?? '')) {
 			return $this->jsonResponse($sFunction, array('error' => 'not_yours'));
 		}
-		[$iStatus, $aOut] = self::sorter($sPath, $aData, $iTimeout);
+		[$iStatus, $aOut] = self::worker($sPath, $aData, $iTimeout);
 		if (404 === $iStatus && 'not_watched' === ($aOut['error'] ?? '')) {
 			// signed in before Quokka passed mailboxes on (kept signed in): pass them on, once more
 			$this->RegisterMailboxes();
-			[$iStatus, $aOut] = self::sorter($sPath, $aData, $iTimeout);
+			[$iStatus, $aOut] = self::worker($sPath, $aData, $iTimeout);
 		}
 		return $this->jsonResponse($sFunction, 200 === $iStatus ? $aOut + $aExtra
 			: array('error' => $aOut['error'] ?? 'unavailable') + (isset($aOut['field']) ? array('field' => $aOut['field']) : array()));
@@ -1006,7 +1008,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if (\is_array($aRules)) {
 			$aData['rules'] = $aRules;
 		}
-		return $this->sorterJson(__FUNCTION__, '/rules', $aData, 20, array('account' => $aData['account'], 'mailboxes' => self::mailboxes()));
+		return $this->workerJson(__FUNCTION__, '/rules', $aData, 20, array('account' => $aData['account'], 'mailboxes' => self::mailboxes()));
 	}
 
 	/** {account[, vacation {on, start, end, subject, text, name}]} → {vacation, active} */
@@ -1017,13 +1019,13 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if (\is_array($aVacation)) {
 			$aData['vacation'] = $aVacation;
 		}
-		return $this->sorterJson(__FUNCTION__, '/vacation', $aData, 20, array('account' => $aData['account']));
+		return $this->workerJson(__FUNCTION__, '/vacation', $aData, 20, array('account' => $aData['account']));
 	}
 
 	/** {account?, folder, uids, until (ISO with its zone), lang} → {ok, folder, count} */
 	public function JsonSnooze()
 	{
-		return $this->sorterJson(__FUNCTION__, '/snooze', array(
+		return $this->workerJson(__FUNCTION__, '/snooze', array(
 			'account' => $this->ownMailbox(),
 			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300),
 			'uids' => \array_slice(\array_values(\array_filter(\array_map('intval', (array) $this->jsonParam('uids', array())))), 0, 200),
@@ -1035,20 +1037,20 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	/** {account?} → {emails [{message_id, folder, until}]} */
 	public function JsonSnoozed()
 	{
-		return $this->sorterJson(__FUNCTION__, '/snoozed', array('account' => $this->ownMailbox()));
+		return $this->workerJson(__FUNCTION__, '/snoozed', array('account' => $this->ownMailbox()));
 	}
 
 	/** {account?, message_id}: back to the inbox now */
 	public function JsonUnsnooze()
 	{
-		return $this->sorterJson(__FUNCTION__, '/unsnooze', array('account' => $this->ownMailbox(),
+		return $this->workerJson(__FUNCTION__, '/unsnooze', array('account' => $this->ownMailbox(),
 			'message_id' => \mb_substr((string) $this->jsonParam('message_id', ''), 0, 500)), 60);
 	}
 
 	/** {lang} → {folder}: where the open mailbox keeps the emails to send later (made when missing) */
 	public function JsonScheduleFolder()
 	{
-		return $this->sorterJson(__FUNCTION__, '/schedule-folder', array('account' => self::mailbox(),
+		return $this->workerJson(__FUNCTION__, '/schedule-folder', array('account' => self::mailbox(),
 			'lang' => (string) $this->jsonParam('lang', 'it')), 30);
 	}
 
@@ -1059,7 +1061,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if ('' === $sFrom) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
 		}
-		return $this->sorterJson(__FUNCTION__, '/schedule', array('account' => self::mailbox(), 'from' => $sFrom,
+		return $this->workerJson(__FUNCTION__, '/schedule', array('account' => self::mailbox(), 'from' => $sFrom,
 			'folder' => \mb_substr((string) $this->jsonParam('folder', ''), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0),
 			'at' => (string) $this->jsonParam('at', '')), 30);
 	}
@@ -1067,13 +1069,13 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	/** {account?} → {emails [{message_id, at, from, failed}]} */
 	public function JsonScheduled()
 	{
-		return $this->sorterJson(__FUNCTION__, '/scheduled', array('account' => $this->ownMailbox()));
+		return $this->workerJson(__FUNCTION__, '/scheduled', array('account' => $this->ownMailbox()));
 	}
 
 	/** → {messages [{account, folder, uid, …, due}], failed}: the starred emails of all the person's mailboxes */
 	public function JsonTasks()
 	{
-		[$iStatus, $aOut] = self::sorter('/tasks', array('accounts' => self::mailboxes()), 90);
+		[$iStatus, $aOut] = self::worker('/tasks', array('accounts' => self::mailboxes()), 90);
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus
 			? array('messages' => $aOut['messages'] ?? array(), 'failed' => $aOut['failed'] ?? array())
 			: array('error' => $aOut['error'] ?? 'unavailable'));
@@ -1082,7 +1084,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	/** {account?, folder, uid, due (YYYY-MM-DD or ''), subject}: starred, with that due date */
 	public function JsonTaskSet()
 	{
-		return $this->sorterJson(__FUNCTION__, '/task', array('account' => $this->ownMailbox(),
+		return $this->workerJson(__FUNCTION__, '/task', array('account' => $this->ownMailbox(),
 			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0),
 			'due' => (string) $this->jsonParam('due', ''), 'subject' => \mb_substr((string) $this->jsonParam('subject', ''), 0, 300)), 30);
 	}
@@ -1090,14 +1092,14 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	/** {account?, folder, uid}: done */
 	public function JsonTaskDone()
 	{
-		return $this->sorterJson(__FUNCTION__, '/task-done', array('account' => $this->ownMailbox(),
+		return $this->workerJson(__FUNCTION__, '/task-done', array('account' => $this->ownMailbox(),
 			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0)), 30);
 	}
 
 	/** → {due: how many are due today or before, dues {message_id: day}} */
 	public function JsonTaskDue()
 	{
-		[$iStatus, $aOut] = self::sorter('/task-due', array('accounts' => self::mailboxes()), 10);
+		[$iStatus, $aOut] = self::worker('/task-due', array('accounts' => self::mailboxes()), 10);
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => 'unavailable'));
 	}
 
@@ -1131,7 +1133,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	public function JsonPushTest()
 	{
-		[$iStatus, $aOut] = self::sorter('/test', array('account' => self::mailbox(), 'endpoint' => (string) $this->jsonParam('endpoint', '')));
+		[$iStatus, $aOut] = self::worker('/test', array('account' => self::mailbox(), 'endpoint' => (string) $this->jsonParam('endpoint', '')));
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => $aOut['error'] ?? 'unavailable'));
 	}
 }

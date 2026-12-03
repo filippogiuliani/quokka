@@ -1,7 +1,7 @@
 """All the mailboxes in one list: an index of every mailbox's INBOX and system folders (Sent, Drafts, Trash, Spam,
 Archive), for Quokka's "All mailboxes": one Trash for all the mailboxes, one Sent…
 
-The sorter already reads each mailbox every round: what it sees of INBOX (sender, subject, the start of the text,
+The worker already reads each mailbox every round: what it sees of INBOX (sender, subject, the start of the text,
 read or not, starred, category) is kept here for the last INDEX_DAYS days, so Quokka can show the emails of all of
 a person's mailboxes together without signing in to each one at every look. Each round also brings the index up to
 date with what changed in the mailbox (read elsewhere, moved, deleted), and fills in what it does not have yet,
@@ -12,7 +12,7 @@ Quokka asks over the same signed internal service as the notifications (push.py)
   POST /inbox {accounts, role?, category?, unseen?, attachment?, text?, offset?, limit?}
         role: inbox (default) | sent | drafts | trash | junk | archive
         → {messages: [... with their folder], unread: {account: n} (INBOX), unread_here: n (that role), more,
-           missing: [not read by the sorter], pending: [not indexed yet]}
+           missing: [not read by the worker], pending: [not indexed yet]}
   POST /search {accounts, text}  every folder of every mailbox, at any date, on the mail servers themselves (as Outlook
         searches): → {messages: [... with their folder and its role], failed: [mailboxes that did not answer]}
   POST /folders {account}   that mailbox's folders read again at once (after Quokka created, renamed or deleted one)
@@ -33,7 +33,7 @@ import re
 import sqlite3
 import time
 
-log = logging.getLogger('sorter.inbox')
+log = logging.getLogger('worker.inbox')
 DAYS = int(os.environ.get('INDEX_DAYS', '60'))
 BACKFILL = 150                  # emails not in the index yet, per mailbox per round (the newest first)
 PREVIEW = 200                   # characters of text under the subject
@@ -64,7 +64,7 @@ def init(conn):
     conn.executescript(SCHEMA)
 
 
-# ---------- keeping it up to date (from the sorter's round) ----------
+# ---------- keeping it up to date (from the worker's round) ----------
 
 def _category(flags, categories):
     return next((f for f in sorted(flags or ()) if f in categories), '')
@@ -280,7 +280,7 @@ def listing(conn, accounts, category='', unseen=False, attachment=False, text=''
 
 def handle_list(service, data):
     asked = [str(a) for a in (data.get('accounts') or [])][:20]
-    watched = {a: service.watched(a) for a in asked}             # as Quokka writes it → as the sorter does
+    watched = {a: service.watched(a) for a in asked}             # as Quokka writes it → as the worker does
     back = {v: k for k, v in watched.items() if v}
     role = str(data.get('role') or 'inbox')
     if role not in ROLES:

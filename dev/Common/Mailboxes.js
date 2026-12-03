@@ -1,5 +1,5 @@
 // Quokka: a person's mailboxes ("Caselle" in the column) and "All mailboxes": the INBOX of every one of them in one
-// list, from the sorter's index (sorter/inbox.py, through plugins/quokka-extras). One mailbox chosen: Quokka as ever.
+// list, from the worker's index (worker/inbox.py, through plugins/quokka-extras). One mailbox chosen: Quokka as ever.
 import ko from 'ko';
 
 import { AccountUserStore } from 'Stores/User/Account';
@@ -43,9 +43,9 @@ export const unifiedSearching = ko.observable('');      // '' | 'busy' | 'done' 
 export const unifiedFound = ko.observable(0);
 export const unifiedFailed = ko.observable([]);         // mailboxes that did not answer the search
 export const unifiedLoading = ko.observable(false);
-export const unifiedAvailable = ko.observable(true);    // false: the sorter does not answer
+export const unifiedAvailable = ko.observable(true);    // false: the worker does not answer
 export const unifiedMore = ko.observable(false);
-export const unifiedPending = ko.observable([]);        // mailboxes the sorter has not read yet
+export const unifiedPending = ko.observable([]);        // mailboxes the worker has not read yet
 export const boxFolders = ko.observable({});            // {mailbox (lower case): [{name, delim, role, unseen, selectable}]}
 
 // Outlook's way: every mailbox in the column with its folders, each one closed or open (remembered on this device).
@@ -77,7 +77,7 @@ const ROLE_ICONS = { inbox: '📥', sent: '📧', drafts: '🗎', junk: '⚠', t
 		return name && UNUSED_OPTION_VALUE !== name && getFolderFromCacheList(name) ? name : '';
 	};
 
-/** The folders of a mailbox that is not the one shown, as the sorter saw them: a tree, its system folders first */
+/** The folders of a mailbox that is not the one shown, as the worker saw them: a tree, its system folders first */
 const remoteFolders = email => ko.computed(() => {
 	translateTrigger();
 	const list = boxFolders()[lower(email)] || [{ name: 'INBOX', delim: '', role: 'inbox', unseen: null, selectable: true }];
@@ -124,7 +124,7 @@ export const hasMailboxes = ko.computed(() => 1 < mailboxes().length, null, defe
 export const unifiedTotal = ko.computed(() => Object.values(unifiedUnread()).reduce((s, n) => s + n, 0), null, deferred);
 
 
-/** The kind of folder shown (inbox, sent, drafts, trash, junk, archive), '' for the others: the sorter knows those */
+/** The kind of folder shown (inbox, sent, drafts, trash, junk, archive), '' for the others: the worker knows those */
 const ROLES = { [FolderType.Inbox]: 'inbox', [FolderType.Sent]: 'sent', [FolderType.Drafts]: 'drafts',
 	[FolderType.Junk]: 'junk', [FolderType.Trash]: 'trash', [FolderType.Archive]: 'archive' };
 export const currentRole = ko.computed(() => {
@@ -187,7 +187,7 @@ const item = m => {
 
 let seq = 0, timer = 0, shownRole = '';
 
-// emails just put in the Trash or the Archive: hidden from what the index answers meanwhile (the sorter may still
+// emails just put in the Trash or the Archive: hidden from what the index answers meanwhile (the worker may still
 // be moving them, and a refresh would bring them back for a while)
 const gone = new Map(),
 	goneKey = m => lower(m.account) + '\n' + m.role + '\n' + m.folder + '\n' + m.uid;

@@ -1,6 +1,6 @@
 # Putting Quokka on the server
 
-Two containers: **quokka** (the webmail) and **quokka-sorter** (the categories). Both images are built from the
+Two containers: **quokka** (the webmail) and **quokka-worker** (the categories). Both images are built from the
 `quokka` branch and pushed to your registry (`QUOKKA_REGISTRY`); the server runs them with `docker-compose.yml` as a
 Portainer stack, behind Nginx Proxy Manager.
 
@@ -8,29 +8,29 @@ Portainer stack, behind Nginx Proxy Manager.
 
 From the development machine, with everything committed:
 
-    sh ~/push-images.sh quokka quokka-sorter
+    sh ~/push-images.sh quokka quokka-worker
 
 Each image gets two tags, the commit (e.g. `3a4568e`) and `latest`. To pin a version, set `QUOKKA_TAG` to the commit.
 
 ## 2. On the server
 
-    sudo mkdir -p /srv/quokka/data /srv/quokka/sorter
-    sudo chown 1000:1000 /srv/quokka/sorter        # the sorter runs as user 1000
+    sudo mkdir -p /srv/quokka/data /srv/quokka/worker
+    sudo chown 1000:1000 /srv/quokka/worker        # the worker runs as user 1000
     openssl rand -hex 32                               # → QUOKKA_SECRET: keep a copy in the password manager
 
 `/srv/quokka/data` needs nothing: Quokka's container gives it to its own user at every start.
 
-## 3. The sorter's mailboxes
+## 3. The worker's mailboxes
 
 Nothing to do: every time someone signs in to Quokka, Quokka passes the mailboxes in their **Settings → Accounts**
-(the main one and the added ones) to the sorter, which keeps the passwords encrypted with `QUOKKA_SECRET` in its data
+(the main one and the added ones) to the worker, which keeps the passwords encrypted with `QUOKKA_SECRET` in its data
 folder and reads those mailboxes from then on (categories, notifications). A changed password reaches it at the next
 sign-in.
 
 Optionally, for a mailbox nobody opens in Quokka, an `accounts.json` with the passwords **encrypted** (plain ones are
-refused), set as `SORTER_ACCOUNTS`:
+refused), set as `WORKER_ACCOUNTS`:
 
-    docker run --rm -it -e QUOKKA_SECRET=<the same value> <your registry>/quokka-sorter encrypt
+    docker run --rm -it -e QUOKKA_SECRET=<the same value> <your registry>/quokka-worker encrypt
 
     [
       {"user": "mario@example.it", "password": "enc:v1:…"}
@@ -43,8 +43,8 @@ refused), set as `SORTER_ACCOUNTS`:
 Portainer → Stacks → Add stack → name `quokka`, paste `docker-compose.yml`, then in "Environment variables" →
 "Advanced mode" paste `.env.example` filled in. Deploy.
 
-Check: `docker logs quokka` ends with nginx/php started and `[INFO] Quokka: …` lines; `docker logs quokka-sorter`
-says `sorter: categories …` and, within a minute, `N sorted` for each mailbox.
+Check: `docker logs quokka` ends with nginx/php started and `[INFO] Quokka: …` lines; `docker logs quokka-worker`
+says `worker: categories …` and, within a minute, `N sorted` for each mailbox.
 
 ## 5. Nginx Proxy Manager
 
@@ -73,17 +73,17 @@ signs in with Pocket ID and gives their mailbox's password once; after that Pock
 
 ## 8. Notifications with Quokka closed
 
-The sorter sends them (sorter/push.py): every person turns them on in **Settings → Notifiche**, mailbox by mailbox and
+The worker sends them (worker/push.py): every person turns them on in **Settings → Notifiche**, mailbox by mailbox and
 device by device, and chooses how often (as soon as an email arrives, or every 5, 10, 15, 30, 60 minutes; always one
 notification per email, like Gmail). Nothing else to set up, as long as:
 
-- the sorter and Quokka are on the same Docker network (`quokka` in this compose: Quokka reaches it at
-  `QUOKKA_SORTER_URL`, by default `http://quokka-sorter:8025`; that port is never published) and share `QUOKKA_SECRET`;
-- the person signed in to that mailbox in Quokka at least once since this version (that is how the sorter learns it);
+- the worker and Quokka are on the same Docker network (`quokka` in this compose: Quokka reaches it at
+  `QUOKKA_WORKER_URL`, by default `http://quokka-worker:8025`; that port is never published) and share `QUOKKA_SECRET`;
+- the person signed in to that mailbox in Quokka at least once since this version (that is how the worker learns it);
 - Quokka is opened over **https** (browsers allow notifications only there);
 - on iPhone and iPad, Quokka is added to the Home Screen (iOS 16.4 or later) and opened from there.
 
-The sorter makes its notification key once and keeps it in `SORTER_DATA` (`vapid_private.pem`): keep it with the
+The worker makes its notification key once and keeps it in `WORKER_DATA` (`vapid_private.pem`): keep it with the
 backups, or every device has to turn the notifications on again.
 
 ## 9. All mailboxes in one list
@@ -91,11 +91,11 @@ backups, or every device has to turn the notifications on again.
 With more than one mailbox (Settings → Accounts), the column shows **Caselle**: "Tutte le caselle" puts the INBOX of
 every one of them in one list, each email marked with its mailbox, and so do Sent, Drafts, Trash, Spam and Archive
 (one Trash for all the mailboxes); a mailbox alone works as before. The list comes
-from the sorter, which keeps an index of each INBOX and system folder (sorter/inbox.py, in `SORTER_DATA`; the system
+from the worker, which keeps an index of each INBOX and system folder (worker/inbox.py, in `WORKER_DATA`; the system
 folders are found by their special-use flag or the usual names, and only read): the same network and
-`QUOKKA_SECRET` as the notifications, nothing else to set up. `INDEX_DAYS` on the sorter (default 60) says how far
+`QUOKKA_SECRET` as the notifications, nothing else to set up. `INDEX_DAYS` on the worker (default 60) says how far
 back it goes. Words in the search box, with "Tutte le caselle" chosen, also search every folder of every mailbox at
-any date, on the mail servers themselves (the sorter asks them all at once). Opening an email switches to its mailbox; star, read, archive and delete work from the list itself
+any date, on the mail servers themselves (the worker asks them all at once). Opening an email switches to its mailbox; star, read, archive and delete work from the list itself
 (archive and delete use the folders chosen for that mailbox in Settings → Folders, else the server's own).
 
 ## 10. Calendar and invitations (Kooka)
@@ -125,16 +125,16 @@ Wombat's home also shows the unread emails: Wombat asks Quokka at `WOMBAT_APP_QU
 
 ## 12. Rules, automatic reply, snooze, send later
 
-The sorter does them (the mail provider may have no filters of its own): **Settings → Regole** for the rules and the
+The worker does them (the mail provider may have no filters of its own): **Settings → Regole** for the rules and the
 automatic reply of each mailbox, the alarm clock on emails to snooze them, **Più tardi** next to «Invia» to send one
-later. The automatic reply and the scheduled emails leave from the sorter: it needs `SMTP_HOST` (and `SMTP_PORT`,
+later. The automatic reply and the scheduled emails leave from the worker: it needs `SMTP_HOST` (and `SMTP_PORT`,
 `SMTP_SECURITY`, as Quokka's), and signs in with each mailbox's own password. The first time, each mailbox gets the
 folders `Posticipate` and `Programmate`.
 
 ## 13. To do
 
 **Da fare** in the column: the starred emails of all the mailboxes, with due dates and a notification at 9 on the due
-day (to the devices with the notifications on). The sorter does it: nothing to set up.
+day (to the devices with the notifications on). The worker does it: nothing to set up.
 
 ## 14. Contacts
 
@@ -144,10 +144,10 @@ the family who use Quokka are suggested in «A» too.
 
 ## Updating
 
-`sh ~/push-images.sh quokka quokka-sorter`, then Portainer → the stack → Update, with "Re-pull image". Settings,
-contacts, what the sorter learned and the encrypted links are in the data folders and stay.
+`sh ~/push-images.sh quokka quokka-worker`, then Portainer → the stack → Update, with "Re-pull image". Settings,
+contacts, what the worker learned and the encrypted links are in the data folders and stay.
 
 ## Backups
 
-`/srv/quokka/data`, `/srv/quokka/sorter`, `/srv/quokka/accounts.json`. The mail itself stays at your mail provider. Without
+`/srv/quokka/data`, `/srv/quokka/worker`, `/srv/quokka/accounts.json`. The mail itself stays at your mail provider. Without
 `QUOKKA_SECRET` the encrypted parts of a backup can't be read: that is the point, so keep the key apart.

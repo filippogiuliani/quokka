@@ -1,12 +1,12 @@
-"""Snooze and scheduled sending, done by the sorter (it reads every mailbox each round, also with Quokka closed).
+"""Snooze and scheduled sending, done by the worker (it reads every mailbox each round, also with Quokka closed).
 
 Snooze: Quokka asks to put emails away until a time. They go to the mailbox's "Posticipate" folder ("Snoozed" in
 English; made the first time); at that time they come back to INBOX unread, so they are new again (a notification,
 the top of the list). An email taken out of that folder before then simply stays where it was put.
 
 Scheduled sending: Quokka saves the email (as a draft: Bcc and attachments included) in the "Programmate" folder
-("Scheduled") of the mailbox open in the page, and tells the sorter when, and from which of the person's mailboxes.
-At that time the sorter sends it through that mailbox's SMTP server, puts a copy in its Sent folder and deletes it
+("Scheduled") of the mailbox open in the page, and tells the worker when, and from which of the person's mailboxes.
+At that time the worker sends it through that mailbox's SMTP server, puts a copy in its Sent folder and deletes it
 from "Programmate". Deleting it from "Programmate" before then is cancelling it. After MAX_TRIES failed sends it is
 left there, starred. Once the email has gone out it is never sent again, even when what follows (taking it out of
 "Programmate") fails: that is tried again on the next rounds.
@@ -24,7 +24,7 @@ import time
 
 import inbox
 
-log = logging.getLogger('sorter')
+log = logging.getLogger('worker')
 
 MAX_TRIES = 5
 MAX_UIDS = 200
@@ -281,7 +281,7 @@ def _logout(imap):
         pass
 
 
-# ---------- each round (sorter.main) ----------
+# ---------- each round (worker.main) ----------
 
 def wake(conn, account, imap, now=None):
     """The snoozed emails whose time came: back to INBOX, unread. Returns how many.
@@ -364,7 +364,7 @@ def send_due(conn, account, imap, accounts, password_of, connect_imap, smtp_conn
                 raise RuntimeError('fetch')
             acc = next((a for a in accounts if a['user'].lower() == send_from.lower()), None)
             if not acc:
-                raise RuntimeError(f'{send_from} is not read by the sorter')
+                raise RuntimeError(f'{send_from} is not read by the worker')
             msg, rcpt = outgoing(original)
             if not rcpt:
                 raise ValueError('no recipients')

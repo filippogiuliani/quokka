@@ -1,4 +1,4 @@
-// Quokka: the categories the sorter puts on the emails, as IMAP keywords (see sorter/classify.py)
+// Quokka: the categories the worker puts on the emails, as IMAP keywords (see worker/classify.py)
 import ko from 'ko';
 import { SettingsGet } from 'Common/Globals';
 import { i18n, translateTrigger } from 'Common/Translator';

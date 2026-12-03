@@ -3,7 +3,7 @@ import datetime
 import re
 
 import push
-import sorter
+import worker
 import tasks
 from test_rules import MemImap, raw_mail, SECRET
 
@@ -36,9 +36,9 @@ class StarImap(MemImap):
 
 def service(tmp_path, imap):
     db_path = str(tmp_path / 's.db')
-    conn = sorter.db(db_path)
+    conn = worker.db(db_path)
     svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET,
-                       connect=lambda acc: imap, parse=sorter.parse, categories=('bills',))
+                       connect=lambda acc: imap, parse=worker.parse, categories=('bills',))
     return conn, svc
 
 

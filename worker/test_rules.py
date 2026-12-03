@@ -6,8 +6,8 @@ from email.message import EmailMessage
 import later
 import push
 import rules
-import sorter
-from test_sorter import FakeBox
+import worker
+from test_worker import FakeBox
 
 SECRET = 'x' * 40
 
@@ -74,19 +74,19 @@ def test_rules_match_without_case_or_accents():
 
 
 def test_rules_in_the_round(tmp_path):
-    conn = sorter.db(str(tmp_path / 's.db'))
+    conn = worker.db(str(tmp_path / 's.db'))
     rules.save_rules(conn, 'me@example.it', [
         {'from': 'scuola.example', 'to': '', 'subject': '', 'folder': 'Scuola', 'category': 'school', 'read': False, 'flag': False},
         {'from': '', 'to': '', 'subject': 'newsletter', 'folder': '', 'category': '', 'read': True, 'flag': True}])
     conn.execute("INSERT INTO push_sub (endpoint, account, keys, url, lang) VALUES ('https://push.example/1', 'me@example.it', '{}', 'https://q.example/', 'it')")
     box = RuleBox()
     old = box.add_raw(raw_mail('Segreteria <info@scuola.example>', 'Vecchia circolare'))
-    sorter.sort_round(conn, 'me@example.it', box)          # first start: old emails stay as they are
+    worker.sort_round(conn, 'me@example.it', box)          # first start: old emails stay as they are
     assert old in box.mails and not box.moved
     school = box.add_raw(raw_mail('Segreteria <info@scuola.example>', 'Gita a Firenze'))
     news = box.add_raw(raw_mail('Club <club@example.org>', 'La newsletter di dicembre'))
     plain = box.add_raw(raw_mail('Anna <anna@example.it>', 'Cena'))
-    sorter.sort_round(conn, 'me@example.it', box)
+    worker.sort_round(conn, 'me@example.it', box)
     assert box.moved == {school: 'Scuola'}
     assert {'\\seen', '\\flagged'} <= box.mails[news][1]
     # notifications: only the email left in INBOX unread; the moved one is out of "All mailboxes" too
@@ -127,7 +127,7 @@ def test_who_gets_the_automatic_reply():
 
 
 def test_the_automatic_reply_once_a_week_and_sent(tmp_path):
-    conn = sorter.db(str(tmp_path / 's.db'))
+    conn = worker.db(str(tmp_path / 's.db'))
     me = 'me@example.it'
     rules.save_vacation(conn, me, rules.clean_vacation({'on': True, 'text': 'Sono in ferie fino al 6 gennaio.',
                                                         'subject': 'In ferie', 'name': 'Mario Rossi'}))
@@ -157,20 +157,20 @@ def test_the_automatic_reply_once_a_week_and_sent(tmp_path):
 
 
 def test_the_round_queues_the_reply_only_for_new_unread(tmp_path):
-    conn = sorter.db(str(tmp_path / 's.db'))
+    conn = worker.db(str(tmp_path / 's.db'))
     rules.save_vacation(conn, 'me@example.it', {'on': True, 'text': 'In ferie'})
     box = RuleBox()
     box.add_raw(raw_mail('Anna <anna@example.it>', 'Vecchia'))
-    sorter.sort_round(conn, 'me@example.it', box)                  # first start: no reply to old emails
+    worker.sort_round(conn, 'me@example.it', box)                  # first start: no reply to old emails
     box.add_raw(raw_mail('Luca <luca@example.it>', 'Nuova'))
     box.add_raw(raw_mail('Marta <marta@example.it>', 'Già letta'), flags={'\\seen'})
-    sorter.sort_round(conn, 'me@example.it', box)
+    worker.sort_round(conn, 'me@example.it', box)
     assert [r[0] for r in conn.execute('SELECT rcpt FROM reply_out')] == ['luca@example.it']
 
 
 def test_the_rules_through_the_service(tmp_path):
     db_path = str(tmp_path / 's.db')
-    conn = sorter.db(db_path)
+    conn = worker.db(db_path)
     conn.execute("INSERT INTO folders (account, pos, name, delim, role, unseen, selectable) VALUES "
                  "('me@example.it', 0, 'INBOX', '/', 'inbox', 0, 1), ('me@example.it', 1, 'Scuola', '/', '', 0, 1)")
     conn.commit()
@@ -264,7 +264,7 @@ class MemImap:
 
 def test_snooze_and_back(tmp_path):
     db_path = str(tmp_path / 's.db')
-    conn = sorter.db(db_path)
+    conn = worker.db(db_path)
     imap = MemImap({'"INBOX"': {1: [raw_mail('Anna <anna@example.it>', 'Bolletta'), {'\\Seen'}]}})
     svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET, connect=lambda acc: imap)
     soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=2)).isoformat()
@@ -283,7 +283,7 @@ def test_snooze_and_back(tmp_path):
 
 def test_scheduled_sending(tmp_path):
     db_path = str(tmp_path / 's.db')
-    conn = sorter.db(db_path)
+    conn = worker.db(db_path)
     draft = EmailMessage()
     draft['From'], draft['To'], draft['Cc'], draft['Bcc'] = 'Me <me@example.it>', 'anna@example.it', 'luca@example.it', 'zia@example.it'
     draft['Subject'], draft['Message-ID'], draft['X-Draft-Info'] = 'Auguri', '<auguri@example.it>', 'type=reply; uid=3'
@@ -317,7 +317,7 @@ def test_scheduled_sending(tmp_path):
 
 
 def test_a_cancelled_scheduled_email_is_not_sent_and_a_failing_one_stops(tmp_path):
-    conn = sorter.db(str(tmp_path / 's.db'))
+    conn = worker.db(str(tmp_path / 's.db'))
     imap = MemImap({'"Programmate"': {}})
     conn.execute("INSERT INTO scheduled (account, message_id, folder, send_from, at) VALUES "
                  "('me@example.it', '<gone@x>', '\"Programmate\"', 'me@example.it', '2026-01-01 00:00:00')")
@@ -341,7 +341,7 @@ def test_a_cancelled_scheduled_email_is_not_sent_and_a_failing_one_stops(tmp_pat
 
 def test_an_email_that_went_out_is_never_sent_again(tmp_path):
     """SMTP took it, then taking it out of "Programmate" failed: the next rounds only retry that"""
-    conn = sorter.db(str(tmp_path / 's.db'))
+    conn = worker.db(str(tmp_path / 's.db'))
     draft = EmailMessage()
     draft['From'], draft['To'], draft['Message-ID'], draft['Subject'] = 'me@example.it', 'a@example.it', '<once@x>', 'x'
     draft.set_content('x')
@@ -378,7 +378,7 @@ def test_an_email_that_went_out_is_never_sent_again(tmp_path):
 
 
 def test_a_snoozed_email_that_cannot_move_stays_snoozed(tmp_path):
-    conn = sorter.db(str(tmp_path / 's.db'))
+    conn = worker.db(str(tmp_path / 's.db'))
     imap = MemImap({'"INBOX"': {}, '"Posticipate"': {4: [raw_mail('Anna <anna@example.it>', 'Bolletta'), {'\\Seen'}]}})
     mid = re.search(rb'Message-ID: (<[^>]+>)', imap.box['"Posticipate"'][4][0]).group(1).decode()
     conn.execute("INSERT INTO snoozed (account, message_id, folder, until) VALUES ('me@example.it', ?, '\"Posticipate\"', '2026-01-01 00:00:00')", (mid,))
@@ -396,21 +396,21 @@ def test_a_snoozed_email_that_cannot_move_stays_snoozed(tmp_path):
 
 
 def test_an_email_back_from_snooze_does_not_run_rules_and_reply_again(tmp_path):
-    conn = sorter.db(str(tmp_path / 's.db'))
+    conn = worker.db(str(tmp_path / 's.db'))
     rules.save_rules(conn, 'me@example.it', [{'from': 'scuola.example', 'to': '', 'subject': '', 'folder': 'Scuola',
                                               'category': '', 'read': False, 'flag': False}])
     rules.save_vacation(conn, 'me@example.it', {'on': True, 'text': 'Via'})
     box = RuleBox()
     box.add_raw(raw_mail('X <x@example.it>', 'Prima'))
-    sorter.sort_round(conn, 'me@example.it', box)
+    worker.sort_round(conn, 'me@example.it', box)
     raw = raw_mail('Segreteria <info@scuola.example>', 'Circolare')
     mid = re.search(rb'Message-ID: (<[^>]+>)', raw).group(1).decode()
     conn.execute("INSERT INTO woken (account, message_id) VALUES ('me@example.it', ?)", (mid,))
     uid = box.add_raw(raw)
-    sorter.sort_round(conn, 'me@example.it', box)
+    worker.sort_round(conn, 'me@example.it', box)
     assert uid in box.mails and not box.moved                                    # the rule moved it once already
     assert conn.execute('SELECT COUNT(*) FROM reply_out').fetchone()[0] == 0     # no second automatic reply
     assert conn.execute('SELECT COUNT(*) FROM woken').fetchone()[0] == 0
     other = box.add_raw(raw_mail('Segreteria <info@scuola.example>', 'Nuova'))
-    sorter.sort_round(conn, 'me@example.it', box)
+    worker.sort_round(conn, 'me@example.it', box)
     assert box.moved == {other: 'Scuola'}                                       # a new one still follows the rule

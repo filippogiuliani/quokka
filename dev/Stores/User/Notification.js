@@ -52,7 +52,7 @@ export const NotificationUserStore = new class {
 	 * Used with DesktopNotifications setting
 	 */
 	display(title, text, messageData, imageSrc) {
-		// Quokka: this device already gets this mailbox's notifications from the sorter (push): not a second one
+		// Quokka: this device already gets this mailbox's notifications from the worker (push): not a second one
 		try {
 			if (localStorage.getItem('quokka.push.' + String(rl.settings.get('Email') || '').toLowerCase())) return;
 		} catch (e) { /* storage off */ }

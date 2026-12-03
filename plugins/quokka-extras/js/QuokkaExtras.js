@@ -16,7 +16,7 @@
 	document.addEventListener('load', e => e.target.matches?.('#V-MailMessageView img.fromPic') && senderPic(e.target, true), true);
 	document.addEventListener('error', e => e.target.matches?.('#V-MailMessageView img.fromPic') && senderPic(e.target, false), true);
 
-	// A tap on a notification of new email: ?quokka-account=<mailbox>#/mailbox/INBOX/m<uid> (sorter/push.py).
+	// A tap on a notification of new email: ?quokka-account=<mailbox>#/mailbox/INBOX/m<uid> (worker/push.py).
 	// In another of the person's mailboxes: switch to it, then the same address without the parameter opens the email.
 	const openAccount = new URLSearchParams(location.search).get('quokka-account');
 	if (openAccount) {
@@ -130,7 +130,7 @@
 	}
 
 	// Settings → Notifications: one switch per mailbox and device; every new email of the inbox, at once, also with
-	// Quokka closed (the sorter reads the mailboxes and sends them). Turning it on sends a first one: proof it works.
+	// Quokka closed (the worker reads the mailboxes and sends them). Turning it on sends a first one: proof it works.
 	class QuokkaPushSettings
 	{
 		constructor()
@@ -247,7 +247,7 @@
 		}
 	}
 
-	// Settings → Categories: which of the sorter's categories this person sees
+	// Settings → Categories: which of the worker's categories this person sees
 	class QuokkaCategoriesSettings
 	{
 		constructor()
@@ -286,7 +286,7 @@
 	}
 
 
-	// Settings → Rules: the rules and the automatic reply of one of the person's mailboxes. The sorter applies them to
+	// Settings → Rules: the rules and the automatic reply of one of the person's mailboxes. The worker applies them to
 	// the new emails of the inbox, also with Quokka closed (the mail provider may have no filters of its own).
 	class QuokkaRulesSettings
 	{

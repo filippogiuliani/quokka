@@ -1,5 +1,5 @@
-"""Rules and the automatic reply, done by the sorter: the mail provider may offer no Sieve, and the
-sorter reads every mailbox each round anyway.
+"""Rules and the automatic reply, done by the worker: the mail provider may offer no Sieve, and the
+worker reads every mailbox each round anyway.
 
 Rules (per mailbox, in order): for each new email of INBOX, a rule applies when every condition it has matches
 (the sender, the recipients, the subject contain a text; case and accents do not count). What it does: move the
@@ -8,7 +8,7 @@ folder); the others still mark it. An email moved or marked read gives no notifi
 
 Automatic reply (holidays): between two dates, the sender of a new unread email gets one reply every REPLY_DAYS
 days, never a list, a newsletter, an automatic email, someone writing to the mailbox only in Bcc, nor one of the
-categories promotions and social (RFC 3834). The replies leave from the sorter, through the provider's SMTP server
+categories promotions and social (RFC 3834). The replies leave from the worker, through the provider's SMTP server
 with the mailbox's own sign-in (SMTP_HOST / SMTP_PORT / SMTP_SECURITY: 465 / ssl by default).
 """
 import datetime
@@ -23,7 +23,7 @@ import smtplib
 import ssl
 import unicodedata
 
-log = logging.getLogger('sorter')
+log = logging.getLogger('worker')
 
 MAX_RULES = 50
 TEXT_MAX = 200                  # one condition

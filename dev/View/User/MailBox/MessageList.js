@@ -495,7 +495,7 @@ export class MailMessageList extends AbstractViewRight {
 		moveMessagesToFolderType(FolderType.Archive);
 	}
 
-	// Quokka: put the selected emails away until a time (the sorter brings them back to the inbox, unread)
+	// Quokka: put the selected emails away until a time (the worker brings them back to the inbox, unread)
 	snoozeClick() {
 		if (unifiedView()) {
 			const byBox = new Map();

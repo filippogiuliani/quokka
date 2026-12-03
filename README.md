@@ -11,12 +11,12 @@ sent upstream.
 - **Every mailbox in one place**: all of them in the column with their folders, "All mailboxes" (inboxes, Sent,
   Trash… of every mailbox in one list), switching mailbox without reloading, search across every mailbox and
   folder; manage the folders and identities of any mailbox, and write from any of them.
-- **Categories**: a small service (the *sorter*) tags new emails as bills, school, bank, shipping, account, social,
+- **Categories**: a small service (the *worker*) tags new emails as bills, school, bank, shipping, account, social,
   promotions, and learns when someone moves an email to another category. Its word lists are Italian.
 - **Bills, scams, newsletters**: amount and due date read from a bill; a warning on emails that look like a scam;
   one-click unsubscribe (RFC 8058).
-- **Notifications** of new emails also with the app closed (Web Push, sent by the sorter).
-- **Rules, automatic reply, snooze, send later**, done by the sorter, so they work with any provider (also one
+- **Notifications** of new emails also with the app closed (Web Push, sent by the worker).
+- **Rules, automatic reply, snooze, send later**, done by the worker, so they work with any provider (also one
   without Sieve) and with the app closed: rules on new emails (move, mark read, star, category), a holiday reply
   (RFC 3834: never to lists or automatic emails), snoozed emails back in the inbox at a chosen time, emails sent at
   a chosen time.
@@ -40,7 +40,7 @@ sent upstream.
 
 ## Running it
 
-Two Docker images, `quokka` and `quokka-sorter`: see [deploy/README.md](deploy/README.md) for the stack, the
+Two Docker images, `quokka` and `quokka-worker`: see [deploy/README.md](deploy/README.md) for the stack, the
 settings and the steps. [QUOKKA.md](QUOKKA.md) explains how the code is organised, what changed from SnappyMail and
 how each feature works.
 
