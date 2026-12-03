@@ -133,7 +133,7 @@ encrypted with a key half of which only that device has (cookie `oidc_device`), 
 a new device is let in with the password or from a linked device (a two-digit code, Confirm / Refuse in Settings →
 Accesso, a notification from the worker); Settings → Accesso lists the devices. `plugins/quokka-sso/` is only what
 Quokka adds around it (its README): settings from `QUOKKA_*`, the old `?QuokkaSso…` addresses (Pocket ID's redirect
-URI is still `?QuokkaSsoCallback`), the links made before (converted at the next sign-in), Wombat (`Hub.php`), the main
+URI is still `?QuokkaSsoCallback`), the links made before (deleted at the container's start: the password once more per device), Wombat (`Hub.php`), the main
 account changing. The worker keeps its own copy of the passwords to read the mailboxes at night ("The worker": Tang).
 
 ## Under a finger (phone, tablet)

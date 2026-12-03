@@ -6,8 +6,8 @@
  *   - its settings from the environment (QUOKKA_OIDC_ISSUER / _CLIENT_ID / _CLIENT_SECRET, QUOKKA_PUBLIC_URL,
  *     QUOKKA_SECRET), and the redirect URI Pocket ID already knows (<QUOKKA_PUBLIC_URL>/?QuokkaSsoCallback);
  *   - the old addresses ?QuokkaSso and ?QuokkaSsoCallback (Wombat and the other apps link to the first);
- *   - the links made before (this plugin kept them under _data_/_default_/quokka-sso/, opened with QUOKKA_SECRET alone):
- *     the first sign-in after the update makes each one the device it comes from, and deletes the old copy;
+ *   - the links made before login-oidc (_data_/_default_/quokka-sso/, opened with QUOKKA_SECRET alone) are deleted at
+ *     the container's start (setup.sh): each person gives the mailbox password once per device, as for a new device;
  *   - who signed in with Pocket ID is what opens the family apps (Kooka, Pelican) through Wombat: Hub.php;
  *   - another account made the main one (Settings → Accounts): the link moves with it.
  * A new device asking to be let in is told to the linked ones by the worker (quokka-extras, DeviceApproval).
@@ -30,7 +30,6 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 	{
 		$this->addHook('login-oidc.settings', 'OidcSettings');
 		$this->addHook('login-oidc.signed-in', 'SignedIn');
-		$this->addHook('login-oidc.legacy', 'Legacy');
 		$this->addHook('filter.http-paths', 'HttpPaths');
 		$this->addHook('quokka.main-account', 'MainAccountChanged');
 		$this->addHook('json.before-Logout', 'Logout');
@@ -77,24 +76,6 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 	public function SignedIn(string $sEmail, array $aIdentity) : void
 	{
 		\QuokkaHub::remember($sEmail, $aIdentity);
-	}
-
-	/** A link this plugin kept before login-oidc (v1, QUOKKA_SECRET alone): read once, then deleted */
-	public function Legacy(string $sSub, ?array &$aLinked) : void
-	{
-		$sFile = APP_PRIVATE_DATA . 'quokka-sso/' . \hash('sha256', 'quokka-sso|' . $sSub) . '.json';
-		$aStored = \is_readable($sFile) ? \json_decode((string) \file_get_contents($sFile), true) : null;
-		if (!\is_array($aStored) || 1 !== ($aStored['v'] ?? 0) || 32 > \strlen(self::env('QUOKKA_SECRET'))) {
-			return;
-		}
-		$sKey = \hash_hkdf('sha256', self::env('QUOKKA_SECRET'), SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES, 'quokka-sso-v1');
-		$sPlain = \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\base64_decode((string) $aStored['data']),
-			'quokka-sso|' . $sSub, \base64_decode((string) $aStored['nonce']), $sKey);
-		$aData = false === $sPlain ? null : \json_decode($sPlain, true);
-		if (\is_array($aData) && !empty($aData['email']) && isset($aData['password'])) {
-			$aLinked = $aData;
-			\unlink($sFile);
-		}
 	}
 
 	/** Signed out: this browser no longer stands for the Pocket ID identity (the family apps go off) */

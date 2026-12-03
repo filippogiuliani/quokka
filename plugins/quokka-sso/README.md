@@ -7,8 +7,8 @@ proposed to SnappyMail). This plugin adds only what Quokka needs around it:
   `QUOKKA_OIDC_CLIENT_SECRET`, optional `QUOKKA_OIDC_NAME`, `QUOKKA_PUBLIC_URL`, `QUOKKA_SECRET`), with the redirect
   URI Pocket ID already knows: `<QUOKKA_PUBLIC_URL>/?QuokkaSsoCallback`;
 - the old addresses `?QuokkaSso` and `?QuokkaSsoCallback` (Wombat and the other apps link to the first);
-- the links made before login-oidc (`_data_/_default_/quokka-sso/`, opened with `QUOKKA_SECRET` alone): the first
-  sign-in after the update makes each one the device it comes from, and deletes the old copy;
+- the links made before login-oidc (`_data_/_default_/quokka-sso/`, opened with `QUOKKA_SECRET` alone) are deleted
+  when the container starts (`setup.sh`): after the update each person gives the mailbox password once per device;
 - the family apps through Wombat for whoever signs in with Pocket ID (`Hub.php`);
 - another account made the main one: the link moves with it.
 

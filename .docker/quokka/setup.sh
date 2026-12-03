@@ -111,6 +111,11 @@ elif [ -n "${QUOKKA_HUB_URL:-}" ]; then
 fi
 [ -z "${QUOKKA_PELICAN_URL:-}${QUOKKA_PATRACK_URL:-}" ] || echo "[INFO] Quokka: QUOKKA_PELICAN_URL is no longer used (Pelican is reached through Wombat)"
 mkdir -p "$DATA/plugins"
+# Pocket ID links kept before login-oidc (the server's key alone): gone; each person links each device again, once
+if [ -d "$DATA/quokka-sso" ]; then
+    rm -rf "$DATA/quokka-sso"
+    echo "[INFO] Quokka: the old Pocket ID links were deleted: the mailbox password is asked once more on each device"
+fi
 for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars; do
     rm -rf "$DATA/plugins/$plugin"
     cp -r "/quokka/plugins/$plugin" "$DATA/plugins/$plugin"

@@ -25,7 +25,6 @@
  *   login-oidc.device-approval (string $sEmail, string $sDevice, string $sCode)   a new device asks the linked ones
  *   login-oidc.link-error      (\Throwable $oError, ?array &$aField)   the mailbox refused: another plugin may ask for
  *                              one more field on the link page: ['name' => …, 'label' => …, 'error' => …]
- *   login-oidc.legacy          (string $sSub, ?array &$aLinked)   a link kept by an older store: ['email', 'password']
  * Hook it listens to:
  *   login-oidc.move-link       (string $sOldEmail, string $sNewEmail, \SnappyMail\SensitiveString $oPassword)
  *                              another mailbox takes the place of this one: only the device doing it stays linked
@@ -394,16 +393,6 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if ($aLinked) {
 			$aStored['devices'][$aDevice['id']]['last'] = \time();
 			self::writeStored($sSub, $aStored);
-		} else if (!$aStored) {
-			// a link kept by an older store (another plugin may know it): it becomes this device's
-			$aOld = null;
-			$this->Manager()->RunHook('login-oidc.legacy', array($sSub, &$aOld));
-			if (\is_array($aOld) && !empty($aOld['email']) && isset($aOld['password'])) {
-				$aDevice = $aDevice ?: $this->newDevice();
-				$this->save($sSub, $aOld['email'], $aOld['password'], $aDevice) && $aLinked = $aOld;
-			}
-		}
-		if ($aLinked) {
 			$this->giveDevice($aDevice);
 			$this->Manager()->RunHook('login-oidc.signed-in', array($aLinked['email'], $aIdentity));
 			return $this->enter($aLinked['email'], $aLinked['password']);

@@ -50,5 +50,4 @@ the redirect URI as `?LoginOidcCallback=&code=…`: that works too.
 | `login-oidc.signed-in (string $sEmail, array $aIdentity)` | someone came in with this identity (`iss`, `sub`, `email`, `name`) |
 | `login-oidc.device-approval (string $sEmail, string $sDevice, string $sCode)` | a new device asks the linked ones: e.g. send a notification |
 | `login-oidc.link-error (\Throwable $oError, ?array &$aField)` | the mailbox refused: ask for one more field on the link page (e.g. a two-step code) |
-| `login-oidc.legacy (string $sSub, ?array &$aLinked)` | a link kept by an older store: it becomes the signing-in device's |
 | `login-oidc.move-link` (listened) `(string $sOld, string $sNew, SensitiveString $oPassword)` | another mailbox takes this one's place |
