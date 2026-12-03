@@ -2,11 +2,13 @@
 /**
  * Quokka – sign in with Pocket ID (OpenID Connect), next to the usual sign-in with address and password.
  *
- * The mail server only takes a password, so the first time someone comes from Pocket ID they give their
- * mailbox's address and password once: Quokka checks them on the mail server and keeps them encrypted
- * (XChaCha20-Poly1305, a key derived from QUOKKA_SECRET, bound to the Pocket ID identity). From then on Pocket ID is
- * enough: the plugin hands the credentials to SnappyMail's own one-time SSO hash (10 seconds, one use).
- * The secret lives in the environment, not in the data volume: a copy of the volume (a backup) cannot be read alone.
+ * The mail server only takes a password, so the first time someone comes from Pocket ID on a device they give their
+ * mailbox's address and password once: Quokka checks them on the mail server and keeps them encrypted for THAT
+ * device (XChaCha20-Poly1305, bound to the Pocket ID identity and the device). The key needs two halves: one derived
+ * from QUOKKA_SECRET (the server's environment, not the data volume), one that only the device has, in a cookie
+ * (random, 32 bytes, HttpOnly). The server alone, a backup or a stolen disk open nothing; a stolen cookie alone neither.
+ * From then on Pocket ID is enough on that device: the plugin hands the credentials to SnappyMail's own one-time SSO
+ * hash (10 seconds, one use). Settings → Sign-in lists the devices and forgets one.
  *
  * Settings (environment)
  *   QUOKKA_OIDC_ISSUER         e.g. https://id.example.it (Pocket ID)
@@ -24,14 +26,16 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 	const
 		NAME     = 'Quokka Pocket ID',
 		AUTHOR   = 'Quokka',
-		VERSION  = '1.1',
-		RELEASE  = '2026-11-26',
+		VERSION  = '2.0',
+		RELEASE  = '2026-12-03',
 		REQUIRED = '2.36.0',
 		CATEGORY = 'Login',
 		LICENSE  = 'AGPL-3.0',
 		DESCRIPTION = 'Sign in with Pocket ID (OpenID Connect); mailbox credentials kept encrypted on the server.';
 
 	const STATE_TTL = 600;
+	const DEVICE_COOKIE = 'quokka_device';
+	const DEVICE_DAYS = 400;         // the longest browsers keep a cookie; each sign-in starts it again
 	const LINK_TRIES = 5;            // wrong passwords or codes on one link page: then Pocket ID again
 	const LINK_DELAY = 3;            // seconds an answer to a wrong one waits (as the usual sign-in)
 
@@ -47,6 +51,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addPartHook('QuokkaSsoLink', 'Link');
 		$this->addJsonHook('QuokkaSsoStatus', 'JsonStatus');
 		$this->addJsonHook('QuokkaSsoUnlink', 'JsonUnlink');
+		$this->addJsonHook('QuokkaSsoForgetDevice', 'JsonForgetDevice');
 		$this->addHook('quokka.main-account', 'MainAccountChanged');
 		$this->addHook('json.before-Logout', 'Logout');
 	}
@@ -123,23 +128,105 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return \hash_hkdf('sha256', self::env('QUOKKA_SECRET'), SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES, 'quokka-sso-v1');
 	}
 
-	private static function save(string $sSub, string $sEmail, string $sPassword) : bool
+	// ---------- the devices: each one its own key (a cookie) and its own encrypted copy ----------
+
+	/** This browser's device key from its cookie: ['id' => …, 'key' => 32 bytes], or null */
+	private static function device() : ?array
 	{
+		$sCookie = (string) ($_COOKIE[self::DEVICE_COOKIE] ?? '');
+		if (!\preg_match('/^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/D', $sCookie, $m)) {
+			return null;
+		}
+		$sKey = \base64_decode(\strtr($m[2], '-_', '+/') . '=');
+		return 32 === \strlen($sKey) ? array('id' => $m[1], 'key' => $sKey) : null;
+	}
+
+	/** A new device key, given to this browser */
+	private static function newDevice() : array
+	{
+		$aDevice = array('id' => self::b64url(\random_bytes(16)), 'key' => \random_bytes(32));
+		self::giveDevice($aDevice);
+		return $aDevice;
+	}
+
+	/** The cookie (again: each sign-in starts its 400 days again) */
+	private static function giveDevice(array $aDevice) : void
+	{
+		\setcookie(self::DEVICE_COOKIE, $aDevice['id'] . '.' . self::b64url($aDevice['key']), array(
+			'expires' => \time() + self::DEVICE_DAYS * 86400, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax',
+			'secure' => \str_starts_with(self::publicUrl(), 'https:')));
+	}
+
+	/** The key of one device's copy: its cookie AND the server's secret (either alone opens nothing) */
+	private static function deviceKey(array $aDevice) : string
+	{
+		return \hash_hkdf('sha256', $aDevice['key'], SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES,
+			'quokka-sso-device-v2|' . $aDevice['id'], self::key());
+	}
+
+	/** "Chrome · Android", "Safari · iPhone"…: to tell the devices apart in the settings */
+	private static function deviceName() : string
+	{
+		$sUa = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+		$sOs = \preg_match('/iPhone/', $sUa) ? 'iPhone' : (\preg_match('/iPad/', $sUa) ? 'iPad' : (\preg_match('/Android/', $sUa) ? 'Android'
+			: (\preg_match('/Windows/', $sUa) ? 'Windows' : (\preg_match('/Mac OS X|Macintosh/', $sUa) ? 'Mac' : (\preg_match('/Linux/', $sUa) ? 'Linux' : '')))));
+		$sBrowser = \preg_match('/Edg\//', $sUa) ? 'Edge' : (\preg_match('/Firefox\//', $sUa) ? 'Firefox'
+			: (\preg_match('/Chrome\//', $sUa) ? 'Chrome' : (\preg_match('/Safari\//', $sUa) ? 'Safari' : '')));
+		return \trim($sBrowser . ($sBrowser && $sOs ? ' · ' : '') . $sOs) ?: '?';
+	}
+
+	private static function readStored(string $sSub) : ?array
+	{
+		$aStored = \is_readable(self::file($sSub)) ? \json_decode((string) \file_get_contents(self::file($sSub)), true) : null;
+		return \is_array($aStored) ? $aStored : null;
+	}
+
+	private static function writeStored(string $sSub, array $aStored) : bool
+	{
+		$sFile = self::file($sSub);
+		if (empty($aStored['devices'])) {
+			return !\is_file($sFile) || \unlink($sFile);
+		}
+		$bOk = false !== \file_put_contents($sFile . '.tmp', \json_encode($aStored), LOCK_EX);
+		return $bOk && \chmod($sFile . '.tmp', 0600) && \rename($sFile . '.tmp', $sFile);
+	}
+
+	/** The link of this identity with one more device (or this device again), for this mailbox */
+	private static function save(string $sSub, string $sEmail, string $sPassword, array $aDevice) : bool
+	{
+		$aStored = self::readStored($sSub);
+		// another mailbox than the one the other devices open: a new link, the other devices go
+		if (!$aStored || 2 !== ($aStored['v'] ?? 0) || !\hash_equals((string) ($aStored['owner'] ?? ''), self::owner($sEmail))) {
+			// the identity itself, sealed with the server's key: to move the link when another account becomes the main one
+			$sSubNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+			$sSubCipher = \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sSub, 'quokka-sso-sub', $sSubNonce, self::key());
+			$aStored = array('v' => 2, 'sub' => \base64_encode($sSubNonce . $sSubCipher),
+				// to find (and forget) the links of a mailbox from its settings, without opening any
+				'owner' => self::owner($sEmail), 'devices' => array());
+		}
 		$sNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
 		$sPlain = \json_encode(array('email' => $sEmail, 'password' => $sPassword));
-		$sCipher = \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sPlain, 'quokka-sso|' . $sSub, $sNonce, self::key());
+		$sCipher = \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sPlain, 'quokka-sso|' . $sSub . '|' . $aDevice['id'],
+			$sNonce, self::deviceKey($aDevice));
 		\sodium_memzero($sPlain);
-		$sFile = self::file($sSub);
-		// the identity itself, sealed too: to move the link when another account becomes the main one
-		$sSubNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
-		$sSubCipher = \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sSub, 'quokka-sso-sub', $sSubNonce, self::key());
-		$bOk = false !== \file_put_contents($sFile . '.tmp', \json_encode(array(
-			'v' => 1, 'nonce' => \base64_encode($sNonce), 'data' => \base64_encode($sCipher), 'at' => \time(),
-			'sub' => \base64_encode($sSubNonce . $sSubCipher),
-			// to find (and forget) the links of a mailbox from its settings, without opening any
-			'owner' => self::owner($sEmail)
-		)), LOCK_EX);
-		return $bOk && \chmod($sFile . '.tmp', 0600) && \rename($sFile . '.tmp', $sFile);
+		$aOld = $aStored['devices'][$aDevice['id']] ?? array();
+		$aStored['devices'][$aDevice['id']] = array('nonce' => \base64_encode($sNonce), 'data' => \base64_encode($sCipher),
+			'name' => self::deviceName(), 'at' => $aOld['at'] ?? \time(), 'last' => \time());
+		$aStored['at'] = \time();
+		return self::writeStored($sSub, $aStored);
+	}
+
+	/** What this device's copy opens: ['email' => …, 'password' => …], or null */
+	private static function openDevice(string $sSub, array $aStored, ?array $aDevice) : ?array
+	{
+		$aEntry = $aDevice ? ($aStored['devices'][$aDevice['id']] ?? null) : null;
+		if (!$aEntry) {
+			return null;
+		}
+		$sPlain = \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\base64_decode((string) $aEntry['data']),
+			'quokka-sso|' . $sSub . '|' . $aDevice['id'], \base64_decode((string) $aEntry['nonce']), self::deviceKey($aDevice));
+		$aData = false === $sPlain ? null : \json_decode($sPlain, true);
+		return \is_array($aData) && !empty($aData['email']) && isset($aData['password']) ? $aData : null;
 	}
 
 	private static function owner(string $sEmail) : string
@@ -160,10 +247,10 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $aFiles;
 	}
 
-	/** ['email' => …, 'password' => …] or null (none, or it cannot be read: another secret) */
-	private static function load(string $sSub) : ?array
+	/** A link made before the devices (v1, the server's key alone): ['email' => …, 'password' => …] or null */
+	private static function loadLegacy(string $sSub) : ?array
 	{
-		$aStored = \is_readable(self::file($sSub)) ? \json_decode((string) \file_get_contents(self::file($sSub)), true) : null;
+		$aStored = self::readStored($sSub);
 		if (!\is_array($aStored) || 1 !== ($aStored['v'] ?? 0)) {
 			return null;
 		}
@@ -274,19 +361,30 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 			'email' => (string) ($aUser['email'] ?? ''), 'email_verified' => !empty($aUser['email_verified']),
 			'name' => (string) ($aUser['name'] ?? ''));
 
-		$aLinked = self::load($sSub);
-		if ($aLinked) {
-			// links made before the identity was kept in them get it now
-			if (empty((\json_decode((string) \file_get_contents(self::file($sSub)), true) ?: [])['sub'])) {
-				self::save($sSub, $aLinked['email'], $aLinked['password']);
+		$aDevice = self::device();
+		$aStored = self::readStored($sSub);
+		$aLinked = null;
+		if ($aStored && 1 === ($aStored['v'] ?? 0)) {
+			// a link made before the devices: it becomes this device's, and the copy the server alone opened goes
+			if ($aLinked = self::loadLegacy($sSub)) {
+				$aDevice = $aDevice ?: self::newDevice();
+				@\unlink(self::file($sSub));
+				self::save($sSub, $aLinked['email'], $aLinked['password'], $aDevice) || \error_log('Quokka SSO: cannot write the link');
 			}
+		} else if ($aStored && ($aLinked = self::openDevice($sSub, $aStored, $aDevice))) {
+			$aStored['devices'][$aDevice['id']]['last'] = \time();
+			self::writeStored($sSub, $aStored);
+		}
+		if ($aLinked) {
+			self::giveDevice($aDevice);
 			\QuokkaHub::remember($aLinked['email'], $aIdentity);
 			return $this->enter($aLinked['email'], $aLinked['password']);
 		}
-		// Not linked yet: the form, with a one-time ticket that stands for this identity for 10 minutes
+		// Not linked, or not on this device yet: the form, with a one-time ticket that stands for this identity for 10 minutes
 		$sTicket = self::b64url(\random_bytes(24));
 		$oCacher->Set('quokka-sso/ticket/' . $sTicket, \json_encode(array('sub' => $sSub, 'identity' => $aIdentity, 'time' => \time())));
-		return $this->linkForm($sTicket, (string) ($aUser['email'] ?? ''), (string) ($aUser['name'] ?? ''), '');
+		return $this->linkForm($sTicket, (string) ($aUser['email'] ?? ''), (string) ($aUser['name'] ?? ''), '', false,
+			$aStored && !empty($aStored['devices']));
 	}
 
 	/** POST ?QuokkaSsoLink: check the mailbox on the mail server, keep it encrypted, sign in */
@@ -347,7 +445,9 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 			return $this->linkForm($sTicket, $sEmail, '', $this->t($sError), $bCode);
 		}
 		$oCacher->Delete('quokka-sso/ticket/' . $sTicket);
-		if (!self::save($aSaved['sub'], $sEmail, $sPassword)) {
+		$aDevice = self::device() ?: self::newDevice();
+		self::giveDevice($aDevice);
+		if (!self::save($aSaved['sub'], $sEmail, $sPassword, $aDevice)) {
 			\error_log('Quokka SSO: cannot write the link');
 		}
 		\QuokkaHub::remember($sEmail, $aSaved['identity'] ?? array('sub' => $aSaved['sub']));
@@ -373,12 +473,12 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	// ---------- the pages of the flow ----------
 
-	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError, bool $bCode = false) : bool
+	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError, bool $bCode = false, bool $bNewDevice = false) : bool
 	{
 		$h = fn($s) => \htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-		return $this->page($this->t('LINK_TITLE'),
+		return $this->page($this->t($bNewDevice ? 'DEVICE_TITLE' : 'LINK_TITLE'),
 			($sName ? '<p>' . $this->t('LINK_HELLO', array('NAME' => $h($sName))) . '</p>' : '')
-			. '<p>' . $this->t('LINK_TEXT') . '</p>'
+			. '<p>' . $this->t($bNewDevice ? 'DEVICE_TEXT' : 'LINK_TEXT') . '</p>'
 			. ($sError ? '<p class="err">' . $h($sError) . '</p>' : '')
 			. '<form method="post" action="./?QuokkaSsoLink">'
 			. '<input type="hidden" name="ticket" value="' . $h($sTicket) . '">'
@@ -442,17 +542,49 @@ HTML;
 
 	// ---------- Settings → Sign-in ----------
 
+	/** This mailbox's links: [file => [sub, stored]] (the identity opened with the server's key, kept in each link) */
+	private static function linksWithSub(string $sEmail) : array
+	{
+		$n = \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
+		$aOut = array();
+		foreach (self::linksOf($sEmail) as $sFile) {
+			$aStored = \json_decode((string) \file_get_contents($sFile), true) ?: array();
+			$sRaw = \base64_decode((string) ($aStored['sub'] ?? ''));
+			$sSub = \strlen($sRaw) > $n
+				? \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\substr($sRaw, $n), 'quokka-sso-sub', \substr($sRaw, 0, $n), self::key())
+				: false;
+			$aOut[$sFile] = array(false !== $sSub && self::file($sSub) === $sFile ? $sSub : null, $aStored);
+		}
+		return $aOut;
+	}
+
 	public function JsonStatus()
 	{
 		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		$aDevices = array();
+		$aMine = self::device();
+		if ($oAccount && self::configured()) {
+			foreach (self::linksOf($oAccount->Email()) as $sFile) {
+				$aStored = \json_decode((string) \file_get_contents($sFile), true) ?: array();
+				foreach ((array) ($aStored['devices'] ?? array()) as $sId => $aEntry) {
+					$aDevices[] = array('id' => (string) $sId, 'name' => (string) ($aEntry['name'] ?? '?'),
+						'at' => (int) ($aEntry['at'] ?? 0), 'last' => (int) ($aEntry['last'] ?? 0),
+						'current' => $aMine && \hash_equals($aMine['id'], (string) $sId));
+				}
+				1 === ($aStored['v'] ?? 0) && $aDevices[] = array('id' => '', 'name' => '', 'at' => (int) ($aStored['at'] ?? 0), 'last' => 0, 'current' => false);
+			}
+		}
+		\usort($aDevices, fn($a, $b) => $b['last'] <=> $a['last']);
 		return $this->jsonResponse(__FUNCTION__, array(
 			'configured' => self::configured(),
 			'email' => $oAccount ? $oAccount->Email() : '',
-			'linked' => $oAccount && self::configured() ? \count(self::linksOf($oAccount->Email())) : 0
+			'linked' => \count($aDevices),
+			'devices' => $aDevices
 		));
 	}
 
-	/** Another account became the main one (Settings → Accounts): Pocket ID opens that one now */
+	/** Another account became the main one (Settings → Accounts): Pocket ID opens that one now. Only this device can be
+	 * kept (the others' keys are on them): the others link again, once. */
 	public function MainAccountChanged(string $sOldEmail, \RainLoop\Model\MainAccount $oNewMain, \SnappyMail\SensitiveString $oPassword) : void
 	{
 		if ($aIdentity = \QuokkaHub::identity($sOldEmail)) {
@@ -461,23 +593,16 @@ HTML;
 		if (!self::configured()) {
 			return;
 		}
-		$n = \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
-		foreach (self::linksOf($sOldEmail) as $sFile) {
-			$aStored = \json_decode((string) \file_get_contents($sFile), true);
-			$sRaw = \base64_decode((string) ($aStored['sub'] ?? ''));
-			$sSub = \strlen($sRaw) > $n
-				? \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\substr($sRaw, $n), 'quokka-sso-sub', \substr($sRaw, 0, $n), self::key())
-				: false;
-			if (false !== $sSub && self::file($sSub) === $sFile) {
-				self::save($sSub, $oNewMain->Email(), $oPassword->getValue()) || \error_log('Quokka SSO: cannot move a link');
-			} else {
-				// an old link without its identity: forgotten, Pocket ID asks for the mailbox once more
-				\unlink($sFile);
+		$aDevice = self::device();
+		foreach (self::linksWithSub($sOldEmail) as $sFile => [$sSub, $aStored]) {
+			\unlink($sFile);
+			if ($sSub && $aDevice) {
+				self::save($sSub, $oNewMain->Email(), $oPassword->getValue(), $aDevice) || \error_log('Quokka SSO: cannot move a link');
 			}
 		}
 	}
 
-	/** Forget the encrypted copy of this mailbox's password (Pocket ID will ask again) */
+	/** Forget every encrypted copy of this mailbox's password (Pocket ID will ask again, on every device) */
 	public function JsonUnlink()
 	{
 		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
@@ -489,5 +614,23 @@ HTML;
 			\unlink($sFile) && $iRemoved++;
 		}
 		return $this->jsonResponse(__FUNCTION__, array('removed' => $iRemoved));
+	}
+
+	/** {id}: forget one device's copy (a lost phone): its cookie opens nothing any more */
+	public function JsonForgetDevice()
+	{
+		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		$sId = (string) $this->jsonParam('id', '');
+		if (!$oAccount || !self::configured() || '' === $sId) {
+			return $this->jsonResponse(__FUNCTION__, false);
+		}
+		$bDone = false;
+		foreach (self::linksWithSub($oAccount->Email()) as $sFile => [$sSub, $aStored]) {
+			if ($sSub && isset($aStored['devices'][$sId])) {
+				unset($aStored['devices'][$sId]);
+				$bDone = self::writeStored($sSub, $aStored);
+			}
+		}
+		return $this->jsonResponse(__FUNCTION__, $bDone);
 	}
 }

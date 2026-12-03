@@ -767,6 +767,11 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 /* ---------- Settings → Family apps ---------- */
 .quokka-apps-settings .quokka-note { color: var(--fm-muted); font-size: 13px; }
 .quokka-apps-settings .quokka-note a { color: var(--fm-danger); white-space: nowrap; }
+.quokka-sso-devices { flex-direction: column; align-items: stretch !important; }
+.quokka-sso-devices ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.quokka-sso-devices li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--fm-line); }
+.quokka-sso-devices li small { color: var(--fm-muted); }
+.quokka-sso-devices li a { margin-left: auto; color: var(--fm-danger); }
 .quokka-apps-settings .control-group input[type="password"] { flex: 1 1 260px; height: 38px; }
 .quokka-apps-settings .quokka-save { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
 .quokka-apps-settings .quokka-save .btn { height: 40px; padding: 0 20px; }

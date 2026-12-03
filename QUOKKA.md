@@ -130,10 +130,15 @@ saw them). Quokka knows which mailboxes are whose from the last time that person
 `plugins/quokka-sso/`: «Sign in with Pocket ID» under the usual form (which stays). OpenID Connect, authorization code
 with PKCE and state; the user comes from the userinfo endpoint (a confidential client, server to server). The mail
 server only takes a password, so the first time Quokka asks for the mailbox's address and password, checks them with
-the usual sign-in, and keeps them encrypted: XChaCha20-Poly1305 with a key derived (HKDF) from `QUOKKA_SECRET`, the
-Pocket ID identity as additional data, one file per identity under `_data_/_default_/quokka-sso/` (0600). Then Pocket ID
-is enough: the credentials go through SnappyMail's own one-time SSO hash. `QUOKKA_SECRET` is in the environment only, so
-the data volume (or its backup) alone cannot be read. Settings → Sign-in shows the link and forgets it. Its own pages (the
+the usual sign-in, and keeps them encrypted **for that device**: XChaCha20-Poly1305 with a key derived (HKDF) from a
+random 32-byte key only the device has (cookie `quokka_device`, HttpOnly, 400 days, renewed at each sign-in) and
+`QUOKKA_SECRET` as salt; the Pocket ID identity and the device id as additional data; one file per identity under
+`_data_/_default_/quokka-sso/` (0600, format v2) with one copy per device. Neither the server (data and environment)
+nor a cookie alone opens a copy. Another device gives the password once (page «Nuovo dispositivo»); a link made before
+(v1, the server's key alone) becomes the device that next signs in, and its old copy is deleted. Then Pocket ID is
+enough: the credentials go through SnappyMail's own one-time SSO hash. Settings → Sign-in lists the devices, removes
+one (a lost phone) or all of them. When another account becomes the main one, only the device doing it keeps its link.
+The worker keeps its own copy of the passwords to read the mailboxes at night ("The worker" above: Tang). Its own pages (the
 first link, errors) are in the interface's language too (`langs/`).
 
 ## Under a finger (phone, tablet)

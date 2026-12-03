@@ -24,6 +24,7 @@
 			this.configured = ko.observable(false);
 			this.email = ko.observable('');
 			this.linked = ko.observable(0);
+			this.devices = ko.observableArray([]);
 			this.message = ko.observable('');
 			// "You can also open <b>mario@…</b> with Pocket ID…": the address escaped, the rest from the translations
 			this.linkedText = ko.computed(() => rl.i18n('QUOKKA_SSO/LINKED', {
@@ -40,8 +41,25 @@
 					this.configured(!!r.configured);
 					this.email(r.email || '');
 					this.linked(r.linked || 0);
+					const day = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: 'medium' });
+					this.devices((r.devices || []).map(d => ({ ...d,
+						label: d.id ? d.name : rl.i18n('QUOKKA_SSO/OLD_LINK'), mine: rl.i18n('QUOKKA_SSO/THIS_DEVICE'), forgetText: rl.i18n('QUOKKA_SSO/FORGET'),
+						when: d.last ? rl.i18n('QUOKKA_SSO/LAST_USED', { WHEN: day.format(new Date(d.last * 1000)) }) : '' })));
 				}
 			}, 'QuokkaSsoStatus');
+		}
+
+		forget(device)
+		{
+			if (!confirm(rl.i18n('QUOKKA_SSO/FORGET_ASK'))) return;
+			rl.pluginRemoteRequest((iError, oData) => {
+				if (iError || !oData?.Result) {
+					this.message(rl.i18n('QUOKKA_SSO/UNLINK_FAILED'));
+					return;
+				}
+				this.devices.remove(device);
+				this.linked(this.devices().length);
+			}, 'QuokkaSsoForgetDevice', { id: device.id });
 		}
 
 		unlink()
@@ -50,6 +68,7 @@
 			rl.pluginRemoteRequest((iError, oData) => {
 				this.message(rl.i18n(iError ? 'QUOKKA_SSO/UNLINK_FAILED' : 'QUOKKA_SSO/UNLINKED'));
 				!iError && this.linked(0);
+				!iError && this.devices([]);
 			}, 'QuokkaSsoUnlink');
 		}
 	}

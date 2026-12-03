@@ -84,7 +84,8 @@ NPM sends `X-Real-IP`, which is how Settings → Security and privacy → Recent
 
 In Pocket ID: a new OIDC client "Quokka", callback `https://mail.example.it/?QuokkaSsoCallback`, confidential
 (with a secret). Put its issuer, id and secret in `QUOKKA_OIDC_*` and update the stack. The first time, each person
-signs in with Pocket ID and gives their mailbox's password once; after that Pocket ID is enough.
+signs in with Pocket ID and gives their mailbox's password once **on each device**; after that Pocket ID is enough
+there. The password is kept encrypted for that device only: the key needs a random half that only the device has.
 
 ## 7. First sign-in
 

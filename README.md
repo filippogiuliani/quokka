@@ -25,8 +25,8 @@ sent upstream.
 - **Contacts**: an address book with suggestions while writing (whoever you write to is added), vCard/CSV import
   and export; after a Pocket ID sign-in the others of the family are suggested too.
 - **Phones**: a bottom bar, swipe to archive or delete, hold to select.
-- **Sign-in**: with an OpenID Connect provider such as Pocket ID (the mailbox password is asked once and kept
-  encrypted), two-step verification (TOTP) for the usual sign-in, recent sign-ins, a check of the password against
+- **Sign-in**: with an OpenID Connect provider such as Pocket ID (the mailbox password is asked once per device and
+  kept encrypted with a key half of which only that device has), two-step verification (TOTP) for the usual sign-in, recent sign-ins, a check of the password against
   known breaches (opt-in).
 - **Integrations** (optional): a calendar inside the webmail and invitations saved there, a deadline or a document
   sent from an email to other self-hosted apps (Kooka, Pelican, through Wombat).

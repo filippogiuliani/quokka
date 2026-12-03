@@ -4,11 +4,11 @@
 		"SIGN_IN_WITH": "Sign in with Pocket ID",
 		"OR": "or",
 		"SETTINGS_TITLE": "Sign in with Pocket ID",
-		"LINKED": "You can also open <b>%EMAIL%</b> with Pocket ID. The mailbox password is kept encrypted on the Quokka server.",
+		"LINKED": "You can also open <b>%EMAIL%</b> with Pocket ID. The mailbox password is kept encrypted for each of your devices: it opens only with the key that device keeps to itself.",
 		"NOT_LINKED": "This mailbox is not linked to Pocket ID. To link it, sign out and choose «Sign in with Pocket ID»: the password will be asked once.",
-		"PASSWORD_CHANGED": "If you change the mailbox's password, unlink and link again.",
-		"UNLINK": "Unlink",
-		"UNLINK_ASK": "Unlink Pocket ID from this mailbox? The kept password is deleted: the next sign-in with Pocket ID will ask for it again.",
+		"PASSWORD_CHANGED": "If you change the mailbox password, unlink and link again.",
+		"UNLINK": "Unlink from every device",
+		"UNLINK_ASK": "Unlink Pocket ID from this mailbox on every device? The kept passwords are deleted: the next Pocket ID sign-in will ask for it again.",
 		"UNLINK_FAILED": "That didn't work",
 		"UNLINKED": "Unlinked: the kept password was deleted",
 		"NOT_CONFIGURED": "Sign-in with Pocket ID is not set up on this server.",
@@ -39,6 +39,14 @@
 		"EMAIL": "Email address",
 		"MAILBOX_PASSWORD": "Mailbox password",
 		"LINK_AND_ENTER": "Link and open",
-		"CANCEL_USUAL": "Cancel and sign in as usual"
+		"CANCEL_USUAL": "Cancel and sign in as usual",
+		"DEVICES": "Linked devices",
+		"THIS_DEVICE": "this device",
+		"LAST_USED": "last sign-in %WHEN%",
+		"FORGET": "Remove",
+		"FORGET_ASK": "Remove this device? Its copy of the password is deleted: signing in with Pocket ID there will ask for the mailbox password again.",
+		"OLD_LINK": "link from before: it becomes the device you next sign in from with Pocket ID",
+		"DEVICE_TITLE": "New device",
+		"DEVICE_TEXT": "Your mailbox is already linked to Pocket ID, but not from this device: each device keeps its own key. Enter the mailbox password once: from here on, Pocket ID will be enough on this device."
 	}
 }

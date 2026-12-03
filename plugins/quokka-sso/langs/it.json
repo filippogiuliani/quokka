@@ -4,11 +4,11 @@
 		"SIGN_IN_WITH": "Accedi con Pocket ID",
 		"OR": "oppure",
 		"SETTINGS_TITLE": "Accesso con Pocket ID",
-		"LINKED": "Puoi entrare in <b>%EMAIL%</b> anche con Pocket ID. La password della casella è conservata cifrata sul server di Quokka.",
+		"LINKED": "Puoi entrare in <b>%EMAIL%</b> anche con Pocket ID. La password della casella è conservata cifrata per ciascuno dei tuoi dispositivi: si apre solo con la chiave che quel dispositivo tiene per sé.",
 		"NOT_LINKED": "Questa casella non è collegata a Pocket ID. Per collegarla esci e scegli «Accedi con Pocket ID»: ti verrà chiesta la password una volta.",
 		"PASSWORD_CHANGED": "Se cambi la password della casella, scollega e ricollega.",
-		"UNLINK": "Scollega",
-		"UNLINK_ASK": "Scollegare Pocket ID da questa casella? La password conservata viene cancellata: al prossimo accesso con Pocket ID ti verrà chiesta di nuovo.",
+		"UNLINK": "Scollega da tutti i dispositivi",
+		"UNLINK_ASK": "Scollegare Pocket ID da questa casella su tutti i dispositivi? Le password conservate vengono cancellate: al prossimo accesso con Pocket ID ti verrà chiesta di nuovo.",
 		"UNLINK_FAILED": "Non riuscito",
 		"UNLINKED": "Scollegato: la password conservata è stata cancellata",
 		"NOT_CONFIGURED": "L'accesso con Pocket ID non è configurato su questo server.",
@@ -39,6 +39,14 @@
 		"EMAIL": "Indirizzo email",
 		"MAILBOX_PASSWORD": "Password della casella",
 		"LINK_AND_ENTER": "Collega ed entra",
-		"CANCEL_USUAL": "Annulla e accedi come sempre"
+		"CANCEL_USUAL": "Annulla e accedi come sempre",
+		"DEVICES": "Dispositivi collegati",
+		"THIS_DEVICE": "questo dispositivo",
+		"LAST_USED": "ultimo accesso %WHEN%",
+		"FORGET": "Togli",
+		"FORGET_ASK": "Togliere questo dispositivo? La sua copia della password viene cancellata: per entrare di nuovo con Pocket ID da lì servirà la password della casella.",
+		"OLD_LINK": "collegamento di prima: diventa il dispositivo da cui entri la prossima volta con Pocket ID",
+		"DEVICE_TITLE": "Nuovo dispositivo",
+		"DEVICE_TEXT": "La tua casella è già collegata a Pocket ID, ma non da questo dispositivo: ogni dispositivo tiene la sua chiave. Inserisci la password della casella una volta: le prossime volte, da qui, basterà Pocket ID."
 	}
 }
