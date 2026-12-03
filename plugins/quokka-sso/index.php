@@ -90,6 +90,6 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if ($aIdentity = \QuokkaHub::identity($sOldEmail)) {
 			\QuokkaHub::remember($oNewMain->Email(), $aIdentity);   // the family apps stay on with the new main mailbox
 		}
-		$this->Manager()->RunHook('login-oidc.move-link', array($sOldEmail, $oNewMain->Email(), $oPassword));
+		$this->Manager()->RunHook('login-oidc.mailbox-changed', array($sOldEmail, $oNewMain->Email(), $oPassword));
 	}
 }

@@ -52,4 +52,4 @@ the redirect URI as `?LoginOidcCallback=&code=…`: that works too.
 | `login-oidc.settings (array &$aSettings)` | fill the settings, e.g. from the environment |
 | `login-oidc.signed-in (string $sEmail, array $aIdentity)` | someone came in with this identity (`iss`, `sub`, `email`, `name`) |
 | `login-oidc.link-error (\Throwable $oError, ?array &$aField)` | the mailbox refused: ask for one more field on the link page (e.g. a two-step code) |
-| `login-oidc.move-link` (listened) `(string $sOld, string $sNew, SensitiveString $oPassword)` | another mailbox takes this one's place |
+| `login-oidc.mailbox-changed` (listened) `(string $sOld, string $sNew, SensitiveString $oPassword)` | another plugin makes a different mailbox the one the identity opens (e.g. it changes the main account): the device doing it stays linked, the others link again at their next sign-in |

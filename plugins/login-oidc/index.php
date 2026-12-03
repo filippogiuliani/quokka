@@ -27,8 +27,10 @@
  *   login-oidc.link-error      (\Throwable $oError, ?array &$aField)   the mailbox refused: another plugin may ask for
  *                              one more field on the link page: ['name' => …, 'label' => …, 'error' => …]
  * Hook it listens to:
- *   login-oidc.move-link       (string $sOldEmail, string $sNewEmail, \SnappyMail\SensitiveString $oPassword)
- *                              another mailbox takes the place of this one: only the device doing it stays linked
+ *   login-oidc.mailbox-changed (string $sOldEmail, string $sNewEmail, \SnappyMail\SensitiveString $oPassword)
+ *                              another plugin makes a different mailbox the one an identity opens (e.g. it changes the
+ *                              main account): the device doing it is linked to the new one at once, without asking;
+ *                              the others give the password (or a QR code) at their next sign-in
  */
 class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 {
@@ -59,7 +61,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addTemplate('templates/LoginOidcSettingsTab.html');
 		$this->addHook('filter.app-data', 'FilterAppData');
 		$this->addHook('filter.http-paths', 'HttpPaths');
-		$this->addHook('login-oidc.move-link', 'MoveLink');
+		$this->addHook('login-oidc.mailbox-changed', 'MailboxChanged');
 		$this->addPartHook('LoginOidc', 'Start');
 		$this->addPartHook('LoginOidcCallback', 'Callback');
 		$this->addPartHook('LoginOidcLink', 'Link');
@@ -761,7 +763,7 @@ HTML;
 	}
 
 	/** Another mailbox takes this one's place: only the device doing it can be kept (the others' keys are on them) */
-	public function MoveLink(string $sOldEmail, string $sNewEmail, \SnappyMail\SensitiveString $oPassword) : void
+	public function MailboxChanged(string $sOldEmail, string $sNewEmail, \SnappyMail\SensitiveString $oPassword) : void
 	{
 		if (!$this->configured()) {
 			return;
