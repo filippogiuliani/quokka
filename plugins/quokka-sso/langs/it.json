@@ -47,6 +47,20 @@
 		"FORGET_ASK": "Togliere questo dispositivo? La sua copia della password viene cancellata: per entrare di nuovo con Pocket ID da lì servirà la password della casella.",
 		"OLD_LINK": "collegamento di prima: diventa il dispositivo da cui entri la prossima volta con Pocket ID",
 		"DEVICE_TITLE": "Nuovo dispositivo",
-		"DEVICE_TEXT": "La tua casella è già collegata a Pocket ID, ma non da questo dispositivo: ogni dispositivo tiene la sua chiave. Inserisci la password della casella una volta: le prossime volte, da qui, basterà Pocket ID."
+		"DEVICE_TEXT": "La tua casella è già collegata a Pocket ID, ma non da questo dispositivo: ogni dispositivo tiene la sua chiave. Inserisci la password della casella una volta: le prossime volte, da qui, basterà Pocket ID.",
+		"ASK_BUTTON": "Conferma da un altro dispositivo",
+		"ASK_TITLE": "Conferma dall'altro dispositivo",
+		"ASK_TEXT": "Sui tuoi dispositivi già collegati arriva una notifica (oppure apri Quokka lì, in Impostazioni → Accesso). Conferma solo se vedi questo codice:",
+		"ASK_WAIT": "Questa pagina si aggiorna da sola; la richiesta vale 5 minuti.",
+		"ASK_USE_PASSWORD": "Usa invece la password della casella",
+		"ASK_EXPIRED": "La richiesta è scaduta o non viene da questo browser.",
+		"ASK_REFUSED_TITLE": "Accesso rifiutato",
+		"ASK_REFUSED": "Uno dei tuoi dispositivi ha rifiutato questo accesso.",
+		"ASKS": "Nuovi dispositivi che chiedono di entrare",
+		"ASK_ROW": "%NAME% · codice %CODE%",
+		"APPROVE": "Conferma",
+		"REFUSE": "Rifiuta",
+		"APPROVE_NOT_HERE": "Da questo dispositivo non si può confermare: non ha una sua copia della password. Conferma da un dispositivo collegato.",
+		"APPROVED": "Confermato: il nuovo dispositivo entra tra pochi secondi."
 	}
 }

@@ -3,7 +3,8 @@
 A SnappyMail plugin for mail servers that only take a password: people sign in with the identity provider the other apps use
 (written for Pocket ID; any OpenID Connect provider with a userinfo endpoint should do), and the mailbox password is
 asked only once per device, then kept encrypted with a key that needs both the server's secret and a random key only
-that device has (a cookie): the server alone, a backup or a stolen cookie alone open nothing.
+that device has (a cookie): the server alone, a backup or a stolen cookie alone open nothing. A new device can also
+be let in from a linked one (Settings → Sign-in → Confirm, after comparing a two-digit code), without the password.
 
 ## How it works
 

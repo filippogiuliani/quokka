@@ -47,6 +47,20 @@
 		"FORGET_ASK": "Remove this device? Its copy of the password is deleted: signing in with Pocket ID there will ask for the mailbox password again.",
 		"OLD_LINK": "link from before: it becomes the device you next sign in from with Pocket ID",
 		"DEVICE_TITLE": "New device",
-		"DEVICE_TEXT": "Your mailbox is already linked to Pocket ID, but not from this device: each device keeps its own key. Enter the mailbox password once: from here on, Pocket ID will be enough on this device."
+		"DEVICE_TEXT": "Your mailbox is already linked to Pocket ID, but not from this device: each device keeps its own key. Enter the mailbox password once: from here on, Pocket ID will be enough on this device.",
+		"ASK_BUTTON": "Confirm from another device",
+		"ASK_TITLE": "Confirm from the other device",
+		"ASK_TEXT": "Your linked devices get a notification (or open Quokka there, Settings → Sign-in). Confirm only if you see this code:",
+		"ASK_WAIT": "This page updates by itself; the request is valid for 5 minutes.",
+		"ASK_USE_PASSWORD": "Use the mailbox password instead",
+		"ASK_EXPIRED": "The request expired or does not come from this browser.",
+		"ASK_REFUSED_TITLE": "Sign-in refused",
+		"ASK_REFUSED": "One of your devices refused this sign-in.",
+		"ASKS": "New devices asking to come in",
+		"ASK_ROW": "%NAME% · code %CODE%",
+		"APPROVE": "Confirm",
+		"REFUSE": "Refuse",
+		"APPROVE_NOT_HERE": "This device cannot confirm: it has no copy of the password of its own. Confirm from a linked device.",
+		"APPROVED": "Confirmed: the new device comes in in a few seconds."
 	}
 }

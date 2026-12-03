@@ -36,6 +36,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 	const STATE_TTL = 600;
 	const DEVICE_COOKIE = 'quokka_device';
 	const DEVICE_DAYS = 400;         // the longest browsers keep a cookie; each sign-in starts it again
+	const ASK_TTL = 300;             // a new device's request to the linked ones: 5 minutes
 	const LINK_TRIES = 5;            // wrong passwords or codes on one link page: then Pocket ID again
 	const LINK_DELAY = 3;            // seconds an answer to a wrong one waits (as the usual sign-in)
 
@@ -49,6 +50,9 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addPartHook('QuokkaSso', 'Start');
 		$this->addPartHook('QuokkaSsoCallback', 'Callback');
 		$this->addPartHook('QuokkaSsoLink', 'Link');
+		$this->addPartHook('QuokkaSsoAsk', 'Ask');
+		$this->addPartHook('QuokkaSsoWait', 'Wait');
+		$this->addJsonHook('QuokkaSsoApprove', 'JsonApprove');
 		$this->addJsonHook('QuokkaSsoStatus', 'JsonStatus');
 		$this->addJsonHook('QuokkaSsoUnlink', 'JsonUnlink');
 		$this->addJsonHook('QuokkaSsoForgetDevice', 'JsonForgetDevice');
@@ -204,6 +208,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 				// to find (and forget) the links of a mailbox from its settings, without opening any
 				'owner' => self::owner($sEmail), 'devices' => array());
 		}
+		$aStored['email'] = $sEmail;       // the address (not a secret): to ask its devices for a new one
 		$sNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
 		$sPlain = \json_encode(array('email' => $sEmail, 'password' => $sPassword));
 		$sCipher = \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sPlain, 'quokka-sso|' . $sSub . '|' . $aDevice['id'],
@@ -382,7 +387,8 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		// Not linked, or not on this device yet: the form, with a one-time ticket that stands for this identity for 10 minutes
 		$sTicket = self::b64url(\random_bytes(24));
-		$oCacher->Set('quokka-sso/ticket/' . $sTicket, \json_encode(array('sub' => $sSub, 'identity' => $aIdentity, 'time' => \time())));
+		$oCacher->Set('quokka-sso/ticket/' . $sTicket, \json_encode(array('sub' => $sSub, 'identity' => $aIdentity, 'time' => \time(),
+			'name' => (string) ($aUser['name'] ?? ''))));
 		return $this->linkForm($sTicket, (string) ($aUser['email'] ?? ''), (string) ($aUser['name'] ?? ''), '', false,
 			$aStored && !empty($aStored['devices']));
 	}
@@ -455,6 +461,125 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return true;
 	}
 
+	// ---------- a new device let in by a linked one ----------
+
+	private static function askKey(string $sId) : string
+	{
+		return 'quokka-sso/ask/' . $sId;
+	}
+
+	/** The requests waiting for this mailbox's devices: [id => request] */
+	private static function asksOf(string $sEmail) : array
+	{
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$aIds = \json_decode((string) $oCacher->Get('quokka-sso/asks/' . self::owner($sEmail)), true) ?: array();
+		$aOut = array();
+		foreach ($aIds as $sId) {
+			$aAsk = \json_decode((string) $oCacher->Get(self::askKey($sId)), true);
+			if (\is_array($aAsk) && \time() - $aAsk['time'] <= self::ASK_TTL) {
+				$aOut[$sId] = $aAsk;
+			}
+		}
+		$oCacher->Set('quokka-sso/asks/' . self::owner($sEmail), \json_encode(\array_keys($aOut)));
+		return $aOut;
+	}
+
+	/** POST ?QuokkaSsoAsk (the new device's page): ask the linked devices, then wait for an answer */
+	public function Ask() : bool
+	{
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$sTicket = (string) ($_POST['ticket'] ?? '');
+		$aSaved = $sTicket ? \json_decode((string) $oCacher->Get('quokka-sso/ticket/' . $sTicket), true) : null;
+		$aStored = $aSaved ? self::readStored($aSaved['sub']) : null;
+		if (!$aSaved || \time() - $aSaved['time'] > self::STATE_TTL || !$aStored || empty($aStored['devices']) || empty($aStored['email'])) {
+			return $this->page($this->t('PAGE_TIMEOUT'), '<p>' . $this->t('PAGE_TIMEOUT_TEXT') . '</p><p><a class="btn" href="./?QuokkaSso">' . $this->t('SIGN_IN_WITH') . '</a></p>');
+		}
+		$aDevice = self::device() ?: self::newDevice();
+		$sId = self::b64url(\random_bytes(18));
+		$sCode = (string) \random_int(10, 99);
+		$oCacher->Set(self::askKey($sId), \json_encode(array('sub' => $aSaved['sub'], 'identity' => $aSaved['identity'] ?? array(),
+			'device' => $aDevice['id'], 'name' => self::deviceName(), 'code' => $sCode, 'time' => \time(), 'state' => 'waiting')));
+		$aIds = \array_keys(self::asksOf($aStored['email']));
+		$aIds[] = $sId;
+		$oCacher->Set('quokka-sso/asks/' . self::owner($aStored['email']), \json_encode($aIds));
+		// Quokka's worker tells the linked devices (a notification); without it, they see it in Settings → Sign-in
+		\RainLoop\Api::Actions()->Plugins()->RunHook('quokka.device-approval', array($aStored['email'], self::deviceName(), $sCode));
+		return $this->waitPage($sId, $sCode);
+	}
+
+	private function waitPage(string $sId, string $sCode) : bool
+	{
+		$h = fn($s) => \htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+		\header('Refresh: 3; url=./?QuokkaSsoWait&r=' . \rawurlencode($sId));
+		return $this->page($this->t('ASK_TITLE'), '<p>' . $this->t('ASK_TEXT') . '</p><p class="code">' . $h($sCode) . '</p>'
+			. '<p class="small">' . $this->t('ASK_WAIT') . '</p>'
+			. '<p class="small"><a href="./?QuokkaSso">' . $this->t('ASK_USE_PASSWORD') . '</a></p>');
+	}
+
+	/** GET ?QuokkaSsoWait&r=…: the asking device (only it: its cookie) looks whether a linked device answered */
+	public function Wait() : bool
+	{
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		$sId = (string) ($_GET['r'] ?? '');
+		$aAsk = $sId ? \json_decode((string) $oCacher->Get(self::askKey($sId)), true) : null;
+		$aDevice = self::device();
+		$sAgain = '<p><a class="btn" href="./?QuokkaSso">' . $this->t('SIGN_IN_WITH') . '</a></p>';
+		if (!\is_array($aAsk) || !$aDevice || !\hash_equals($aAsk['device'], $aDevice['id']) || \time() - $aAsk['time'] > self::ASK_TTL) {
+			$sId && $oCacher->Delete(self::askKey($sId));
+			return $this->page($this->t('PAGE_TIMEOUT'), '<p>' . $this->t('ASK_EXPIRED') . '</p>' . $sAgain);
+		}
+		if ('refused' === $aAsk['state']) {
+			$oCacher->Delete(self::askKey($sId));
+			return $this->page($this->t('ASK_REFUSED_TITLE'), '<p>' . $this->t('ASK_REFUSED') . '</p>' . $sAgain);
+		}
+		if ('approved' !== $aAsk['state']) {
+			return $this->waitPage($sId, (string) $aAsk['code']);
+		}
+		// the copy a linked device opened, sealed with the server's key for these few minutes: now this device's own
+		$oCacher->Delete(self::askKey($sId));
+		$sRaw = \base64_decode((string) $aAsk['sealed']);
+		$n = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
+		$sPlain = \sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(\substr($sRaw, $n), 'quokka-sso-ask|' . $sId, \substr($sRaw, 0, $n), self::key());
+		$aLinked = false === $sPlain ? null : \json_decode($sPlain, true);
+		if (!\is_array($aLinked) || empty($aLinked['email'])) {
+			return $this->page($this->t('PAGE_FAILED'), '<p>' . $this->t('ASK_EXPIRED') . '</p>' . $sAgain);
+		}
+		self::giveDevice($aDevice);
+		self::save($aAsk['sub'], $aLinked['email'], $aLinked['password'], $aDevice) || \error_log('Quokka SSO: cannot write the link');
+		\QuokkaHub::remember($aLinked['email'], $aAsk['identity'] ?: array('sub' => $aAsk['sub']));
+		return $this->enter($aLinked['email'], $aLinked['password']);
+	}
+
+	/** {id, yes}: a linked device (its own copy must open) lets the new one in, or refuses */
+	public function JsonApprove()
+	{
+		$oAccount = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		$sId = (string) $this->jsonParam('id', '');
+		$aAsks = $oAccount && self::configured() ? self::asksOf($oAccount->Email()) : array();
+		if (!isset($aAsks[$sId])) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'gone'));
+		}
+		$aAsk = $aAsks[$sId];
+		$oCacher = \RainLoop\Api::Actions()->Cacher();
+		if (!$this->jsonParam('yes', false)) {
+			$aAsk['state'] = 'refused';
+			$oCacher->Set(self::askKey($sId), \json_encode($aAsk));
+			return $this->jsonResponse(__FUNCTION__, array('ok' => true));
+		}
+		$aStored = self::readStored($aAsk['sub']);
+		$aLinked = $aStored ? self::openDevice($aAsk['sub'], $aStored, self::device()) : null;
+		if (!$aLinked || \strtolower($aLinked['email']) !== \strtolower($oAccount->Email())) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_this_device'));
+		}
+		$sNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+		$sPlain = \json_encode($aLinked);
+		$aAsk['sealed'] = \base64_encode($sNonce . \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sPlain, 'quokka-sso-ask|' . $sId, $sNonce, self::key()));
+		\sodium_memzero($sPlain);
+		$aAsk['state'] = 'approved';
+		$oCacher->Set(self::askKey($sId), \json_encode($aAsk));
+		return $this->jsonResponse(__FUNCTION__, array('ok' => true));
+	}
+
 	private function enter(string $sEmail, string $sPassword) : bool
 	{
 		// signMe: remembered for 30 days, like the other family apps (see ServiceActions::ServiceSso)
@@ -487,7 +612,11 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 			// the mailbox has two-step verification (Quokka's): its code too, once, to link it
 			. ($bCode ? '<label>' . $this->t('LINK_CODE') . '<input name="quokka_code" required autocomplete="one-time-code" inputmode="numeric"></label>' : '')
 			. '<button type="submit">' . $this->t('LINK_AND_ENTER') . '</button>'
-			. '</form><p class="small"><a href="./">' . $this->t('CANCEL_USUAL') . '</a></p>');
+			. '</form>'
+			// already linked from another device: that device can let this one in, without the password
+			. ($bNewDevice ? '<form method="post" action="./?QuokkaSsoAsk"><input type="hidden" name="ticket" value="' . $h($sTicket) . '">'
+				. '<button type="submit" class="secondary">' . $this->t('ASK_BUTTON') . '</button></form>' : '')
+			. '<p class="small"><a href="./">' . $this->t('CANCEL_USUAL') . '</a></p>');
 	}
 
 	/** The interface's language (the person's choice or the server's default) */
@@ -535,6 +664,8 @@ h1{margin:0 0 12px;font-size:22px;letter-spacing:-.02em;color:var(--primary)}p{m
 input{font:inherit;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;width:100%;height:44px;border:0;border-radius:10px;
 background:var(--primary);color:var(--primary-ink);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;margin:4px 0 12px}
+button.secondary{background:transparent;color:var(--primary);border:1px solid var(--line)}
+.code{font-size:40px;font-weight:700;letter-spacing:.1em;text-align:center;color:var(--primary);margin:8px 0 16px}
 a{color:var(--primary)}</style></head><body><main><h1>{$sTitle}</h1>{$sBody}</main></body></html>
 HTML;
 		return true;
@@ -579,7 +710,11 @@ HTML;
 			'configured' => self::configured(),
 			'email' => $oAccount ? $oAccount->Email() : '',
 			'linked' => \count($aDevices),
-			'devices' => $aDevices
+			'devices' => $aDevices,
+			// new devices waiting to be let in (this device can, if its own copy opens)
+			'asks' => $oAccount && self::configured() ? \array_values(\array_map(fn($sId, $a) => array('id' => $sId,
+				'name' => (string) $a['name'], 'code' => (string) $a['code'], 'time' => (int) $a['time']),
+				\array_keys($a2 = \array_filter(self::asksOf($oAccount->Email()), fn($a) => 'waiting' === $a['state'])), $a2)) : array()
 		));
 	}
 

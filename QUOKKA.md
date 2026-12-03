@@ -134,7 +134,12 @@ the usual sign-in, and keeps them encrypted **for that device**: XChaCha20-Poly1
 random 32-byte key only the device has (cookie `quokka_device`, HttpOnly, 400 days, renewed at each sign-in) and
 `QUOKKA_SECRET` as salt; the Pocket ID identity and the device id as additional data; one file per identity under
 `_data_/_default_/quokka-sso/` (0600, format v2) with one copy per device. Neither the server (data and environment)
-nor a cookie alone opens a copy. Another device gives the password once (page «Nuovo dispositivo»); a link made before
+nor a cookie alone opens a copy. Another device gives the password once (page «Nuovo dispositivo») or asks a linked one: «Conferma da un altro
+dispositivo» shows a two-digit code and waits (the page reloads itself every 3 s, 5 minutes at most); the hook
+`quokka.device-approval` lets quokka-extras ask the worker for a notification to the mailbox's devices (`/approve`),
+and Settings → Sign-in on a linked device lists the request with Confirm / Refuse. Confirming opens that device's own
+copy (only a linked device can) and hands it over sealed with the server's key for those minutes; the new device
+then keeps it with its own key. A link made before
 (v1, the server's key alone) becomes the device that next signs in, and its old copy is deleted. Then Pocket ID is
 enough: the credentials go through SnappyMail's own one-time SSO hash. Settings → Sign-in lists the devices, removes
 one (a lost phone) or all of them. When another account becomes the main one, only the device doing it keeps its link.

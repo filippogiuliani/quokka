@@ -25,6 +25,7 @@
 			this.email = ko.observable('');
 			this.linked = ko.observable(0);
 			this.devices = ko.observableArray([]);
+			this.asks = ko.observableArray([]);         // new devices waiting to be let in
 			this.message = ko.observable('');
 			// "You can also open <b>mario@…</b> with Pocket ID…": the address escaped, the rest from the translations
 			this.linkedText = ko.computed(() => rl.i18n('QUOKKA_SSO/LINKED', {
@@ -35,6 +36,19 @@
 		onShow()
 		{
 			this.message('');
+			this.load();
+			// while the page is open: a new device asking shows up by itself
+			clearInterval(this.timer);
+			this.timer = setInterval(() => this.load(), 5000);
+		}
+
+		onHide()
+		{
+			clearInterval(this.timer);
+		}
+
+		load()
+		{
 			rl.pluginRemoteRequest((iError, oData) => {
 				const r = oData?.Result;
 				if (!iError && r) {
@@ -45,8 +59,21 @@
 					this.devices((r.devices || []).map(d => ({ ...d,
 						label: d.id ? d.name : rl.i18n('QUOKKA_SSO/OLD_LINK'), mine: rl.i18n('QUOKKA_SSO/THIS_DEVICE'), forgetText: rl.i18n('QUOKKA_SSO/FORGET'),
 						when: d.last ? rl.i18n('QUOKKA_SSO/LAST_USED', { WHEN: day.format(new Date(d.last * 1000)) }) : '' })));
+					this.asks((r.asks || []).map(a => ({ ...a, label: rl.i18n('QUOKKA_SSO/ASK_ROW', { NAME: a.name, CODE: a.code }),
+						yesText: rl.i18n('QUOKKA_SSO/APPROVE'), noText: rl.i18n('QUOKKA_SSO/REFUSE') })));
 				}
 			}, 'QuokkaSsoStatus');
+		}
+
+		answer(ask, yes)
+		{
+			rl.pluginRemoteRequest((iError, oData) => {
+				const r = oData?.Result;
+				this.asks.remove(ask);
+				this.message(rl.i18n(iError || !r || r.error
+					? ('not_this_device' === r?.error ? 'QUOKKA_SSO/APPROVE_NOT_HERE' : 'QUOKKA_SSO/UNLINK_FAILED')
+					: (yes ? 'QUOKKA_SSO/APPROVED' : 'QUOKKA_SSO/ASK_REFUSED')));
+			}, 'QuokkaSsoApprove', { id: ask.id, yes: yes ? 1 : 0 });
 		}
 
 		forget(device)

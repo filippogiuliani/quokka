@@ -5,6 +5,14 @@
 		<span data-bind="visible: linked, html: linkedText"></span>
 		<span data-bind="visible: !linked()" data-i18n="QUOKKA_SSO/NOT_LINKED"></span>
 	</div>
+	<div class="control-group quokka-sso-devices quokka-sso-asks" data-bind="i18nUpdate: true, visible: asks().length">
+		<b data-i18n="QUOKKA_SSO/ASKS"></b>
+		<ul data-bind="foreach: asks">
+			<li><span data-bind="text: label"></span>
+				<button type="button" class="btn btn-primary" data-bind="click: function () { $parent.answer($data, true); }, text: yesText"></button>
+				<button type="button" class="btn" data-bind="click: function () { $parent.answer($data, false); }, text: noText"></button></li>
+		</ul>
+	</div>
 	<div class="control-group quokka-sso-devices" data-bind="i18nUpdate: true, visible: devices().length">
 		<b data-i18n="QUOKKA_SSO/DEVICES"></b>
 		<ul data-bind="foreach: devices">
