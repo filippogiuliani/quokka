@@ -447,15 +447,21 @@ def unlock_with_tang(conn, url, pin=None, wait=time.sleep):
                  url, binding['signer'], path)
     else:
         log.info('main key given by Tang %s', url)
+
+
+def seal_again(conn):
+    """The passwords Quokka passed on, sealed again where needed (secret.needs_sealing): with the main key once Tang
+    gave it, and those sealed by the first quokka-worker images with the wrong constant."""
     moved = 0
-    for user, value in conn.execute("SELECT account, password FROM from_quokka WHERE password LIKE 'enc:v1:%'").fetchall():
+    for user, value in conn.execute('SELECT account, password FROM from_quokka').fetchall():
         try:
-            conn.execute('UPDATE from_quokka SET password = ? WHERE account = ?', (secret.seal(secret.open_(value, user), user), user))
-            moved += 1
+            if secret.is_sealed(value) and secret.needs_sealing(value, user):
+                conn.execute('UPDATE from_quokka SET password = ? WHERE account = ?', (secret.seal(secret.open_(value, user), user), user))
+                moved += 1
         except Exception as e:
             log.warning('%s: password not sealed again: %s: %s', user, type(e).__name__, e)
     conn.commit()
-    moved and log.info('%d passwords sealed again with the main key', moved)
+    moved and log.info('%d passwords sealed again%s', moved, ' with the main key' if secret.unlocked() else '')
 
 
 def main():
@@ -469,6 +475,7 @@ def main():
         unlock_with_tang(conn, os.environ['WORKER_TANG_URL'].strip(), os.environ.get('WORKER_TANG_THP', '').strip() or None)
     secret_key = os.environ.get('QUOKKA_SECRET', '')
     if len(secret_key) >= 32:
+        seal_again(conn)
         push.serve(push.Service(os.path.join(DATA, 'worker.db'), DATA, accounts, secret_key, connect=connect, parse=parse,
                                  categories=classify.CATEGORIES),
                    int(os.environ.get('PUSH_PORT', '8025')))

@@ -20,6 +20,12 @@ PREFIX2 = 'enc:v2:'          # with the main key from Tang too (tang.py): the en
 
 _main = None                 # the main key, in memory only, once Tang gave it (unlock)
 
+# The constant the key is derived with. It still says "sorter", the service's name when the first passwords were
+# sealed: it is part of the key, so changing it makes every password sealed so far impossible to open.
+INFO = b'quokka-sorter\x01'
+# Used by mistake by the first quokka-worker images (2026-12-03/04): still opened, and sealed again (needs_sealing)
+INFO_WRONG = b'quokka-worker\x01'
+
 
 class Locked(Exception):
     """A password sealed with the main key, and Tang has not given it yet"""
@@ -34,21 +40,21 @@ def unlocked():
     return _main is not None
 
 
-def key2(secret=None):
+def key2(secret=None, info=INFO):
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.kdf.hkdf import HKDF
     if _main is None:
         raise Locked('the main key is not there: is the Tang server reachable?')
     return HKDF(algorithm=hashes.SHA256(), length=32, salt=_main,
-                info=b'quokka-worker passwords v2').derive(key(secret))
+                info=b'quokka-worker passwords v2').derive(key(secret, info))
 
 
-def key(secret=None):
+def key(secret=None, info=INFO):
     secret = secret if secret is not None else os.environ.get('QUOKKA_SECRET', '')
     if len(secret) < 32:
         raise ValueError('QUOKKA_SECRET is missing or shorter than 32 characters')
     prk = hmac.new(b'\0' * 32, secret.encode(), hashlib.sha256).digest()          # HKDF extract, no salt
-    return hmac.new(prk, b'quokka-worker\x01', hashlib.sha256).digest()       # HKDF expand, one block
+    return hmac.new(prk, info, hashlib.sha256).digest()                       # HKDF expand, one block
 
 
 def seal(password, user, secret=None):
@@ -59,10 +65,30 @@ def seal(password, user, secret=None):
     return prefix + base64.b64encode(nonce + data).decode()
 
 
-def open_(value, user, secret=None):
-    k = key2(secret) if value.startswith(PREFIX2) else key(secret)
+def _open(value, user, secret, info):
+    k = key2(secret, info) if value.startswith(PREFIX2) else key(secret, info)
     raw = base64.b64decode(value[len(PREFIX):])
     return AESGCM(k).decrypt(raw[:12], raw[12:], user.strip().lower().encode()).decode()
+
+
+def open_(value, user, secret=None):
+    from cryptography.exceptions import InvalidTag
+    try:
+        return _open(value, user, secret, INFO)
+    except InvalidTag:
+        return _open(value, user, secret, INFO_WRONG)      # sealed by the first quokka-worker images
+
+
+def needs_sealing(value, user, secret=None):
+    """True for a password to seal again: enc:v1 once Tang gave the main key, or sealed with INFO_WRONG"""
+    from cryptography.exceptions import InvalidTag
+    if value.startswith(PREFIX) and _main is not None:
+        return True
+    try:
+        _open(value, user, secret, INFO)
+        return False
+    except InvalidTag:
+        return True
 
 
 def is_sealed(value):

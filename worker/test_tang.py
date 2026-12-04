@@ -68,6 +68,7 @@ def test_passwords_sealed_with_the_main_key_and_moved_at_unlock(tmp_path, monkey
     monkeypatch.setattr(worker, 'DATA', str(tmp_path))
     worker.unlock_with_tang(conn, 'http://tang.example:7500', wait=waits.append)
     assert waits == [30] and secret.unlocked()                  # it waited for Tang, then went on
+    worker.seal_again(conn)                                      # main(), right after
     value = conn.execute('SELECT password FROM from_quokka').fetchone()[0]
     assert value.startswith('enc:v2:') and secret.open_(value, 'me@example.it') == 'pw-old'
     secret.unlock(None)                                          # the environment variable alone: not enough
@@ -77,3 +78,27 @@ def test_passwords_sealed_with_the_main_key_and_moved_at_unlock(tmp_path, monkey
     except secret.Locked:
         pass
     assert secret.seal('x', 'me@example.it').startswith('enc:v1:')   # without Tang, as before
+
+
+def test_passwords_sealed_before_the_rename_still_open_and_are_mended(tmp_path, monkeypatch):
+    """The key is derived with "quokka-sorter": the first quokka-worker images used "quokka-worker" by mistake"""
+    import base64, hashlib, hmac
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    secret.unlock(None)
+    monkeypatch.setenv('QUOKKA_SECRET', SECRET)
+
+    def sealed_with(info):                                       # as secret.seal did, with that constant
+        prk = hmac.new(b'\0' * 32, SECRET.encode(), hashlib.sha256).digest()
+        k = hmac.new(prk, info, hashlib.sha256).digest()
+        nonce = os.urandom(12)
+        return 'enc:v1:' + base64.b64encode(nonce + AESGCM(k).encrypt(nonce, b'pw', b'me@example.it')).decode()
+    by_sorter, by_mistake = sealed_with(b'quokka-sorter\x01'), sealed_with(b'quokka-worker\x01')
+    assert secret.open_(by_sorter, 'me@example.it') == 'pw'      # what the sorter sealed: opens again
+    assert secret.open_(by_mistake, 'me@example.it') == 'pw'     # what the first worker images sealed: too
+    assert not secret.needs_sealing(by_sorter, 'me@example.it') and secret.needs_sealing(by_mistake, 'me@example.it')
+    conn = worker.db(str(tmp_path / 'w.db'))
+    conn.execute("INSERT INTO from_quokka (account, password) VALUES ('me@example.it', ?)", (by_mistake,))
+    conn.commit()
+    worker.seal_again(conn)
+    value = conn.execute('SELECT password FROM from_quokka').fetchone()[0]
+    assert value != by_mistake and not secret.needs_sealing(value, 'me@example.it') and secret.open_(value, 'me@example.it') == 'pw'
