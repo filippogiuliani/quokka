@@ -124,6 +124,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addHook('main.fabrica', 'MainFabrica');
 		// rules, automatic reply, snooze and scheduled sending: done by the worker (worker/rules.py, worker/later.py)
 		$this->addJsonHook('QuokkaRules', 'JsonRules');
+		$this->addJsonHook('QuokkaMerge', 'JsonMerge');
 		$this->addJsonHook('QuokkaVacation', 'JsonVacation');
 		$this->addJsonHook('QuokkaSnooze', 'JsonSnooze');
 		$this->addJsonHook('QuokkaSnoozed', 'JsonSnoozed');
@@ -925,6 +926,30 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			$aData['rules'] = $aRules;
 		}
 		return $this->workerJson(__FUNCTION__, '/rules', $aData, 20, array('account' => $aData['account'], 'mailboxes' => self::mailboxes()));
+	}
+
+	/**
+	 * {account[, merge: 0|1, old: 0|1 | moveOld: 1]} → {into, old, old_left, moved, error, started, main}: an added
+	 * mailbox kept apart or merged into the main one (the worker moves its emails there, merge.py)
+	 */
+	public function JsonMerge()
+	{
+		$sAccount = $this->ownMailbox();
+		$sMain = self::mailboxes()[0] ?? '';
+		if ('' === $sAccount || 0 === \strcasecmp($sAccount, $sMain)) {
+			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
+		}
+		$aData = array('account' => $sAccount);
+		$sPath = '/merge';
+		$mMerge = $this->jsonParam('merge', null);
+		if (null !== $mMerge) {
+			$sPath = '/merge-set';
+			$aData['into'] = $mMerge ? $sMain : '';
+			$aData['old'] = (bool) $this->jsonParam('old', 0);
+		} else if ($this->jsonParam('moveOld', 0)) {
+			$sPath = '/merge-old';
+		}
+		return $this->workerJson(__FUNCTION__, $sPath, $aData, 20, array('main' => $sMain));
 	}
 
 	/** {account[, vacation {on, start, end, subject, text, name}]} → {vacation, active} */

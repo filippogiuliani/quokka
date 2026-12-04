@@ -186,6 +186,7 @@
 					<div class="subjectParent" data-bind="text: subject"></div>
 					<div class="previewParent" data-bind="text: preview"></div>
 					<div class="categoryParent" data-bind="visible: categoryKey, text: categoryLabel, attr: {'data-category': categoryKey}"></div>
+					<!-- ko with: mergedFrom --><div class="mergedParent" data-bind="text: name, style: {'--box': color || null}, attr: {title: $root.mergedTitle(name)}"></div><!-- /ko -->
 					<div class="threads-len" data-bind="visible: 1 < threadsLen(), text: threadsLenText(), attr: {'data-unseen': threadUnseenLen() || null}"></div>
 					<div class="attachmentParent">
 						<i data-bind="css: attachmentIconClass"></i>
@@ -208,6 +209,7 @@
 					<div class="subjectParent" data-bind="text: subject"></div>
 					<div class="previewParent" data-bind="text: preview"></div>
 					<div class="categoryParent" data-bind="visible: categoryKey, text: categoryLabel, attr: {'data-category': categoryKey}"></div>
+					<!-- ko with: mergedFrom --><div class="mergedParent" data-bind="text: name, style: {'--box': color || null}, attr: {title: $root.mergedTitle(name)}"></div><!-- /ko -->
 					<div class="threads-len" data-bind="visible: 1 < threadsLen(), text: threadsLenText(), attr: {'data-unseen': threadUnseenLen() || null}"></div>
 					<div class="attachmentParent">
 						<i data-bind="css: attachmentIconClass"></i>

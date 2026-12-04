@@ -246,6 +246,9 @@ class Service:
             if path == '/task-due':
                 return tasks.handle_due(self, data)
             return (tasks.handle_set if path == '/task' else tasks.handle_done)(self, data, self.connect)
+        if path in ('/merge', '/merge-set', '/merge-old'):
+            import merge
+            return merge.handle(self, path, data)
         if path in ('/rules', '/vacation'):
             import rules
             return rules.handle(self, path, data, self.categories)

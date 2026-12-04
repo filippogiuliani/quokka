@@ -22,6 +22,9 @@ Settings
   PUSH_PORT               the notifications service for Quokka (default 8025, see push.py)
   INDEX_DAYS              how far back "All mailboxes" in Quokka goes (default 60, see inbox.py)
 
+A mailbox can be merged into the person's main one (merge.py): its new emails are moved there, with a keyword
+naming where they came from.
+
 It also sends the notifications of new emails to the devices that asked for them in Quokka (push.py), keeps the
 index of every INBOX that Quokka shows as "All mailboxes" (inbox.py), applies each mailbox's rules and sends its
 automatic reply (rules.py), brings back snoozed emails and sends scheduled ones (later.py), and keeps the due dates
@@ -44,6 +47,7 @@ import time
 import classify
 import inbox
 import later
+import merge
 import push
 import rules
 import tasks
@@ -92,6 +96,7 @@ def db(path=None):
     rules.init(conn)
     later.init(conn)
     tasks.init(conn)
+    merge.init(conn)
     return conn
 
 
@@ -405,6 +410,15 @@ def _signed_in(conn, acc, ok):
         conn.commit()
 
 
+def _open_main(conn, account, every):
+    """An IMAP session on the mailbox this one is merged into"""
+    into = merge.of(conn, account)['into_box'].lower()
+    acc = next((a for a in every if a['user'].lower() == into), None)
+    if not acc:
+        raise RuntimeError(f'{into} is not read by the worker (nobody signed in to it in Quokka lately)')
+    return connect(acc)
+
+
 def alive():
     """A round ended: the file's time is what Docker's health check looks at (a round stuck for long = unhealthy)."""
     try:
@@ -499,6 +513,14 @@ def main():
                     except Exception as e:
                         conn.rollback()
                         log.warning('%s: snoozed emails: %s: %s', acc['user'], type(e).__name__, e)
+                    # a mailbox merged into the main one: its new emails go there first (merge.py)
+                    try:
+                        moved = merge.run(conn, acc['user'], imap, lambda: _open_main(conn, acc['user'], every))
+                        moved and log.info('%s: %d emails moved into the main mailbox', acc['user'], moved)
+                    except Exception as e:
+                        conn.rollback()
+                        merge.failed(conn, acc['user'], f'{type(e).__name__}: {e}')
+                        log.warning('%s: merging: %s: %s', acc['user'], type(e).__name__, e)
                     done, fixed = sort_round(conn, acc['user'], Mailbox(imap))
                     if done or fixed:
                         log.info('%s: %d sorted, %d corrections learned', acc['user'], done, fixed)

@@ -47,8 +47,26 @@ export const boxOf = account => {
 		newName: ko.observable(''),
 		newParent: ko.observable(''),
 		system: Object.fromEntries(ROLES.map(role => [role, ko.observable('')])),
+		// kept apart, or merged into the main mailbox (the worker moves its emails there)
+		merge: {
+			loaded: ko.observable(false),
+			busy: ko.observable(false),
+			choice: ko.observable(''),
+			asking: ko.observable(false),
+			main: ko.observable(''),
+			status: ko.observable(null)
+		},
 		loaded: false
 	};
+	box.merge.choice.subscribe(value => {
+		if (box.merge.setting) return;
+		if (value) {
+			box.merge.asking(true);           // turned on: the emails already there too, or only the new ones?
+		} else {
+			box.merge.asking(false);
+			box.merge.status()?.into && saveMerge(box, { merge: 0 });
+		}
+	});
 	// where a new folder can go: at the top or inside any folder
 	box.parents = ko.computed(() => [{ id: '', name: i18n('QUOKKA/BOX_TOP_LEVEL') },
 		...box.folders().map(f => ({ id: f.fullName, name: '  '.repeat(f.depth) + f.name }))]);
@@ -118,10 +136,60 @@ export const loadBox = async box => {
 		ROLES.forEach(role => box.system[role](info?.[role] || ''));
 		box.settingSystem = false;
 	}
-	await loadFoldersOf(box);
+	await Promise.all([loadFoldersOf(box), box.account.isAdditional ? loadMerge(box) : null]);
 	box.loaded = true;
 	box.loading(false);
 };
+
+const showMerge = (box, result) => {
+	box.merge.main(result.main || box.merge.main());
+	box.merge.status(result);
+	box.merge.setting = true;
+	box.merge.choice(result.into ? 'on' : '');
+	box.merge.setting = false;
+	box.merge.loaded(true);
+};
+
+const mergeError = (box, iError, result) => {
+	box.merge.status({ ...(box.merge.status() || {}),
+		error: iError ? getNotification(iError) : i18n('QUOKKA/MERGE_ERROR_' + (
+			['unavailable', 'chain', 'not_watched'].includes(result?.error) ? result.error.toUpperCase() : 'UNAVAILABLE')) });
+};
+
+const loadMerge = async box => {
+	const [iError, result] = await plugin('QuokkaMerge', box.email);
+	if (iError || result?.error) {
+		box.merge.loaded(false);           // the worker not there: nothing to choose
+		return;
+	}
+	showMerge(box, result);
+};
+
+const saveMerge = async (box, params) => {
+	box.merge.busy(true);
+	const [iError, result] = await plugin('QuokkaMerge', box.email, params);
+	box.merge.busy(false);
+	if (iError || result?.error) {
+		mergeError(box, iError, result);
+		loadMerge(box);
+		return;
+	}
+	showMerge(box, result);
+};
+
+export const confirmMerge = (box, old) => {
+	box.merge.asking(false);
+	saveMerge(box, { merge: 1, old: old ? 1 : 0 });
+};
+
+export const cancelMerge = box => {
+	box.merge.asking(false);
+	box.merge.setting = true;
+	box.merge.choice(box.merge.status()?.into ? 'on' : '');
+	box.merge.setting = false;
+};
+
+export const moveOld = box => saveMerge(box, { moveOld: 1 });
 
 export const toggleBox = box => {
 	box.open(!box.open());

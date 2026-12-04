@@ -33,10 +33,10 @@ export class UserSettingsAccounts /*extends AbstractViewSettings*/ {
 
 		// Quokka: each mailbox with its identities and folders (Settings/User/Boxes.js)
 		this.boxes = koComputable(() => AccountUserStore().map(account => Boxes.boxOf(account)));
-		this.tr = key => (translateTrigger(), i18n(key));
+		this.tr = (key, params) => (translateTrigger(), i18n(key, params));
 		this.isOpenMailbox = box => box.email.toLowerCase() === (rl.settings.get('Email') || '').toLowerCase();
 		['toggleBox', 'createFolder', 'startRename', 'renameFolder', 'deleteFolder', 'toggleSubscribed',
-			'editIdentity', 'deleteIdentity'].forEach(name => this[name] = Boxes[name]);
+			'editIdentity', 'deleteIdentity', 'confirmMerge', 'cancelMerge', 'moveOld'].forEach(name => this[name] = Boxes[name]);
 		this.renameKey = (box, folder, event) => {
 			'Enter' === event.key && Boxes.renameFolder(box, folder);
 			'Escape' === event.key && folder.renaming(false);

@@ -395,7 +395,8 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aDevice = self::device();
 		$aStored = self::readStored($sSub);
 		$aLinked = $aStored ? $this->openDevice($sSub, $aStored, $aDevice) : null;
-		if ($aLinked) {
+		$bStale = $aLinked && $this->passwordRefused($aLinked['email'], $aLinked['password']);
+		if ($aLinked && !$bStale) {
 			$aStored['devices'][$aDevice['id']]['last'] = \time();
 			self::writeStored($sSub, $aStored);
 			$this->giveDevice($aDevice);
@@ -404,7 +405,11 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		// Not linked, or not on this device yet: the form, with a one-time ticket that stands for this identity
 		$sTicket = self::b64url(\random_bytes(24));
-		$oCacher->Set('login-oidc/ticket/' . $sTicket, \json_encode(array('sub' => $sSub, 'identity' => $aIdentity, 'time' => \time())));
+		$oCacher->Set('login-oidc/ticket/' . $sTicket, \json_encode(array('sub' => $sSub, 'identity' => $aIdentity, 'time' => \time(), 'stale' => $bStale)));
+		if ($bStale) {
+			// the mailbox password was changed at the provider: the new one, kept again for this device
+			return $this->linkForm($sTicket, $aLinked['email'], $aIdentity['name'], '', null, true, false, true);
+		}
 		return $this->linkForm($sTicket, $aIdentity['email'], $aIdentity['name'], '', null, $aStored && !empty($aStored['devices']),
 			$aStored && !empty($aStored['devices']) && !empty($aStored['pairing']));
 	}
@@ -423,7 +428,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$sPassword = (string) ($_POST['password'] ?? '');
 		$aStoredNow = self::readStored($aSaved['sub']);
 		$bNewDevice = (bool) $aStoredNow;
-		$bPairing = $bNewDevice && !empty($aStoredNow['pairing']);
+		$bPairing = $bNewDevice && empty($aSaved['stale']) && !empty($aStoredNow['pairing']);
 		try {
 			$oAccount = \RainLoop\Api::Actions()->LoginProcess($sEmail, new \SnappyMail\SensitiveString($sPassword));
 			\RainLoop\Api::Actions()->SetSignMeToken($oAccount);
@@ -446,7 +451,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				$oCacher->Set('login-oidc/ticket/' . $sTicket, \json_encode($aSaved));
 			}
 			if ($aField) {
-				return $this->linkForm($sTicket, $sEmail, '', (string) ($aField['error'] ?? ''), $aField, $bNewDevice, $bPairing);
+				return $this->linkForm($sTicket, $sEmail, '', (string) ($aField['error'] ?? ''), $aField, $bNewDevice, $bPairing, !empty($aSaved['stale']));
 			}
 			switch ($oException instanceof \RainLoop\Exceptions\ClientException ? $oException->getCode() : 0) {
 				case \RainLoop\Notifications::ConnectionError:
@@ -462,7 +467,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				default:
 					$sError = 'LINK_FAILED';
 			}
-			return $this->linkForm($sTicket, $sEmail, '', $this->t($sError), null, $bNewDevice, $bPairing);
+			return $this->linkForm($sTicket, $sEmail, '', $this->t($sError), null, $bNewDevice, $bPairing, !empty($aSaved['stale']));
 		}
 		$oCacher->Delete('login-oidc/ticket/' . $sTicket);
 		$aDevice = self::device() ?: $this->newDevice();
@@ -471,6 +476,25 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->Manager()->RunHook('login-oidc.signed-in', array($sEmail, $aSaved['identity'] ?? array('sub' => $aSaved['sub'])));
 		\header('Location: ./');
 		return true;
+	}
+
+	/**
+	 * The copy kept for this device no longer opens the mailbox (its password was changed at the provider)?
+	 * Only a refused password counts: a server that does not answer leaves the usual path, which says so.
+	 * As an additional account: no session and no sign-in hooks, only the IMAP login.
+	 */
+	private function passwordRefused(string $sEmail, string $sPassword) : bool
+	{
+		try {
+			\RainLoop\Api::Actions()->LoginProcess($sEmail, new \SnappyMail\SensitiveString($sPassword), false);
+			return false;
+		} catch (\Throwable $oException) {
+			$bRefused = $oException instanceof \RainLoop\Exceptions\ClientException
+				&& \RainLoop\Notifications::AuthError === $oException->getCode()
+				&& $oException->getPrevious() instanceof \MailSo\Imap\Exceptions\LoginBadCredentialsException;
+			$bRefused && \SnappyMail\Log::notice('LoginOidc', 'the copy kept for this device of ' . $sEmail . ' is refused: password changed?');
+			return $bRefused;
+		}
 	}
 
 	private function enter(string $sEmail, string $sPassword) : bool
@@ -568,12 +592,12 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return \htmlspecialchars($this->settings()['provider'], ENT_QUOTES, 'UTF-8');
 	}
 
-	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError, ?array $aField, bool $bNewDevice, bool $bPairing = false) : bool
+	private function linkForm(string $sTicket, string $sEmail, string $sName, string $sError, ?array $aField, bool $bNewDevice, bool $bPairing = false, bool $bStale = false) : bool
 	{
 		$h = fn($s) => \htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
-		return $this->page($this->t($bNewDevice ? 'DEVICE_TITLE' : 'LINK_TITLE'),
+		return $this->page($this->t($bStale ? 'STALE_TITLE' : ($bNewDevice ? 'DEVICE_TITLE' : 'LINK_TITLE')),
 			($sName ? '<p>' . $this->t('LINK_HELLO', array('NAME' => $h($sName))) . '</p>' : '')
-			. '<p>' . $this->t($bNewDevice ? 'DEVICE_TEXT' : 'LINK_TEXT', array('PROVIDER' => $this->provider())) . '</p>'
+			. '<p>' . $this->t($bStale ? 'STALE_TEXT' : ($bNewDevice ? 'DEVICE_TEXT' : 'LINK_TEXT'), array('PROVIDER' => $this->provider())) . '</p>'
 			. ($sError ? '<p class="err">' . $h($sError) . '</p>' : '')
 			. '<form method="post" action="./?LoginOidcLink">'
 			. '<input type="hidden" name="ticket" value="' . $h($sTicket) . '">'

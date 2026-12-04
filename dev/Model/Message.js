@@ -1,4 +1,5 @@
 import { CATEGORY_KEYS, categoryOf } from 'Common/Categories';
+import { boxLook } from 'Common/BoxColors';
 import ko from 'ko';
 
 import { i18n } from 'Common/Translator';
@@ -212,6 +213,11 @@ export class MessageModel extends AbstractModel {
 			// Quokka: the category the worker (or a person) put on it
 			categoryKey: () => categoryOf(this.flags())?.[0] || '',
 			categoryLabel: () => categoryOf(this.flags())?.[1] || '',
+			// Quokka: moved here from another mailbox merged into this one (worker/merge.py): which one
+			mergedFrom: () => {
+				const key = this.flags().find(f => f.startsWith('mailbox:'));
+				return key ? boxLook(key.slice(8)) || { name: key.slice(8), color: '' } : null;
+			},
 
 			isUnseen: () => !this.flags().includes('\\seen'),
 			isFlagged: () => this.flags().includes('\\flagged'),

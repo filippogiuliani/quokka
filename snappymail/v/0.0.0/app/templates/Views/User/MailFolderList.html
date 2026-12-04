@@ -12,22 +12,6 @@
 		<!-- Quokka: one mailbox: its folders as ever. More: each mailbox with its folders (as Outlook) -->
 		<!-- ko ifnot: hasMailboxes -->
 		<!-- ko template: { name: 'QuokkaOwnSystem', data: $root } --><!-- /ko -->
-		<!-- /ko -->
-		<div class="b-categories-title" data-bind="visible: categories().length" data-i18n="QUOKKA/CATEGORIES"></div>
-		<ul class="b-categories" data-bind="foreach: categories">
-			<li>
-				<a data-bind="attr: {href: href, 'data-category': key}, css: {selected: selected}">
-					<span class="dot"></span><!-- ko text: label --><!-- /ko -->
-				</a>
-			</li>
-		</ul>
-		<!-- Quokka: "Da fare": the starred emails of every mailbox, with due dates (Common/TasksPanel.js) -->
-		<a class="quokka-calendar-link quokka-tasks-link" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m8 12 3 3 5-6"></path></svg><span data-bind="text: tasksLabel"></span><b class="quokka-tasks-count" data-bind="visible: tasksDue, text: tasksDue"></b></a>
-		<!-- Quokka: Kooka's calendar, in a tab of its own -->
-		<!-- ko if: calendarUrl -->
-		<a class="quokka-calendar-link" target="_blank" rel="noopener" data-bind="attr: {href: calendarUrl}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span data-bind="text: calendarLabel"></span></a>
-		<!-- /ko -->
-		<!-- ko ifnot: hasMailboxes -->
 		<hr>
 		<!-- ko template: { name: 'QuokkaOwnFolders', data: $root } --><!-- /ko -->
 		<!-- /ko -->
@@ -61,6 +45,22 @@
 		</div>
 		<!-- /ko -->
 		<!-- /ko -->
+		<!-- Quokka: the categories, each a search of the inbox -->
+		<div class="b-categories-title" data-bind="visible: categories().length" data-i18n="QUOKKA/CATEGORIES"></div>
+		<ul class="b-categories" data-bind="foreach: categories">
+			<li>
+				<a data-bind="attr: {href: href, 'data-category': key}, css: {selected: selected}">
+					<span class="dot"></span><!-- ko text: label --><!-- /ko -->
+				</a>
+			</li>
+		</ul>
+		<!-- Quokka: "Da fare" (the starred emails of every mailbox, with due dates: Common/TasksPanel.js) and Kooka's calendar -->
+		<ul class="b-categories quokka-links">
+			<li><a class="quokka-calendar-link quokka-tasks-link" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m8 12 3 3 5-6"></path></svg><span data-bind="text: tasksLabel"></span><b class="quokka-tasks-count" data-bind="visible: tasksDue, text: tasksDue"></b></a></li>
+			<!-- ko if: calendarUrl -->
+			<li><a class="quokka-calendar-link" target="_blank" rel="noopener" data-bind="attr: {href: calendarUrl}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span data-bind="text: calendarLabel"></span></a></li>
+			<!-- /ko -->
+		</ul>
 	</div>
 	<!-- Quokka: who is signed in; settings -->
 	<a class="quokka-account" data-bind="attr: {href: settingsHref, title: accountEmail}">

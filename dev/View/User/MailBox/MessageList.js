@@ -146,6 +146,7 @@ export class MailMessageList extends AbstractViewRight {
 
 		// Quokka: the name of the mailbox shown, in the heading (Common/Mailboxes.js)
 		this.mailboxTitle = mailboxTitle;
+		this.mergedTitle = name => i18n('QUOKKA/MAILBOX_FROM', { NAME: name });
 
 		addComputablesTo(this, {
 

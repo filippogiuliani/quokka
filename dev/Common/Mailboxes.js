@@ -9,6 +9,7 @@ import { mailBox } from 'Common/Links';
 import { getFolderHashFromCacheList, getFolderFromCacheList, getFolderInboxName } from 'Common/Cache';
 import { i18n, getNotification, translateTrigger } from 'Common/Translator';
 import { UNUSED_OPTION_VALUE } from 'Common/Consts';
+import { BOX_COLORS } from 'Common/BoxColors';
 
 import Remote from 'Remote/User/Fetch';
 import { MessageUserStore } from 'Stores/User/Message';
@@ -18,8 +19,6 @@ import { loadFolders, resetSystemFolders } from 'Model/FolderCollection';
 import { loadAccountsAndIdentities } from 'Common/UtilsUser';
 
 const
-	// one per mailbox, in the order of Settings → Accounts: told apart by lightness too, not only by hue
-	COLORS = ['#1d4ed8', '#7c3aed', '#0f766e', '#c2410c', '#be185d', '#4d7c0f', '#0369a1', '#a16207', '#6b7280'],
 	REFRESH = 60000,
 	deferred = { deferEvaluation: true },
 	lower = s => String(s || '').toLowerCase();
@@ -84,7 +83,7 @@ export const mailboxes = ko.computed(() => {
 				? firsts[i] + (name.trim().charAt(1) || '').toLowerCase() : firsts[i];
 		return {
 			email: a.email, name, letter,
-			color: COLORS[i % COLORS.length],
+			color: BOX_COLORS[i % BOX_COLORS.length],
 			unread: ko.computed(() => boxUnread()[lower(a.email)] || 0),
 			// closed: the new emails of the whole mailbox, its inbox and its own folders (not junk, trash and the like)
 			closedUnread: ko.computed(() => (boxUnread()[lower(a.email)] || 0)

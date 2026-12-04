@@ -40,6 +40,38 @@
 			<div class="quokka-box-loading" data-bind="visible: loading"><i class="icon-spinner"></i></div>
 
 			<!-- ko ifnot: loading -->
+			<!-- ko if: account.isAdditional && merge.loaded() -->
+			<h4 data-bind="text: $root.tr('QUOKKA/MERGE_TITLE')"></h4>
+			<div class="quokka-merge">
+				<label><input type="radio" value="" data-bind="checked: merge.choice, enable: !merge.busy()">
+					<span data-bind="text: $root.tr('QUOKKA/MERGE_SEPARATE')"></span></label>
+				<label><input type="radio" value="on" data-bind="checked: merge.choice, enable: !merge.busy()">
+					<span data-bind="text: $root.tr('QUOKKA/MERGE_INTO', {MAIN: merge.main()})"></span></label>
+				<!-- ko if: merge.asking -->
+				<div class="quokka-merge-ask">
+					<span data-bind="text: $root.tr('QUOKKA/MERGE_ASK_OLD')"></span>
+					<a href="#" class="btn" data-bind="click: () => $root.confirmMerge($data, true), text: $root.tr('QUOKKA/MERGE_ASK_OLD_YES')"></a>
+					<a href="#" class="btn" data-bind="click: () => $root.confirmMerge($data, false), text: $root.tr('QUOKKA/MERGE_ASK_OLD_NO')"></a>
+					<a href="#" data-bind="click: () => $root.cancelMerge($data), text: $root.tr('GLOBAL/CANCEL')"></a>
+				</div>
+				<!-- /ko -->
+				<!-- ko with: merge.status -->
+				<!-- ko if: into -->
+				<p class="quokka-note" data-bind="text: started ? $root.tr('QUOKKA/MERGE_MOVED', {COUNT: moved}) : $root.tr('QUOKKA/MERGE_WAITING')"></p>
+				<!-- ko if: started && old_left && !old -->
+				<p class="quokka-note"><span data-bind="text: $root.tr('QUOKKA/MERGE_OLD_LEFT', {COUNT: old_left})"></span>
+					<a href="#" class="btn" data-bind="click: () => $root.moveOld($parent), text: $root.tr('QUOKKA/MERGE_MOVE_OLD')"></a></p>
+				<!-- /ko -->
+				<!-- ko if: old -->
+				<p class="quokka-note" data-bind="text: started ? $root.tr('QUOKKA/MERGE_OLD_MOVING', {COUNT: old_left}) : $root.tr('QUOKKA/MERGE_OLD_NEXT')"></p>
+				<!-- /ko -->
+				<p class="quokka-note" data-bind="text: $root.tr('QUOKKA/MERGE_NOTE')"></p>
+				<p class="quokka-box-error" data-bind="visible: error, text: error"></p>
+				<!-- /ko -->
+				<!-- /ko -->
+			</div>
+			<!-- /ko -->
+
 			<h4 data-bind="text: $root.tr('SETTINGS_ACCOUNTS/LEGEND_IDENTITIES')"></h4>
 			<p class="quokka-note" data-bind="text: $root.tr('QUOKKA/BOX_IDENTITIES_NOTE')"></p>
 			<ul class="quokka-box-list" data-bind="foreach: identities">
