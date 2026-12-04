@@ -113,11 +113,8 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaOpenAccount', 'JsonOpenAccount');
 		$this->addJsonHook('QuokkaBoxInfo', 'JsonBoxInfo');
 		$this->addJsonHook('QuokkaBoxRefresh', 'JsonBoxRefresh');
-		// "All mailboxes": the INBOX of every mailbox of the person in one list (the worker's index, worker/inbox.py)
-		$this->addJsonHook('QuokkaUnifiedList', 'JsonUnifiedList');
-		$this->addJsonHook('QuokkaUnifiedAct', 'JsonUnifiedAct');
-		$this->addJsonHook('QuokkaUnifiedStill', 'JsonUnifiedStill');
-		$this->addJsonHook('QuokkaUnifiedSearch', 'JsonUnifiedSearch');
+		// the column: every mailbox of the person with its folders and unread counts (the worker's index, worker/inbox.py)
+		$this->addJsonHook('QuokkaBoxes', 'JsonBoxes');
 		// invitations in emails (.ics): what is on in Kooka at that time, saved there, answered to the organiser
 		$this->addJsonHook('QuokkaInvite', 'JsonInvite');
 		$this->addJsonHook('QuokkaInviteAnswer', 'JsonInviteAnswer');
@@ -860,29 +857,19 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $this->jsonResponse(__FUNCTION__, array('ok' => 200 === $iStatus));
 	}
 
-	// ---------- "All mailboxes": one list for all of a person's mailboxes ----------
+	// ---------- the column: every mailbox of the person ----------
 
 	/**
-	 * {category, unseen, attachment, text, offset, folders} → {available, messages, unread, folders, more, pending}
+	 * → {available, unread: {mailbox: unread in INBOX}, folders: {mailbox: [folders]}}, for the column.
 	 * Only the mailboxes of the person signed in (main and added) are ever asked for.
 	 */
-	public function JsonUnifiedList()
+	public function JsonBoxes()
 	{
 		$aBoxes = self::mailboxes();
 		if (!$aBoxes) {
 			return $this->jsonResponse(__FUNCTION__, array('available' => false));
 		}
-		$aParams = array(
-			'accounts' => $aBoxes,
-			'role' => \in_array($sRole = (string) $this->jsonParam('role', 'inbox'), array('inbox', 'sent', 'drafts', 'trash', 'junk', 'archive'), true) ? $sRole : 'inbox',
-			'category' => \preg_replace('/[^a-z]/', '', (string) $this->jsonParam('category', '')),
-			'unseen' => !empty($this->jsonParam('unseen', false)),
-			'attachment' => !empty($this->jsonParam('attachment', false)),
-			'text' => \mb_substr((string) $this->jsonParam('text', ''), 0, 200),
-			'offset' => \max(0, (int) $this->jsonParam('offset', 0)),
-			'limit' => 50,
-			'folders' => !empty($this->jsonParam('folders', false))     // every mailbox's folders, for the column
-		);
+		$aParams = array('accounts' => $aBoxes, 'limit' => 1, 'folders' => true);
 		[$iStatus, $aOut] = self::worker('/inbox', $aParams, 10);
 		if (200 === $iStatus && !empty($aOut['missing'])) {
 			// mailboxes the worker does not read yet (added before Quokka passed them on): pass them on now
@@ -894,80 +881,9 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		return $this->jsonResponse(__FUNCTION__, array(
 			'available' => true,
-			'messages' => $aOut['messages'] ?? array(),
 			'unread' => $aOut['unread'] ?? array(),
-			'unread_here' => (int) ($aOut['unread_here'] ?? 0),
-			'folders' => $aOut['folders'] ?? array(),
-			'more' => !empty($aOut['more']),
-			'pending' => \array_values(\array_unique(\array_merge($aOut['pending'] ?? array(), $aOut['missing'] ?? array())))
+			'folders' => $aOut['folders'] ?? array()
 		));
-	}
-
-	/** {text}: every folder of every mailbox of the person, at any date, on the mail servers (as Outlook searches) */
-	public function JsonUnifiedSearch()
-	{
-		$sText = \trim(\mb_substr((string) $this->jsonParam('text', ''), 0, 200));
-		$aBoxes = self::mailboxes();
-		if ('' === $sText || !$aBoxes) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'invalid'));
-		}
-		[$iStatus, $aOut] = self::worker('/search', array('accounts' => $aBoxes, 'text' => $sText), 90);
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus
-			? array('messages' => $aOut['messages'] ?? array(), 'more' => !empty($aOut['more']), 'failed' => $aOut['failed'] ?? array())
-			: array('error' => 'unavailable'));
-	}
-
-	/** {account, uids, action: seen|unseen|flag|unflag|opened|archive|trash} on emails of one of the person's mailboxes */
-	public function JsonUnifiedAct()
-	{
-		$sAccount = (string) $this->jsonParam('account', '');
-		$aBoxes = self::mailboxes();
-		$iKey = \array_search(\strtolower($sAccount), \array_map('strtolower', $aBoxes), true);
-		$sAction = (string) $this->jsonParam('action', '');
-		if (false === $iKey || !\in_array($sAction, array('seen', 'unseen', 'flag', 'unflag', 'opened', 'archive', 'trash'), true)) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'invalid'));
-		}
-		$sAccount = $aBoxes[$iKey];
-		$aData = array(
-			'account' => $sAccount,
-			'role' => \in_array($sRole = (string) $this->jsonParam('role', 'inbox'), array('inbox', 'sent', 'drafts', 'trash', 'junk', 'archive', ''), true) ? $sRole : 'inbox',
-			'in' => \mb_substr((string) $this->jsonParam('in', ''), 0, 300),   // a search result: its folder by name
-			'action' => $sAction,
-			'uids' => \array_slice(\array_values(\array_filter(\array_map('intval', (array) $this->jsonParam('uids', array())))), 0, 500)
-		);
-		if ('archive' === $sAction || 'trash' === $sAction) {
-			// the folder that mailbox uses (Settings → Folders), else the worker finds the server's own
-			$sFolder = self::systemFolder($sAccount, 'archive' === $sAction ? 'ArchiveFolder' : 'TrashFolder');
-			if ($sFolder) {
-				$aData['folder'] = $sFolder;
-			}
-		}
-		// a slow mail server can take a while (a new sign-in for each action): no answer is "slow", not "failed"
-		$fStart = \microtime(true);
-		[$iStatus, $aOut] = self::worker('/act', $aData, 60);
-		if (200 !== $iStatus) {
-			\error_log(\sprintf('Quokka: %s on %s: worker answered %d %s after %.1f s', $sAction, $sAccount, $iStatus,
-				$aOut['error'] ?? '-', \microtime(true) - $fStart));
-		}
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? array('ok' => true)
-			: array('error' => 0 === $iStatus ? 'slow' : ($aOut['error'] ?? 'unavailable')));
-	}
-
-	/** {account, role | in, uids} → {still: [uids]}: after an action with no answer, which emails are still there */
-	public function JsonUnifiedStill()
-	{
-		$sAccount = $this->ownMailbox();
-		if ('' === $sAccount || '' === (string) $this->jsonParam('account', '')) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
-		}
-		[$iStatus, $aOut] = self::worker('/still', array(
-			'account' => $sAccount,
-			'role' => (string) $this->jsonParam('role', 'inbox'),
-			'in' => \mb_substr((string) $this->jsonParam('in', ''), 0, 300),
-			'uids' => \array_slice(\array_values(\array_filter(\array_map('intval', (array) $this->jsonParam('uids', array())))), 0, 500)
-		), 60);
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? array('still' => $aOut['still'] ?? array())
-			: array('error' => $aOut['error'] ?? 'unavailable'));
 	}
 
 	// ---------- rules, automatic reply, snooze, scheduled sending (the worker does them) ----------
@@ -1101,34 +1017,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	{
 		[$iStatus, $aOut] = self::worker('/task-due', array('accounts' => self::mailboxes()), 10);
 		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => 'unavailable'));
-	}
-
-	/** The Archive or Trash folder chosen for one of the person's mailboxes, '' when none was chosen */
-	private static function systemFolder(string $sEmail, string $sKey) : string
-	{
-		try {
-			$oActions = \RainLoop\Api::Actions();
-			$oMain = $oActions->getMainAccountFromToken(false);
-			if (!$oMain) {
-				return '';
-			}
-			$oAccount = null;
-			if (\strtolower($oMain->Email()) === \strtolower($sEmail)) {
-				$oAccount = $oMain;
-			} else {
-				foreach ($oActions->GetAccounts($oMain) as $sAddress => $aAccount) {
-					if (\strtolower($sAddress) === \strtolower($sEmail)) {
-						$oAccount = \RainLoop\Model\AdditionalAccount::NewInstanceFromTokenArray($oActions, $aAccount);
-						break;
-					}
-				}
-			}
-			$oSettings = $oAccount ? $oActions->SettingsProvider(true)->Load($oAccount) : null;
-			$sFolder = $oSettings instanceof \RainLoop\Settings ? (string) $oSettings->GetConf($sKey, '') : '';
-			return '' === $sFolder || '__UNUSE__' === $sFolder ? '' : $sFolder;
-		} catch (\Throwable $oException) {
-			return '';
-		}
 	}
 
 	public function JsonPushTest()

@@ -377,12 +377,6 @@ def test_one_list_for_all_the_mailboxes_of_one_person(tmp_path):
     out = svc.handle('/inbox', {'accounts': ['me@example.it', 'lavoro@example.it'], 'limit': 2})[1]
     assert len(out['messages']) == 2 and out['more'] is True
     assert svc.handle('/inbox', {'accounts': ['me@example.it', 'lavoro@example.it'], 'offset': 2})[1]['messages'][0]['subject'] == 'Bolletta'
-    # opened in Quokka: read in the list at once
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'opened'}) == (200, {'ok': True})
-    assert svc.handle('/inbox', {'accounts': ['me@example.it']})[1]['unread'] == {}
-    assert svc.handle('/act', {'account': 'nobody@example.it', 'uids': [1], 'action': 'seen'})[0] == 404
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': ['x'], 'action': 'seen'})[0] == 400
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'explode'})[0] == 400
 
 
 class FakeImap:
@@ -408,33 +402,10 @@ class FakeImap:
         pass
 
 
-def test_actions_go_to_the_mail_server_and_the_index(tmp_path):
-    db_path = str(tmp_path / 's.db')
-    conn = worker.db(db_path)
-    for uid in (1, 2, 3):
-        _row(conn, 'me@example.it', uid, uid, f'm{uid}')
-    conn.commit()
-    imap = FakeImap(folders=[b'(\\HasNoChildren) "." INBOX', b'(\\HasNoChildren \\Trash) "." "Cestino"',
-                             b'(\\HasNoChildren) "." Archivio'])
-    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET,
-                       connect=lambda acc: imap)
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1, 2], 'action': 'flag'}) == (200, {'ok': True})
-    assert imap.calls[-1] == ('STORE', '1,2', '+FLAGS', '(\\Flagged)')
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'trash'}) == (200, {'ok': True})
-    assert imap.calls[-1] == ('MOVE', '1', '"Cestino"')                  # the special-use folder
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [2], 'action': 'archive'}) == (200, {'ok': True})
-    assert imap.calls[-1] == ('MOVE', '2', '"Archivio"')                 # by its usual name
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [3], 'action': 'archive', 'folder': 'Già letti'})[0] == 200
-    assert imap.calls[-1] == ('MOVE', '3', '"Gi&AOA- letti"')            # Quokka's folder, in IMAP's UTF-7
-    left = [tuple(r) for r in sqlite3_rows(db_path, 'SELECT uid, flagged FROM inbox')]
-    assert left == []
-    # no MOVE and no UIDPLUS (Aruba's servers): copied, then only that one expunged (see the test below)
-    plain = FakeImap(caps=('IMAP4REV1',), folders=[b'(\\Trash) "." Trash'])
-    svc.connect = lambda acc: plain
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [9], 'action': 'trash'})[0] == 200
-    assert plain.calls[0] == ('COPY', '9', '"Trash"') and ('STORE', '9', '+FLAGS', '(\\Deleted)') in plain.calls
-    svc.connect = lambda acc: FakeImap(folders=[b'(\\HasNoChildren) "." INBOX'])
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [9], 'action': 'trash'}) == (409, {'error': 'no_folder'})
+def test_move_uses_move_when_the_server_has_it():
+    imap = FakeImap()
+    assert inbox.move(imap, '1,2', '"Cestino"')
+    assert imap.calls[-1] == ('MOVE', '1,2', '"Cestino"')
 
 
 def sqlite3_rows(path, sql):
@@ -489,10 +460,6 @@ def test_the_system_folders_of_all_the_mailboxes(tmp_path):
     assert [(m['subject'], m['role'], m['folder']) for m in out['messages']] == [('Il preventivo', 'trash', 'Cestino')]
     assert out['unread'] == {'me@example.it': 1} and out['unread_here'] == 0     # the column counts INBOX
     assert svc.handle('/inbox', {'accounts': ['me@example.it'], 'role': 'nope'})[0] == 400
-    # the actions go to the folder of that list
-    assert svc.handle('/act', {'account': 'me@example.it', 'role': 'trash', 'uids': [1], 'action': 'flag'}) == (200, {'ok': True})
-    assert svc.handle('/act', {'account': 'me@example.it', 'role': 'trash', 'uids': [1], 'action': 'trash'})[0] == 400
-    assert conn.execute("SELECT flagged FROM inbox WHERE role = 'trash'").fetchone()[0] == 1
     # a folder that is gone leaves the index
     imap.folders = [b'(\\HasNoChildren) "." INBOX', b'(\\Sent) "." "Posta inviata"']
     inbox.sync_folders(conn, 'me@example.it', imap, box, worker.parse, classify.CATEGORIES)
@@ -510,8 +477,8 @@ def test_an_index_of_inbox_alone_is_made_again(tmp_path):
     assert conn.execute('SELECT COUNT(*) FROM inbox').fetchone()[0] == 0
 
 
-def test_search_everywhere_on_the_mail_servers(tmp_path):
-    """Every folder of every mailbox, any date: what matches all the words, with its folder and the folder's role."""
+def test_search_on_the_mail_server():
+    """Every folder of a mailbox, any date ("Da fare" looks for the starred ones so): with its folder and its role."""
     def raw(sender, subject, text):
         return f'From: {sender}\r\nSubject: {subject}\r\nDate: Mon, 02 Mar 2020 10:00:00 +0100\r\n\r\n'.encode(), f'{text}\r\n'.encode()
     boxes = {
@@ -557,21 +524,6 @@ def test_search_everywhere_on_the_mail_servers(tmp_path):
     assert args == ('CHARSET', 'UTF-8', 'TEXT', '"preventivo"', 'TEXT') and literal == 'città'.encode()   # accents: a literal
     assert len(imap.searches) == 3                                     # the \Noselect folder is not opened
 
-    svc = push.Service(str(tmp_path / 's.db'), str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'},
-                       {'user': 'down@example.it', 'password': 'x'}], SECRET,
-                       connect=lambda acc: Imap() if acc['user'] == 'me@example.it' else (_ for _ in ()).throw(OSError('down')),
-                       parse=worker.parse, categories=classify.CATEGORIES)
-    worker.db(str(tmp_path / 's.db')).close()
-    status, out = svc.handle('/search', {'accounts': ['Me@example.it', 'down@example.it', 'nobody@example.it'], 'text': 'preventivo'})
-    assert status == 200 and out['failed'] == ['down@example.it'] and len(out['messages']) == 3
-    assert {m['account'] for m in out['messages']} == {'Me@example.it'}            # named as Quokka wrote it
-    assert svc.handle('/search', {'accounts': ['me@example.it'], 'text': '  '})[0] == 400
-    # an action on a result: in its folder, by name
-    acted = FakeImap()
-    svc.connect = lambda acc: acted
-    assert svc.handle('/act', {'account': 'me@example.it', 'in': 'Già letti', 'uids': [5], 'action': 'flag'}) == (200, {'ok': True})
-    assert acted.selected == '"Gi&AOA- letti"' and acted.calls[-1] == ('STORE', '5', '+FLAGS', '(\\Flagged)')
-
 
 def test_the_folders_of_every_mailbox_for_the_column(tmp_path):
     """Outlook's way: each mailbox with its folders. Subscribed ones (and the parents they need), system folders first,
@@ -612,69 +564,6 @@ def test_the_folders_of_every_mailbox_for_the_column(tmp_path):
     out = svc.handle('/folders', {'account': 'ME@example.it'})
     assert out[0] == 200 and [f['name'] for f in out[1]['folders']][-1] == 'Lavoro.Clienti'
     assert svc.handle('/folders', {'account': 'nobody@example.it'})[0] == 404
-
-
-def test_an_action_done_on_the_server_is_not_an_error_while_a_round_holds_the_database(tmp_path):
-    """The round writing (a slow mail server keeps it long): the email is moved, Quokka is told so at once"""
-    import sqlite3
-    import time as _time
-    db_path = str(tmp_path / 's.db')
-    conn = worker.db(db_path)
-    _row(conn, 'me@example.it', 1, 1, 'm1')
-    conn.commit()
-    imap = FakeImap(folders=[b'(\\HasNoChildren) "." INBOX', b'(\\HasNoChildren \\Trash) "." "Cestino"'])
-    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET,
-                       connect=lambda acc: imap)
-    holder = sqlite3.connect(db_path)
-    holder.execute('BEGIN IMMEDIATE')                          # the round, in the middle of its writing
-    holder.execute("UPDATE inbox SET subject = subject")
-    t = _time.time()
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'trash'}) == (200, {'ok': True})
-    assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'seen'}) == (200, {'ok': True})
-    assert _time.time() - t < 8 and imap.calls[-1][0] == 'STORE' and ('MOVE', '1', '"Cestino"') in imap.calls
-    holder.rollback()
-    holder.close()
-
-
-def test_an_action_tries_the_sign_in_once_more(tmp_path, caplog):
-    import imaplib
-    import logging
-    db_path = str(tmp_path / 's.db')
-    conn = worker.db(db_path)
-    _row(conn, 'me@example.it', 1, 1, 'm1')
-    conn.commit()
-    imap = FakeImap(folders=[b'(\\HasNoChildren) "." INBOX', b'(\\HasNoChildren \\Trash) "." "Cestino"'])
-    tries = []
-
-    def connect(acc):
-        tries.append(1)
-        if len(tries) == 1:
-            raise imaplib.IMAP4.error(b'[AUTHENTICATIONFAILED] Authentication failed.')
-        return imap
-    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET, connect=connect)
-    with caplog.at_level(logging.INFO, logger='worker'):
-        assert svc.handle('/act', {'account': 'me@example.it', 'uids': [1], 'action': 'trash'}) == (200, {'ok': True})
-    assert len(tries) == 2 and ('MOVE', '1', '"Cestino"') in imap.calls
-    assert any('trash [1] in INBOX: 200 ok' in r.getMessage() for r in caplog.records)      # how long it took, in the log
-
-
-def test_after_an_action_with_no_answer_the_server_says_what_is_still_there(tmp_path):
-    db_path = str(tmp_path / 's.db')
-    worker.db(db_path)
-
-    class Box(FakeImap):
-        def uid(self, *args):
-            self.calls.append(args)
-            if args[0] == 'SEARCH':                       # 7 was moved away, 8 is still there
-                return 'OK', [b'8']
-            return 'OK', [None]
-    imap = Box(folders=[b'(\\HasNoChildren) "." INBOX'])
-    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET,
-                       connect=lambda acc: imap)
-    assert svc.handle('/still', {'account': 'me@example.it', 'role': 'inbox', 'uids': [7, 8]}) == (200, {'still': [8]})
-    assert imap.calls[-1] == ('SEARCH', None, 'UID', '7,8')
-    assert svc.handle('/still', {'account': 'nobody@example.it', 'uids': [7]})[0] == 404
-    assert svc.handle('/still', {'account': 'me@example.it', 'uids': []})[0] == 400
 
 
 class PlainImap:

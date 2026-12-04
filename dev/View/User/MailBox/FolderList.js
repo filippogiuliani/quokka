@@ -28,7 +28,7 @@ import { getFolderHashFromCacheList, getFolderInboxName } from 'Common/Cache';
 import { ThemeStore } from '../../../Stores/Theme';
 import 'Common/CalendarPanel';      // Quokka: Kooka's calendar in a panel
 import { tasksDue } from 'Common/TasksPanel';   // Quokka: "Da fare", the starred emails
-import { mailboxes, hasMailboxes, unifiedOn, unifiedTotal, unifiedFolders, openUnifiedRole, openBoxFolder } from 'Common/Mailboxes';
+import { mailboxes, hasMailboxes, openBoxFolder } from 'Common/Mailboxes';
 
 export class MailFolderList extends AbstractViewLeft {
 	constructor() {
@@ -53,14 +53,9 @@ export class MailFolderList extends AbstractViewLeft {
 		this.accountInitial = ko.computed(() => (AccountUserStore.email() || '?').charAt(0).toUpperCase());
 		this.settingsHref = settings();
 
-		// Quokka: the person's mailboxes, "All mailboxes" first (Common/Mailboxes.js)
+		// Quokka: the person's mailboxes (Common/Mailboxes.js): as Outlook, every mailbox with its folders, each one closes
 		this.mailboxes = mailboxes;
 		this.hasMailboxes = hasMailboxes;
-		this.allMailboxesSelected = unifiedOn;
-		this.allMailboxesUnread = unifiedTotal;
-		// as Outlook: "All mailboxes" (their Inbox, Sent… together), then every mailbox with its folders, each one closes
-		this.unifiedFolders = unifiedFolders;
-		this.openUnified = item => openUnifiedRole(item.role);
 		this.openBoxFolder = (box, folder) => openBoxFolder(box, folder);
 		this.toggleBox = box => box.collapsed(!box.collapsed());
 		// text inside templates shown later (a data-i18n there stays empty)
@@ -71,7 +66,6 @@ export class MailFolderList extends AbstractViewLeft {
 		this.tasksLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/TASKS')));
 		this.tasksDue = tasksDue;
 		this.mailboxesTitle = ko.computed(() => (translateTrigger(), i18n('QUOKKA/MAILBOXES')));
-		this.allMailboxesLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/ALL_MAILBOXES')));
 
 		// Quokka: the categories, each a search of the inbox
 		const categories = CATEGORY_KEYS.map(key => ({
@@ -102,13 +96,9 @@ export class MailFolderList extends AbstractViewLeft {
 
 		dom.addEventListener('click', event => {
 			// Quokka: on the phone a category closes the column and shows its emails (the link does the rest)
-			if (ThemeStore.isMobile() && eqs(event, '.b-categories a, .quokka-all-folders a, .quokka-remote-folders a')) {
+			if (ThemeStore.isMobile() && eqs(event, '.b-categories a, .quokka-remote-folders a')) {
 				leftPanelDisabled(true);
 				return;
-			}
-			// Quokka: a folder of the mailbox shown, from its place among the mailboxes: that mailbox alone
-			if (eqs(event, '.quokka-box.is-current a.selectable')) {
-				unifiedOn(false);
 			}
 			let el = eqs(event, '.e-collapsed-sign');
 			if (el) {

@@ -9,7 +9,7 @@ import { ThemeStore } from 'Stores/Theme';
 import { MessagelistUserStore } from 'Stores/User/Messagelist';
 import { showScreenPopup } from 'Knoin/Knoin';
 import { QuokkaWhenPopupView } from 'View/Popup/QuokkaWhen';
-import { mailboxes, hasMailboxes, openUnified, loadUnified } from 'Common/Mailboxes';
+import { mailboxes, hasMailboxes, openMessage, loadBoxes } from 'Common/Mailboxes';
 import { closeCalendar } from 'Common/CalendarPanel';
 import { notice } from 'Common/QuokkaLater';
 
@@ -106,13 +106,13 @@ const items = ko.observableArray([]),
 		reload: () => load(),
 		open: m => {
 			closeTasks();
-			openUnified({ account: m.account, folder: m.folder, uid: m.uid, unseen: ko.observable(false) });
+			openMessage({ account: m.account, folder: m.folder, uid: m.uid });
 		},
 		done: m => taskDone(m, () => {
 			items.remove(m);
 			notice(i18n('QUOKKA/TASK_DONE'));
 			MessagelistUserStore.reload();
-			hasMailboxes() && loadUnified();
+			hasMailboxes() && loadBoxes();
 		}),
 		due: m => editDue({ ...m, due: m.due() }, day => {
 			m.due(day);

@@ -9,15 +9,9 @@
 		<a class="btn buttonContacts fontastic" data-bind="visible: allowContacts, click: contactsClick" data-i18n="[title]GLOBAL/CONTACTS">📇</a>
 	</div>
 	<div class="b-content">
-		<!-- Quokka: one mailbox: its folders as ever. More: "All mailboxes" first, then each mailbox with its folders (as Outlook) -->
+		<!-- Quokka: one mailbox: its folders as ever. More: each mailbox with its folders (as Outlook) -->
 		<!-- ko ifnot: hasMailboxes -->
 		<!-- ko template: { name: 'QuokkaOwnSystem', data: $root } --><!-- /ko -->
-		<!-- /ko -->
-		<!-- ko if: hasMailboxes -->
-		<div class="quokka-all-head"><span class="box-badge box-all" aria-hidden="true">∗</span><span class="box-name" data-bind="text: allMailboxesLabel"></span></div>
-		<ul class="b-folders-system quokka-all-folders" data-bind="foreach: unifiedFolders">
-			<li><a href="#" data-bind="click: $root.openUnified, css: {selected: selected}, attr: {'data-icon': icon, 'data-unread': unread || null}, text: label"></a></li>
-		</ul>
 		<!-- /ko -->
 		<div class="b-categories-title" data-bind="visible: categories().length" data-i18n="QUOKKA/CATEGORIES"></div>
 		<ul class="b-categories" data-bind="foreach: categories">
@@ -39,7 +33,7 @@
 		<!-- /ko -->
 		<!-- ko if: hasMailboxes -->
 		<!-- ko foreach: mailboxes -->
-		<div class="quokka-box" data-bind="css: {'is-current': current, 'is-collapsed': collapsed, 'is-quiet': $root.allMailboxesSelected}">
+		<div class="quokka-box" data-bind="css: {'is-current': current, 'is-collapsed': collapsed}">
 			<a href="#" class="quokka-box-head" data-bind="click: $root.toggleBox, attr: {title: email, 'aria-expanded': collapsed() ? 'false' : 'true'}">
 				<svg class="box-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
 				<span class="box-badge" aria-hidden="true" data-bind="text: letter, style: {backgroundColor: color}"></span>

@@ -14,7 +14,7 @@ import { IdentityPopupView } from 'View/Popup/Identity';
 import { loadFolders, quokkaRoleByName } from 'Model/FolderCollection';
 import { FolderUserStore } from 'Stores/User/Folder';
 import { loadAccountsAndIdentities } from 'Common/UtilsUser';
-import { loadUnified } from 'Common/Mailboxes';
+import { loadBoxes } from 'Common/Mailboxes';
 
 const
 	lower = s => (s || '').toLowerCase(),
@@ -133,7 +133,7 @@ const foldersChanged = async box => {
 	await loadFoldersOf(box);
 	isOpen(box.email) && loadFolders();
 	await plugin('QuokkaBoxRefresh', box.email);
-	loadUnified();
+	loadBoxes();
 };
 
 /**
@@ -197,7 +197,7 @@ export const toggleSubscribed = async (box, folder) => {
 	}
 	isOpen(box.email) && loadFolders();
 	await plugin('QuokkaBoxRefresh', box.email);
-	loadUnified();
+	loadBoxes();
 };
 
 const saveSystem = box => {

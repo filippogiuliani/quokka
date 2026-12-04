@@ -1,36 +1,28 @@
-"""All the mailboxes in one list: an index of every mailbox's INBOX and system folders (Sent, Drafts, Trash, Spam,
-Archive), for Quokka's "All mailboxes": one Trash for all the mailboxes, one Sent…
+"""An index of every mailbox's INBOX and system folders (Sent, Drafts, Trash, Spam, Archive), and their folder tree:
+for Quokka's column (every mailbox with its folders and unread counts) and Wombat's summary.
 
-The worker already reads each mailbox every round: what it sees of INBOX (sender, subject, the start of the text,
-read or not, starred, category) is kept here for the last INDEX_DAYS days, so Quokka can show the emails of all of
-a person's mailboxes together without signing in to each one at every look. Each round also brings the index up to
-date with what changed in the mailbox (read elsewhere, moved, deleted), and fills in what it does not have yet,
-newest first, a few at a time.
+The worker already reads each mailbox every round: what it sees (sender, subject, the start of the text, read or not,
+starred, category) is kept here for the last INDEX_DAYS days. Each round also brings the index up to date with what
+changed in the mailbox (read elsewhere, moved, deleted), and fills in what it does not have yet, newest first, a few
+at a time.
 
 Quokka asks over the same signed internal service as the notifications (push.py):
 
-  POST /inbox {accounts, role?, category?, unseen?, attachment?, text?, offset?, limit?}
-        role: inbox (default) | sent | drafts | trash | junk | archive
-        → {messages: [... with their folder], unread: {account: n} (INBOX), unread_here: n (that role), more,
+  POST /inbox {accounts, role?, category?, unseen?, attachment?, text?, offset?, limit?, folders?}
+        → {messages, unread: {account: n} (INBOX), unread_here: n (that role), more, folders (with folders: true),
            missing: [not read by the worker], pending: [not indexed yet]}
-  POST /search {accounts, text}  every folder of every mailbox, at any date, on the mail servers themselves (as Outlook
-        searches): → {messages: [... with their folder and its role], failed: [mailboxes that did not answer]}
   POST /folders {account}   that mailbox's folders read again at once (after Quokka created, renamed or deleted one)
-  POST /act   {account, role? | in?, uids, action, folder?}   in: the folder by its name (a result of /search)
-        action: seen | unseen | flag | unflag (on the server and in the index), opened (the index only: Quokka marks
-        it read itself when it opens it), archive | trash (moved to `folder`, else the server's special-use folder)
 
 Quokka only ever passes the mailboxes of the person signed in (main and added accounts).
 
 The system folders are found by their special-use flag (RFC 6154), else by the usual names, and only read
-(EXAMINE): nothing in them is ever changed but by Quokka's actions.
+(EXAMINE): nothing in them is ever changed here.
 
 Settings: INDEX_DAYS (60)."""
 import email.utils
 import logging
 import os
 import re
-import sqlite3
 import time
 
 log = logging.getLogger('worker.inbox')
@@ -38,7 +30,6 @@ DAYS = int(os.environ.get('INDEX_DAYS', '60'))
 BACKFILL = 150                  # emails not in the index yet, per mailbox per round (the newest first)
 PREVIEW = 200                   # characters of text under the subject
 MAX_LIMIT = 100
-MAX_UIDS = 500
 
 ROLES = ('inbox', 'sent', 'drafts', 'trash', 'junk', 'archive')
 SCHEMA = '''
@@ -342,8 +333,6 @@ def _int(value, default):
         return default
 
 
-FLAG_ACTIONS = {'seen': ('+FLAGS', '\\Seen', 'seen', 1), 'unseen': ('-FLAGS', '\\Seen', 'seen', 0),
-                'flag': ('+FLAGS', '\\Flagged', 'flagged', 1), 'unflag': ('-FLAGS', '\\Flagged', 'flagged', 0)}
 # the usual names, as Quokka knows them too (dev/Model/FolderCollection.js ROLE_NAMES)
 SPECIAL = {'trash': ('\\trash', ('trash', 'cestino', 'deleted', 'deleted items', 'deleted messages', 'bin', 'posta eliminata',
                                   'elementi eliminati', 'inbox.trash', 'inbox.cestino')),
@@ -356,151 +345,6 @@ ROLE_FOLDERS = dict(SPECIAL, **{
     'junk': ('\\junk', ('junk', 'spam', 'posta indesiderata', 'indesiderata', 'junk e-mail', 'junk email', 'bulk mail',
                          'inbox.spam', 'inbox.junk')),
 })
-
-
-def handle_act(service, data, connect):
-    """One action on emails of one mailbox. The IMAP part runs outside the service's lock (it takes a moment)."""
-    account = service.watched(data.get('account'))
-    action = str(data.get('action') or '')
-    role = str(data.get('role') or ('' if data.get('in') else 'inbox'))
-    named = _imap_name(str(data.get('in') or '')) if not role else ''     # a folder by its name: a search result
-    try:
-        uids = sorted({int(u) for u in (data.get('uids') or [])[:MAX_UIDS] if int(u) > 0})
-    except (TypeError, ValueError):
-        uids = []
-    if not account:
-        return 404, {'error': 'not_watched'}
-    if not uids or (role not in ROLES and not named) or action not in set(FLAG_ACTIONS) | set(SPECIAL) | {'opened'} or action == role:
-        return 400, {'error': 'invalid'}       # (to the Trash from the Trash, to the Archive from the Archive: no)
-    if action == 'opened':               # Quokka marks it read when it opens it; the index shows it at once
-        return _index(service, account, role, uids, 'seen', 1) if role else (200, {'ok': True})
-    if named:
-        source = named
-    else:
-        with service.conn() as c:
-            init(c)
-            state = c.execute('SELECT raw FROM inbox_state WHERE account = ? AND role = ?', (account, role)).fetchone()
-        if not state and role != 'inbox':
-            return 404, {'error': 'no_folder'}
-        source = state[0] if state else 'INBOX'
-    acc = next((a for a in service.accounts() if a['user'] == account), None)
-    if not acc or connect is None:
-        return 404, {'error': 'not_watched'}
-    started = time.monotonic()
-    status, out = _act(account, acc, connect, service, action, role, source, uids, data)
-    took = time.monotonic() - started
-    (log.info if status == 200 else log.warning)('%s: %s %s in %s: %s %s (%.1f s)', account, action, uids[:5], source,
-                                                 status, out.get('error', 'ok'), took)
-    return status, out
-
-
-def _act(account, acc, connect, service, action, role, source, uids, data):
-    imap = None
-    for attempt in (1, 2):              # a mail server may refuse a sign-in now and then (too many at once): once more
-        try:
-            imap = connect(acc)
-            break
-        except Exception as e:
-            log.warning('%s: sign-in for %s (try %d): %s: %s', account, action, attempt, type(e).__name__, e)
-            if attempt == 2:
-                return 502, {'error': 'imap'}
-            time.sleep(2)
-    try:
-        typ, why = imap.select(source)
-        if typ != 'OK':
-            log.warning('%s: folder %s not opened: %s', account, source, why)
-            return 502, {'error': 'imap'}
-        uidset = ','.join(map(str, uids))
-        if action in FLAG_ACTIONS:
-            op, flag, column, value = FLAG_ACTIONS[action]
-            typ, _ = imap.uid('STORE', uidset, op, f'({flag})')
-            if typ != 'OK':
-                return 502, {'error': 'imap'}
-            return _index(service, account, role, uids, column, value) if role else (200, {'ok': True})
-        target = _imap_name(str(data.get('folder') or '')) or special_folder(imap, action)
-        if not target:
-            return 409, {'error': 'no_folder'}
-        if not move(imap, uidset, target):
-            log.warning('%s: the server refused moving to %s (capabilities: %s)', account, target,
-                        ' '.join(sorted(str(c) for c in (imap.capabilities or ()))))
-            return 502, {'error': 'imap'}
-        _write_index(service, 'DELETE FROM inbox WHERE account = ? AND role = ? AND uid = ?', [(account, role, u) for u in uids])
-        return 200, {'ok': True}
-    except Exception as e:
-        log.warning('%s: %s %s: %s: %s', account, action, uids[:5], type(e).__name__, e)
-        return 502, {'error': 'imap'}
-    finally:
-        try:
-            imap.logout()
-        except Exception:
-            pass
-
-
-def handle_still(service, data, connect):
-    """{account, role | in, uids} → {still: [uids]}: which of these emails are still in that folder, asked to the mail
-    server (after an action Quokka got no answer to: was it done?)"""
-    account = service.watched(data.get('account'))
-    role = str(data.get('role') or ('' if data.get('in') else 'inbox'))
-    named = _imap_name(str(data.get('in') or '')) if not role else ''
-    try:
-        uids = sorted({int(u) for u in (data.get('uids') or [])[:MAX_UIDS] if int(u) > 0})
-    except (TypeError, ValueError):
-        uids = []
-    if not account:
-        return 404, {'error': 'not_watched'}
-    if not uids or (role not in ROLES and not named):
-        return 400, {'error': 'invalid'}
-    source = named
-    if not named:
-        with service.conn() as c:
-            state = c.execute('SELECT raw FROM inbox_state WHERE account = ? AND role = ?', (account, role)).fetchone()
-        source = state[0] if state else 'INBOX'
-    acc = next((a for a in service.accounts() if a['user'] == account), None)
-    if not acc or connect is None:
-        return 404, {'error': 'not_watched'}
-    try:
-        imap = connect(acc)
-    except Exception as e:
-        log.warning('%s: sign-in for a check: %s: %s', account, type(e).__name__, e)
-        return 502, {'error': 'imap'}
-    try:
-        if imap.select(source, readonly=True)[0] != 'OK':
-            return 502, {'error': 'imap'}
-        typ, found = imap.uid('SEARCH', None, 'UID', ','.join(map(str, uids)))
-        if typ != 'OK':
-            return 502, {'error': 'imap'}
-        still = sorted({int(u) for u in ((found or [b''])[0] or b'').split()} & set(uids))
-        still and log.warning('%s: %s still in %s after an action with no answer', account, still[:5], source)
-        return 200, {'still': still}
-    except Exception as e:
-        log.warning('%s: check: %s: %s', account, type(e).__name__, e)
-        return 502, {'error': 'imap'}
-    finally:
-        try:
-            imap.logout()
-        except Exception:
-            pass
-
-
-def _index(service, account, role, uids, column, value):
-    _write_index(service, f'UPDATE inbox SET {column} = ? WHERE account = ? AND role = ? AND uid = ?',
-                 [(value, account, role, u) for u in uids])
-    return 200, {'ok': True}
-
-
-def _write_index(service, sql, rows):
-    """The index follows what the mail server already did. When a round holds the database (a slow mail server can keep
-    it for long), it is not waited for: the action did happen, and the round's own reading of the folders brings the
-    index up to date. Waiting made Quokka give up, show an error and put back an email that was gone."""
-    try:
-        c = sqlite3.connect(service.db_path, timeout=2)
-        try:
-            with c:
-                c.executemany(sql, rows)
-        finally:
-            c.close()
-    except sqlite3.Error as e:
-        log.info('index not updated now (%s): the next round does it', e)
 
 
 def move(imap, uidset, target):
@@ -566,11 +410,6 @@ def _pick(found, role):
     return ''
 
 
-def special_folder(imap, action):
-    """The server's Trash or Archive: by its special-use flag (RFC 6154), else by the usual names."""
-    return _pick(_listing(imap), action)
-
-
 def system_folders(imap):
     """{role: (name as IMAP writes it, quoted; name as people read it)} of the folders this mailbox has"""
     found = _listing(imap)
@@ -627,7 +466,6 @@ def _imap_name(name):
 # ---------- searching everywhere (as Outlook does): on the mail servers, every folder, any date ----------
 
 SEARCH_PER_FOLDER = 50          # the newest matches of each folder
-SEARCH_LIMIT = 200              # all together, newest first
 SEARCH_TEXT_BYTES = 2000
 
 
@@ -698,41 +536,3 @@ def search_mailbox(imap, words, parse, categories, criteria=None, skip=(), per_f
             mid = re.search(rb'^message-id:\s*(<[^>\r\n]+>)', raw_mail, re.I | re.M)
             rows.append({'uid': uid, 'folder': folder, 'role': role, 'message_id': mid.group(1).decode('utf-8', 'replace') if mid else '', **f})
     return rows
-
-
-def handle_search(service, data, connect, parse, categories):
-    """The mailboxes asked for, searched at the same time; a mailbox that does not answer is left out (and said)"""
-    from concurrent.futures import ThreadPoolExecutor
-    asked = [str(a) for a in (data.get('accounts') or [])][:20]
-    words = [w for w in str(data.get('text') or '').split() if w][:5]
-    if not words or connect is None or parse is None:
-        return 400, {'error': 'invalid'}
-    accounts = {a['user']: a for a in service.accounts()}
-    targets = [(name, accounts[service.watched(name)]) for name in asked if service.watched(name) in accounts]
-
-    def one(target):
-        name, acc = target
-        try:
-            imap = connect(acc)
-        except Exception as e:
-            log.warning('%s: search: %s: %s', name, type(e).__name__, e)
-            return name, None
-        try:
-            return name, search_mailbox(imap, words, parse, categories)
-        except Exception as e:
-            log.warning('%s: search: %s: %s', name, type(e).__name__, e)
-            return name, None
-        finally:
-            try:
-                imap.logout()
-            except Exception:
-                pass
-    messages, failed = [], []
-    with ThreadPoolExecutor(max_workers=max(1, min(8, len(targets)))) as pool:
-        for name, rows in pool.map(one, targets):
-            if rows is None:
-                failed.append(name)
-            else:
-                messages += [dict(r, account=name, at=int(r['at'])) for r in rows]
-    messages.sort(key=lambda m: (m['at'], m['uid']), reverse=True)
-    return 200, {'messages': messages[:SEARCH_LIMIT], 'more': len(messages) > SEARCH_LIMIT, 'failed': failed}

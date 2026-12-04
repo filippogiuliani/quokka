@@ -231,22 +231,13 @@ class Service:
     def handle(self, path, data):
         if path == '/key':
             return 200, {'key': public_key(self.data_dir)}
-        # "All mailboxes" (inbox.py): reading needs no lock, and an action talks to the mail server for a moment
+        # the column of every mailbox (inbox.py): its folders and unread counts; reading needs no lock
         if path == '/inbox':
             import inbox
             return inbox.handle_list(self, data)
-        if path == '/act':
-            import inbox
-            return inbox.handle_act(self, data, self.connect)
-        if path == '/still':
-            import inbox
-            return inbox.handle_still(self, data, self.connect)
         if path == '/folders':
             import inbox
             return inbox.handle_refresh(self, data, self.connect)
-        if path == '/search':
-            import inbox
-            return inbox.handle_search(self, data, self.connect, self.parse, self.categories)
         # the mailbox's rules and automatic reply (rules.py); snooze and scheduled sending (later.py)
         if path in ('/tasks', '/task', '/task-done', '/task-due'):
             import tasks

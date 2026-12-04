@@ -3,19 +3,16 @@
 //     the others, instead of opening them; the selection mode ends when nothing is selected;
 //   - swipe an email left: to the bin; right: to the archive. Past a third of the row it goes, otherwise it comes back.
 // The drag of an email onto a folder (SnappyMail's long press) stays for the mouse.
-// The same for the rows of "All mailboxes" (their own list, under the same .messageList).
 import ko from 'ko';
 import { i18n } from 'Common/Translator';
 import { FolderType } from 'Common/EnumsUser';
 import { MessagelistUserStore } from 'Stores/User/Messagelist';
-import { unifiedView, unifiedChecked, unifiedAct } from 'Common/Mailboxes';
 
 const LONG_PRESS = 450,         // ms
 	SLOP = 10,                  // px a finger may wander before it is a scroll or a swipe
 	ARM = 0.33;                 // of the row's width
 
-// "All mailboxes" has its own rows and selection (Common/Mailboxes.js)
-const selecting = () => 0 < (unifiedView() ? unifiedChecked() : MessagelistUserStore.listChecked()).length;
+const selecting = () => 0 < MessagelistUserStore.listChecked().length;
 
 /** The message and its thread, as moveMessagesToFolderType wants them */
 const uidsOf = message => {
@@ -68,12 +65,7 @@ export const initTouchList = list => {
 			layer?.remove();
 			if (go && msg) {
 				el.style.transform = '';
-				if (msg.account) {
-					// a row of "All mailboxes": back in place where it cannot go (from the Trash, the Archive)
-					(toDelete ? msg.canTrash : msg.canArchive) ? unifiedAct(msg, toDelete ? 'trash' : 'archive') : 0;
-				} else {
-					rl.app.moveMessagesToFolderType(toDelete ? FolderType.Trash : FolderType.Archive, msg.folder, uidsOf(msg));
-				}
+				rl.app.moveMessagesToFolderType(toDelete ? FolderType.Trash : FolderType.Archive, msg.folder, uidsOf(msg));
 			}
 		}, 190);
 	};

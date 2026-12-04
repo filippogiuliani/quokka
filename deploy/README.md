@@ -112,17 +112,14 @@ notification per email, like Gmail). Nothing else to set up, as long as:
 The worker makes its notification key once and keeps it in `WORKER_DATA` (`vapid_private.pem`): keep it with the
 backups, or every device has to turn the notifications on again.
 
-## 9. All mailboxes in one list
+## 9. Every mailbox in the column
 
-With more than one mailbox (Settings → Accounts), the column shows **Caselle**: "Tutte le caselle" puts the INBOX of
-every one of them in one list, each email marked with its mailbox, and so do Sent, Drafts, Trash, Spam and Archive
-(one Trash for all the mailboxes); a mailbox alone works as before. The list comes
-from the worker, which keeps an index of each INBOX and system folder (worker/inbox.py, in `WORKER_DATA`; the system
-folders are found by their special-use flag or the usual names, and only read): the same network and
-`QUOKKA_SECRET` as the notifications, nothing else to set up. `INDEX_DAYS` on the worker (default 60) says how far
-back it goes. Words in the search box, with "Tutte le caselle" chosen, also search every folder of every mailbox at
-any date, on the mail servers themselves (the worker asks them all at once). Opening an email switches to its mailbox; star, read, archive and delete work from the list itself
-(archive and delete use the folders chosen for that mailbox in Settings → Folders, else the server's own).
+With more than one mailbox (Settings → Accounts), the column shows each of them with its folders, as Outlook does,
+each one closed or open. Choosing a folder of another mailbox switches to that mailbox. The folders and unread counts
+of the mailboxes not shown come from the worker, which keeps an index of each INBOX and system folder
+(worker/inbox.py, in `WORKER_DATA`; the system folders are found by their special-use flag or the usual names, and
+only read): the same network and `QUOKKA_SECRET` as the notifications, nothing else to set up. `INDEX_DAYS` on the
+worker (default 60) says how far back it goes.
 
 ## 10. Calendar and invitations (Kooka)
 

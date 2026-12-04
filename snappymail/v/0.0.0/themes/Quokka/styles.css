@@ -1347,13 +1347,12 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 #V-MailMessageView img.fromPic { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; }
 #V-MailMessageView .quokka-sender-avatar.has-picture { background: var(--fm-surface) center / cover no-repeat; color: transparent; }
 
-/* ---------- the person's mailboxes, and "All mailboxes" in one list (Common/Mailboxes.js) ---------- */
+/* ---------- the person's mailboxes (Common/Mailboxes.js) ---------- */
 .box-badge {
 	display: inline-grid; place-items: center; flex: none;
 	width: 20px; height: 20px; border-radius: 6px;
 	color: #fff; font-size: 11px; font-weight: 700; font-style: normal; line-height: 1;
 }
-.box-badge.box-all { background: var(--fm-primary); color: var(--fm-primary-ink); font-size: 14px; }
 
 /* the heading says which mailbox; on the phone a tap opens the column to choose another */
 .quokka-head .quokka-titles { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
@@ -1361,46 +1360,11 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 .quokka-head .quokka-mailbox { font-size: 13px; color: var(--fm-muted); text-decoration: none; pointer-events: none; }
 .quokka-head .quokka-mailbox::before { content: "· "; }
 
-/* the list of all the mailboxes takes the place of the one of the mailbox */
-.messageList.quokka-unified-on > .b-content, .messageList.quokka-unified-on > .b-footer,
-.messageList.quokka-unified-on .checkboxCheckAll { display: none !important; }
-.quokka-unified { flex: 1 1 auto; min-height: 0; overflow-y: auto; position: relative; }
-.quokka-unified-pending { margin: 8px 12px; padding: 8px 12px; border-radius: 8px; background: var(--fm-surface-2); color: var(--fm-ink-2); font-size: 13px; }
-.quokka-unified-more { text-align: center; padding: 14px; }
-.quokka-urow { position: relative; cursor: pointer; display: flex; }
-.quokka-urow .messageCheckbox { position: relative; flex: none; width: 30px; height: 30px; margin: 2px 10px 0 10px; padding: 0 !important; }
-.quokka-urow .quokka-uavatar, .quokka-urow img.quokka-upic {
-	position: absolute; inset: 0; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%;
-}
-.quokka-urow .quokka-uavatar { display: grid; place-items: center; background: var(--fm-primary-soft); color: var(--fm-primary); font-weight: 700; font-size: 13px; }
-.quokka-urow img.quokka-upic { object-fit: cover; background: var(--fm-surface); }
-.messageListItem .quokka-chips { grid-area: chip; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; min-width: 0; }
-.messageListItem .quokka-chips .categoryParent { margin-top: 0; }
-.quokka-boxtag {
-	display: inline-flex; align-items: center; gap: 5px;
-	padding: 1px 8px 1px 2px; border-radius: 6px;
-	background: var(--fm-surface-2); color: var(--fm-ink-2);
-	font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap;
-}
-.quokka-boxtag .box-badge { width: 15px; height: 15px; border-radius: 4px; font-size: 9px; }
-.quokka-uactions { display: none; }
-@media (hover: hover) and (pointer: fine) {
-	.quokka-urow:hover .quokka-uactions {
-		position: absolute; right: 12px; bottom: 8px; display: flex; gap: 4px;
-		padding: 3px; border-radius: 8px; background: var(--fm-surface); box-shadow: 0 1px 4px rgba(17, 24, 39, .15);
-	}
-	.quokka-uactions a { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; color: var(--fm-ink-2); }
-	.quokka-uactions a:hover { background: var(--fm-surface-2); color: var(--fm-ink); }
-	.quokka-uactions a.danger:hover { color: var(--fm-danger); }
-	.quokka-uactions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-}
 @media screen and (max-width: 1023px) {
 	.quokka-head .quokka-titles { flex-direction: column; align-items: flex-start; }
 	.quokka-head .quokka-mailbox { pointer-events: auto; color: var(--fm-primary); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
 	.quokka-head .quokka-mailbox::before { content: none; }
 	.quokka-head .quokka-mailbox::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); margin-left: 4px; }
-	.quokka-unified { padding-bottom: 140px; }
-	.quokka-urow .messageCheckbox { display: none; }
 	#rl-left .box-badge { width: 24px; height: 24px; font-size: 12px; }
 }
 /* the mailbox in the heading: on the computer only words (upstream hides every .toggleLeft there) */
@@ -1448,16 +1412,10 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 .quokka-invite-status { font-size: 13px; color: var(--fm-ink-2); }
 @media screen and (max-width: 1023px) { .quokka-invite { margin: 12px 14px 4px; } .quokka-invite-actions .btn { flex: 1 1 auto; justify-content: center; } }
 
-/* every mailbox with its folders (as Outlook): "All mailboxes" first, then each one, closed or open */
-.b-folders .quokka-all-head {
-	display: flex; align-items: center; gap: 10px; margin: 2px 6px 2px; padding: 6px 10px;
-	font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fm-muted);
-}
-.b-folders .quokka-all-head .box-badge { width: 20px; height: 20px; font-size: 12px; }
-.b-folders .quokka-all-folders a, .b-folders .quokka-remote-folders a { cursor: pointer; font-style: normal !important; font-weight: 400; color: var(--folders-color); }
-.b-folders .quokka-all-folders a[data-unread], .b-folders .quokka-remote-folders a[data-unread] { font-weight: 600; }
-.b-folders .quokka-all-folders a:hover, .b-folders .quokka-remote-folders a:hover { background-color: var(--folders-hover-bg-color); color: var(--fm-ink); }
-.b-folders .quokka-all-folders a.selected { background-color: var(--folders-selected-bg-color); color: var(--fm-primary); font-weight: 600; }
+/* every mailbox with its folders (as Outlook), each one closed or open */
+.b-folders .quokka-remote-folders a { cursor: pointer; font-style: normal !important; font-weight: 400; color: var(--folders-color); }
+.b-folders .quokka-remote-folders a[data-unread] { font-weight: 600; }
+.b-folders .quokka-remote-folders a:hover { background-color: var(--folders-hover-bg-color); color: var(--fm-ink); }
 .b-folders .quokka-remote-folders a:not([data-icon])::before, .b-folders .quokka-folder-parent::before,
 .b-folders .b-folders-user a:not(.system)::before {
 	content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 10px; flex-shrink: 0; background-color: currentColor; opacity: .7;
@@ -1475,10 +1433,6 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 .b-folders .quokka-box-head .box-unread { font-size: 12px; font-weight: 600; color: var(--fm-primary); }
 .b-folders .quokka-box-head .box-chevron { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: .55; transition: transform .15s; }
 .b-folders .quokka-box.is-collapsed .box-chevron { transform: rotate(-90deg); }
-/* "All mailboxes" shown: its own line is the selected one, not the same folder in the mailbox it is read from */
-.b-folders .quokka-box.is-quiet .b-folders-system a.selected, .b-folders .quokka-box.is-quiet .b-folders-user a.selected {
-	background-color: transparent; color: var(--folders-color); font-weight: inherit;
-}
 .b-folders .quokka-box .b-folders-system, .b-folders .quokka-box .b-folders-user { margin-left: 8px; }
 .b-folders .quokka-box .quokka-folder-actions { border-top: 0; margin-top: 0; }
 @media screen and (max-width: 1023px) {
@@ -1509,9 +1463,6 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 	html.quokka-calendar-open .quokka-tabbar a.tab-mail, html.quokka-calendar-open .quokka-tabbar a.tab-categories { color: var(--fm-muted) !important; font-weight: 400 !important; }
 	html.quokka-calendar-open #V-MailMessageList .buttonCompose { display: none !important; }
 }
-.quokka-unified-search { margin: 8px 12px; padding: 8px 12px; border-radius: 8px; background: var(--fm-primary-soft); color: var(--fm-primary); font-size: 13px; }
-.quokka-unified-search.busy::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: quokka-spin .8s linear infinite; }
-@keyframes quokka-spin { to { transform: rotate(360deg); } }
 
 /* Quokka: an empty folder — a quiet inbox icon and one short line, not the big grey "Lista vuota" */
 #V-MailMessageList .listEmptyMessage { position: relative; padding: 80px 24px 40px; font-size: 15px; line-height: 1.45; font-weight: 500; color: var(--fm-muted); text-align: center; }
