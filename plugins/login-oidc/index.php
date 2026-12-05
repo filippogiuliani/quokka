@@ -85,21 +85,43 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 	{
 		$P = fn($n) => \RainLoop\Plugins\Property::NewInstance($n);
 		$T = \RainLoop\Enumerations\PluginPropertyType::class;
+		$fGroup = function (string $sLabel, array $aItems) {
+			$oGroup = new \RainLoop\Plugins\PropertyCollection($sLabel);
+			$oGroup->exchangeArray($aItems);
+			return $oGroup;
+		};
+		// Not settings(): this runs before the plugin has its configuration. The address as this page was reached
+		$oHttp = \MailSo\Base\Http::SingletonInstance();
+		$sHere = $oHttp->GetHost(true) ? ($oHttp->IsSecure() ? 'https://' : 'http://') . $oHttp->GetHost(true)
+			. \rtrim(\preg_replace('/(index\.php)?[?#].*$/', '', (string) ($_SERVER['REQUEST_URI'] ?? '/')), '/') . '/' : '';
+		$sCallback = 'the webmail address (below) followed by ?LoginOidcCallback' . ($sHere ? ", e.g. {$sHere}?LoginOidcCallback" : '');
+		$bEnvSecret = '' !== \trim((string) \getenv('LOGIN_OIDC_SECRET'));
 		return array(
-			$P('issuer')->SetLabel('Issuer')->SetType($T::URL)->SetPlaceholder('https://id.example.com'),
-			$P('client_id')->SetLabel('Client ID')->SetType($T::STRING),
-			$P('client_secret')->SetLabel('Client secret')->SetType($T::PASSWORD)->SetEncrypted(),
-			$P('provider')->SetLabel('Provider name')->SetType($T::STRING)->SetDefaultValue('OpenID Connect')
-				->SetDescription('Shown on the button: "Sign in with …"'),
-			$P('public_url')->SetLabel('Webmail address')->SetType($T::URL)->SetPlaceholder('https://mail.example.com/')
-				->SetDescription('As people open it. The redirect URI to register at the provider is this followed by ?LoginOidcCallback'),
-			$P('token_domains')->SetLabel('Domains signing in with the token')->SetType($T::STRING)
-				->SetPlaceholder('example.com example.org')
-				->SetDescription('Mailboxes of these domains (space separated, * for all) open with the provider\'s token (OAUTHBEARER/XOAUTH2), no password: their IMAP and SMTP servers must accept it (Dovecot, Stalwart…). Their address is the email the provider gives; no additional accounts with them. The others keep the password, given once per device.'),
-			$P('mailbox_claim')->SetLabel('Mailbox claim')->SetType($T::STRING)->SetPlaceholder('email')
-				->SetDescription('The claim with the person\'s mailbox address, when it is not their email at the provider (e.g. a custom claim "mailbox" in Pocket ID, released with the profile scope; for the token, the mail server must read the same claim). Empty: email. A person without it: their email.'),
-			$P('secret')->SetLabel('Server secret')->SetType($T::PASSWORD)
-				->SetDescription('At least 32 random characters (openssl rand -hex 32). Better: leave empty and set the environment variable LOGIN_OIDC_SECRET, so a copy of the data folder alone does not have it.')
+			$fGroup('1. At the provider', array(
+				$P('issuer')->SetLabel('Provider address (issuer)')->SetType($T::URL)->SetPlaceholder('https://id.example.com')
+					->SetDescription('The address of the OpenID Connect provider, as in its discovery document (…/.well-known/openid-configuration). Pocket ID: its own address. Keycloak: https://…/realms/<realm>.'),
+				$P('client_id')->SetLabel('Client ID')->SetType($T::STRING)
+					->SetDescription("Make a new client at the provider for this webmail: confidential (with a secret), scopes openid email profile (and offline_access for the sign-in with the token, below). Its callback / redirect URI: {$sCallback}."),
+				$P('client_secret')->SetLabel('Client secret')->SetType($T::PASSWORD)->SetEncrypted()
+					->SetDescription('The secret the provider gave for that client.'),
+				$P('provider')->SetLabel('Button text')->SetType($T::STRING)->SetDefaultValue('OpenID Connect')
+					->SetDescription('The provider\'s name, under the sign-in form: "Sign in with …" (e.g. Pocket ID).')
+			)),
+			$fGroup('2. This webmail', array(
+				$P('public_url')->SetLabel('Webmail address')->SetType($T::URL)->SetPlaceholder('https://mail.example.com/')
+					->SetDescription('The address people open, ending with /. Empty: taken from each request, which is fine unless a reverse proxy changes the host or https. The callback above follows it.'),
+				$P('secret')->SetLabel('Server secret')->SetType($T::PASSWORD)
+					->SetDescription($bEnvSecret
+						? 'Set by the environment variable LOGIN_OIDC_SECRET: leave this empty.'
+						: 'Required: at least 32 random characters (openssl rand -hex 32). Better: leave this empty and set the environment variable LOGIN_OIDC_SECRET instead, so a copy of the data folder alone does not have it. Without it the sign-in button does not show.')
+			)),
+			$fGroup('3. Opening the mailbox', array(
+				$P('token_domains')->SetLabel('Sign in with the token for these domains')->SetType($T::STRING)
+					->SetPlaceholder('example.com example.org')
+					->SetDescription('Only when the mail server checks the provider\'s token itself (your own Dovecot or Stalwart with OAUTHBEARER against this provider, see the README): then no password at all. Space separated, * for all. Empty (e.g. a hosting provider\'s mail server): each person gives the mailbox password once per device. No additional accounts for these domains.'),
+				$P('mailbox_claim')->SetLabel('Mailbox claim')->SetType($T::STRING)->SetPlaceholder('email')
+					->SetDescription('Empty when people\'s email at the provider is their mailbox. Otherwise the name of a claim with the mailbox address, set per person at the provider (Pocket ID: a custom claim, e.g. mailbox). With the token, the mail server must read the same claim (Dovecot: username_attribute). Someone without it: their email.')
+			))
 		);
 	}
 

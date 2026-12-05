@@ -25,7 +25,7 @@ Sign in to SnappyMail with an OpenID Connect provider (Pocket ID, Authelia, Auth
 
 ## A: the provider's token
 
-- For the domains in "Domains signing in with the token" (`*` for all), the callback keeps the provider's tokens
+- For the domains in "Sign in with the token for these domains" (`*` for all), the callback keeps the provider's tokens
   for this device (the same per-device encryption as below) and signs in at once, on any device, nothing asked. The
   scope asks for `offline_access` (a refresh token); a provider that gives none stops there with a message.
 - When SnappyMail connects to IMAP, SMTP or ManageSieve (`*.before-login`), the access token goes as OAUTHBEARER
@@ -72,12 +72,15 @@ have it), else the plugin setting. At least 32 random characters, e.g. `openssl 
 
 1. At the provider: a confidential OIDC client, redirect URI `https://<webmail>/?LoginOidcCallback`, scopes
    `openid email profile` (and `offline_access` for mode A).
-2. Admin panel → Extensions → Login OpenID Connect: issuer (e.g. `https://id.example.com`), client id and secret,
-   the provider's name for the button, the webmail's address as people open it; for mode A, the domains whose mail
-   server takes the token.
-   When people's email at the provider is not their mailbox (a personal address), "Mailbox claim": a claim the
-   provider's admin sets per person (Pocket ID: a custom claim, e.g. `mailbox`, released with `profile`). For mode A
-   the mail server must read the same claim (Dovecot: `username_attribute`). Who has no such claim uses their email.
+2. Admin panel → Extensions → Login OpenID Connect, three groups (each field says what it wants):
+   - **At the provider**: the provider's address (issuer, e.g. `https://id.example.com`), client id and secret, the
+     text of the button. The callback to register is shown there.
+   - **This webmail**: its address as people open it (empty: taken from the request), the server's secret (empty
+     when `LOGIN_OIDC_SECRET` is set, see 3).
+   - **Opening the mailbox**: for mode A, the domains whose mail server takes the token. When people's email at the
+     provider is not their mailbox (a personal address), "Mailbox claim": a claim the provider's admin sets per
+     person (Pocket ID: a custom claim, e.g. `mailbox`, released with `profile`). For mode A the mail server must
+     read the same claim (Dovecot: `username_attribute`). Who has no such claim uses their email.
 3. `LOGIN_OIDC_SECRET` in the environment of PHP. With PHP-FPM (the official Docker image) the environment is not
    passed on by default (`clear_env`): add `env[LOGIN_OIDC_SECRET] = "…"` to the pool's configuration, or use the
    plugin setting.
