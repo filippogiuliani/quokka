@@ -16,7 +16,13 @@
 [data-category="social"] { --cat: var(--cat-social); --cat-soft: var(--cat-social-soft); --cat-ink: var(--cat-social-ink); }
 [data-category="promotions"] { --cat: var(--cat-promotions); --cat-soft: var(--cat-promotions-soft); --cat-ink: var(--cat-promotions-ink); }
 
-/* the folder list */
+/* the folder list (:where keeps these weak, for themes to restyle) */
+:where(.b-folders) .b-categories-title { padding: 10px 10px 2px; font-size: 11px; text-transform: uppercase; opacity: .7; }
+/* not "selectable" (the folder list would take the click for a folder), but looking as if; weaker than a theme's
+   ".b-folders .b-categories a:hover" */
+.b-folders .auto-categories li > a { color: var(--folders-color, #333); font-style: normal; cursor: pointer; }
+.auto-categories li a:hover { background-color: var(--folders-hover-bg-color, #333); color: var(--folders-hover-color, #eee); }
+.auto-categories li a.selected { background-color: var(--folders-selected-bg-color, #333); color: var(--folders-selected-color, #eee); }
 .b-folders .auto-categories { list-style: none; margin: 0; padding: 0; }
 .b-folders .auto-categories a { display: flex; align-items: center; gap: 10px; padding: 6px 10px; font-style: normal; text-decoration: none; }
 .b-folders .auto-categories .dot { width: 10px; height: 10px; border-radius: 3px; background: var(--cat); flex-shrink: 0; }

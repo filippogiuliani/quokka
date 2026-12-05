@@ -1,4 +1,4 @@
-# SnappyMail (upstream) + login-oidc, to try the plugin on its own. Put it behind your reverse proxy (HTTPS).
+# SnappyMail (upstream) + the plugins proposed upstream, to try them on their own. Put it behind your reverse proxy (HTTPS).
 services:
   snappymail:
     image: ${REGISTRY:?the registry with the image, e.g. registry.example.com}/snappymail-oidc:latest
