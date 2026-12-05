@@ -608,3 +608,20 @@ def test_the_database_of_the_sorter_is_taken_over(tmp_path):
     worker.adopt_old_database(str(tmp_path))                 # once: nothing more to do
     assert (tmp_path / 'worker.db').read_bytes() == b'old'
 
+
+
+def test_with_a_master_user_the_mailboxes_open_as_address_star_master(tmp_path, monkeypatch):
+    import secret as sec
+    monkeypatch.setenv('QUOKKA_SECRET', 'k' * 40)
+    db_path = str(tmp_path / 'w.db')
+    conn = worker.db(db_path)
+    conn.execute('INSERT INTO from_quokka (account, password) VALUES (?, ?)', ('me@example.it', sec.seal('opaque', 'me@example.it')))
+    conn.commit()
+    monkeypatch.setattr(worker, 'ACCOUNTS', str(tmp_path / 'none.json'))
+    monkeypatch.setenv('IMAP_MASTER_USER', 'worker')
+    monkeypatch.setenv('IMAP_MASTER_PASSWORD', sec.seal('master-pw', 'worker'))
+    acc = worker.accounts(db_path)[0]
+    assert acc['login'] == 'me@example.it*worker' and worker.password_of(acc) == 'master-pw'
+    monkeypatch.delenv('IMAP_MASTER_USER')
+    acc = worker.accounts(db_path)[0]
+    assert 'login' not in acc and worker.password_of(acc) == 'opaque'

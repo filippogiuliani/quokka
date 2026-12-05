@@ -50,6 +50,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 	const LINK_DELAY = 3;            // seconds an answer to a wrong one waits (as the usual sign-in)
 	const DEVICE_COOKIE = 'oidc_device';
 	const DEVICE_DAYS = 400;         // the longest browsers keep a cookie
+	const TOKEN_EARLY = 60;          // the provider's token renewed a minute before it ends (a quarter of short ones)
 
 	private static ?array $aSettings = null;
 
@@ -62,6 +63,11 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addHook('filter.app-data', 'FilterAppData');
 		$this->addHook('filter.http-paths', 'HttpPaths');
 		$this->addHook('login-oidc.mailbox-changed', 'MailboxChanged');
+		// mode A: mail servers that take the provider's token (OAUTHBEARER / XOAUTH2) instead of a password
+		$this->addHook('imap.before-login', 'TokenLogin');
+		$this->addHook('smtp.before-login', 'TokenLogin');
+		$this->addHook('sieve.before-login', 'TokenLogin');
+		$this->addHook('filter.account', 'FilterAccount');
 		$this->addPartHook('LoginOidc', 'Start');
 		$this->addPartHook('LoginOidcCallback', 'Callback');
 		$this->addPartHook('LoginOidcLink', 'Link');
@@ -87,6 +93,9 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				->SetDescription('Shown on the button: "Sign in with …"'),
 			$P('public_url')->SetLabel('Webmail address')->SetType($T::URL)->SetPlaceholder('https://mail.example.com/')
 				->SetDescription('As people open it. The redirect URI to register at the provider is this followed by ?LoginOidcCallback'),
+			$P('token_domains')->SetLabel('Domains signing in with the token')->SetType($T::STRING)
+				->SetPlaceholder('example.com example.org')
+				->SetDescription('Mailboxes of these domains (space separated, * for all) open with the provider\'s token (OAUTHBEARER/XOAUTH2), no password: their IMAP and SMTP servers must accept it (Dovecot, Stalwart…). Their address is the email the provider gives; no additional accounts with them. The others keep the password, given once per device.'),
 			$P('secret')->SetLabel('Server secret')->SetType($T::PASSWORD)
 				->SetDescription('At least 32 random characters (openssl rand -hex 32). Better: leave empty and set the environment variable LOGIN_OIDC_SECRET, so a copy of the data folder alone does not have it.')
 		);
@@ -105,6 +114,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				'provider' => \trim((string) $oConfig->Get('plugin', 'provider', '')) ?: 'OpenID Connect',
 				'public_url' => \trim((string) $oConfig->Get('plugin', 'public_url', '')),
 				'secret' => \trim((string) \getenv('LOGIN_OIDC_SECRET')) ?: \trim((string) $oConfig->Get('plugin', 'secret', '')),
+				'token_domains' => \strtolower(\trim((string) $oConfig->Get('plugin', 'token_domains', ''))),
 				'redirect_uri' => ''
 			);
 			$this->Manager()->RunHook('login-oidc.settings', array(&$aSettings));
@@ -130,6 +140,10 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 	{
 		if (!$bAdmin && \is_array($aResult)) {
 			$aResult['LoginOidc'] = $this->configured() ? $this->settings()['provider'] : '';
+			$oMain = $this->configured() ? \RainLoop\Api::Actions()->getMainAccountFromToken(false) : null;
+			if ($oMain && $this->tokenMode($oMain->Email()) && isset($aResult['Capa'])) {
+				$aResult['Capa']['AdditionalAccounts'] = false;
+			}
 		}
 	}
 
@@ -243,7 +257,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 	}
 
 	/** The link of this identity with one more device (or this device again), for this mailbox */
-	private function save(string $sSub, string $sEmail, string $sPassword, array $aDevice, ?string $sName = null) : bool
+	private function save(string $sSub, string $sEmail, string $sPassword, array $aDevice, ?string $sName = null, ?array $aToken = null) : bool
 	{
 		$aStored = self::readStored($sSub);
 		// another mailbox than the one the other devices open: a new link, the other devices go
@@ -255,7 +269,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		$aStored['email'] = $sEmail;        // the address (not a secret): to ask its devices for a new one
 		$sNonce = \random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
-		$sPlain = \json_encode(array('email' => $sEmail, 'password' => $sPassword));
+		$sPlain = \json_encode(array('email' => $sEmail, 'password' => $sPassword) + ($aToken ? array('token' => $aToken) : array()));
 		$sCipher = \sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($sPlain, 'login-oidc|' . $sSub . '|' . $aDevice['id'],
 			$sNonce, $this->deviceKey($aDevice));
 		\sodium_memzero($sPlain);
@@ -351,7 +365,8 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 			'response_type' => 'code',
 			'client_id' => $this->settings()['client_id'],
 			'redirect_uri' => $this->settings()['redirect_uri'],
-			'scope' => 'openid email profile',
+			// a token that renews the hour-long one (mode A); providers that give it anyway ignore the scope
+			'scope' => 'openid email profile' . ($this->settings()['token_domains'] ? ' offline_access' : ''),
 			'state' => $sState,
 			'code_challenge' => self::b64url(\hash('sha256', $sVerifier, true)),
 			'code_challenge_method' => 'S256'
@@ -391,6 +406,19 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aIdentity = array('iss' => (string) ($aDiscovery['issuer'] ?? \rtrim($this->settings()['issuer'], '/')), 'sub' => $sSub,
 			'email' => (string) ($aUser['email'] ?? ''), 'email_verified' => !empty($aUser['email_verified']),
 			'name' => (string) ($aUser['name'] ?? ''));
+
+		// mode A: the mail server takes the provider's token; nothing to ask, on any device
+		if ($aIdentity['email'] && $this->tokenMode($aIdentity['email'])) {
+			if (empty($aToken['refresh_token'])) {
+				\SnappyMail\Log::warning('LoginOidc', 'no refresh token from the provider: mode A needs one (offline_access)');
+				return $this->page($this->t('PAGE_FAILED'), '<p>' . $this->t('PAGE_NO_REFRESH') . '</p><p><a class="btn" href="./">' . $this->t('BACK_TO_SIGN_IN') . '</a></p>');
+			}
+			$aDevice = self::device() ?: $this->newDevice();
+			$this->giveDevice($aDevice);
+			$this->save($sSub, $aIdentity['email'], $this->accountSecret($sSub), $aDevice, null, self::tokenOf($aToken));
+			$this->Manager()->RunHook('login-oidc.signed-in', array($aIdentity['email'], $aIdentity));
+			return $this->enter($aIdentity['email'], $this->accountSecret($sSub));
+		}
 
 		$aDevice = self::device();
 		$aStored = self::readStored($sSub);
@@ -494,6 +522,99 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				&& $oException->getPrevious() instanceof \MailSo\Imap\Exceptions\LoginBadCredentialsException;
 			$bRefused && \SnappyMail\Log::notice('LoginOidc', 'the copy kept for this device of ' . $sEmail . ' is refused: password changed?');
 			return $bRefused;
+		}
+	}
+
+	// ---------- mode A: the provider's token as the mailbox's credential ----------
+
+	private function tokenMode(string $sEmail) : bool
+	{
+		$sDomains = $this->settings()['token_domains'];
+		$sDomain = \strtolower((string) \substr((string) \strrchr(\trim($sEmail), '@'), 1));
+		return '' !== $sDomains && '' !== $sDomain
+			&& ('*' === $sDomains || \in_array($sDomain, \preg_split('/[\s,]+/', $sDomains, -1, PREG_SPLIT_NO_EMPTY), true));
+	}
+
+	/**
+	 * What SnappyMail keeps as the mailbox's "password" in mode A. Never sent to the mail server (the token goes),
+	 * the same on every device, so what SnappyMail encrypts with it (contacts' sync password, PGP backups) opens
+	 * anywhere. No additional accounts in mode A (FilterAccount): their passwords would rest on it.
+	 */
+	private function accountSecret(string $sSub) : string
+	{
+		return \bin2hex(\hash_hkdf('sha256', $this->settings()['secret'], 32, 'login-oidc-token-account|' . $sSub));
+	}
+
+	private static function tokenOf(array $aResponse, array $aOld = array()) : array
+	{
+		return array(
+			'access' => (string) $aResponse['access_token'],
+			// some providers turn the refresh token over at each use, others keep it
+			'refresh' => (string) ($aResponse['refresh_token'] ?? ($aOld['refresh'] ?? '')),
+			'expires' => \time() + ($iLife = \max(20, (int) ($aResponse['expires_in'] ?? 3600))),
+			'early' => \min(self::TOKEN_EARLY, \intdiv($iLife, 4))
+		);
+	}
+
+	/** This device's token for this mailbox (renewed when it is about to end), or null */
+	private function deviceToken(string $sEmail) : ?string
+	{
+		static $aCache = array();
+		$sKey = \strtolower($sEmail);
+		if (isset($aCache[$sKey])) {
+			return $aCache[$sKey];
+		}
+		$aDevice = self::device();
+		if (!$aDevice) {
+			return null;
+		}
+		foreach ($this->linksOf($sEmail) as [$sSub, $aStored]) {
+			$aOpen = $sSub ? $this->openDevice($sSub, $aStored, $aDevice) : null;
+			if (!$aOpen || empty($aOpen['token']['refresh'])) {
+				continue;
+			}
+			$aToken = $aOpen['token'];
+			if ((int) $aToken['expires'] - (int) ($aToken['early'] ?? self::TOKEN_EARLY) <= \time()) {
+				$aDiscovery = $this->discovery();
+				$aNew = $aDiscovery ? $this->http('POST', $aDiscovery['token_endpoint'], \http_build_query(array(
+					'grant_type' => 'refresh_token',
+					'refresh_token' => $aToken['refresh'],
+					'client_id' => $this->settings()['client_id'],
+					'client_secret' => $this->settings()['client_secret']
+				)), array('Content-Type: application/x-www-form-urlencoded')) : null;
+				if (empty($aNew['access_token'])) {
+					// ended or taken back at the provider: the mailbox no longer opens; the provider's sign-in again
+					\SnappyMail\Log::notice('LoginOidc', 'the token of ' . $sEmail . ' could not be renewed');
+					return null;
+				}
+				$aToken = self::tokenOf($aNew, $aToken);
+				$this->save($sSub, $aOpen['email'], $aOpen['password'], $aDevice, $aStored['devices'][$aDevice['id']]['name'] ?? null, $aToken);
+			}
+			return $aCache[$sKey] = $aToken['access'];
+		}
+		return null;
+	}
+
+	/** imap/smtp/sieve.before-login: a mailbox in mode A gives the token instead of the password */
+	public function TokenLogin(\RainLoop\Model\Account $oAccount, \MailSo\Net\NetClient $oClient, \MailSo\Net\ConnectSettings $oSettings) : void
+	{
+		if ($oAccount instanceof \RainLoop\Model\MainAccount && $this->configured() && $this->tokenMode($oAccount->Email())) {
+			$sToken = $this->deviceToken($oAccount->Email());
+			if ($sToken) {
+				$oSettings->passphrase = new \SnappyMail\SensitiveString($sToken);
+				$oSettings->SASLMechanisms = \array_values(\array_unique(\array_merge(array('OAUTHBEARER', 'XOAUTH2'), $oSettings->SASLMechanisms)));
+			}
+		}
+	}
+
+	/** Mode A: no additional accounts (their passwords would rest on accountSecret(), the server's key alone) */
+	public function FilterAccount($oAccount) : void
+	{
+		if ($oAccount instanceof \RainLoop\Model\AdditionalAccount && $this->configured()) {
+			$oMain = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+			if ($oMain && $this->tokenMode($oMain->Email())) {
+				throw new \RainLoop\Exceptions\ClientException(\RainLoop\Notifications::AccountNotAllowed);
+			}
 		}
 	}
 

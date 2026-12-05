@@ -106,6 +106,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addHook('login.success', 'RegisterMailboxes');
 		$this->addHook('json.after-AccountSetup', 'RegisterMailboxes');
 		$this->addJsonHook('QuokkaPushStatus', 'JsonPushStatus');
+		$this->addHook('push-notifications.payload', 'PushPayload');
 		$this->addJsonHook('QuokkaPushSubscribe', 'JsonPushSubscribe');
 		$this->addJsonHook('QuokkaPushUnsubscribe', 'JsonPushUnsubscribe');
 		$this->addJsonHook('QuokkaPushEvery', 'JsonPushEvery');
@@ -162,6 +163,9 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			$sKooka = $this->calendarBase();
 			$aResult['QuokkaCalendarUrl'] = $sKooka ? $sKooka . '/#/calendar' : '';
 			$aResult['QuokkaFamilyApps'] = $this->familyApps();
+			// rules are Settings → Rules (on Sieve where there is Sieve): SnappyMail's own filters would activate another
+			// script, and Quokka's would stop
+			isset($aResult['Capa']) && \is_array($aResult['Capa']) && $aResult['Capa']['Sieve'] = false;
 			try {
 				$aResult['QuokkaHiddenCategories'] = \array_values($this->settings()['hiddenCategories'] ?? array());
 			} catch (\Throwable $oException) {
@@ -739,6 +743,30 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 	}
 
+	/**
+	 * The notifications Dovecot triggers (plugins/push-notifications) as the worker's were: the sender's picture, the
+	 * quokka badge, a tap that opens that email in that mailbox (Quokka switches to it)
+	 */
+	public function PushPayload(array &$aPayload, string $sEmail, array $aEvent) : void
+	{
+		$sBase = (string) \preg_replace('/[?#].*$/', '', (string) \strstr($aPayload['url'] . '#', '#', true));
+		if ('messagenew' !== \strtolower((string) ($aEvent['event'] ?? ''))) {
+			$aPayload['badge'] = $sBase . 'quokka-badge.png';           // another message (the worker's reminders): as it is
+			return;
+		}
+		$sAddress = '';
+		try {
+			$sAddress = \MailSo\Mime\Email::Parse(\MailSo\Base\Utils::DecodeHeaderValue((string) ($aEvent['from'] ?? '')))->GetEmail();
+		} catch (\Throwable $oException) {
+		}
+		$aPayload['icon'] = \str_contains($sAddress, '@')
+			? $sBase . '?Avatar/0/' . \rtrim(\strtr(\base64_encode(\strtolower($sAddress)), '+/', '-_'), '=') . '/q'
+			: $sBase . 'quokka-icon.png';
+		$aPayload['badge'] = $sBase . 'quokka-badge.png';
+		$iUid = (int) ($aEvent['imap-uid'] ?? 0);
+		$aPayload['url'] = $sBase . '?quokka-account=' . \rawurlencode($sEmail) . '#/mailbox/INBOX' . ($iUid ? '/m' . $iUid : '');
+	}
+
 	/** {endpoint} → {available, watched, every, subscribed, key, mailbox} */
 	public function JsonPushStatus()
 	{
@@ -917,7 +945,10 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			: array('error' => $aOut['error'] ?? 'unavailable') + (isset($aOut['field']) ? array('field' => $aOut['field']) : array()));
 	}
 
-	/** {account[, rules]} → {rules, folders, mailboxes}: the rules of one of the person's mailboxes (saved when given) */
+	/**
+	 * {account[, rules]} → {rules, folders, mailboxes, sieve}: the rules of one of the person's mailboxes (saved when
+	 * given). The worker keeps them; on a mail server with Sieve they are also its script (sieve: true), see toSieve.
+	 */
 	public function JsonRules()
 	{
 		$aData = array('account' => $this->ownMailbox());
@@ -925,7 +956,76 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if (\is_array($aRules)) {
 			$aData['rules'] = $aRules;
 		}
-		return $this->workerJson(__FUNCTION__, '/rules', $aData, 20, array('account' => $aData['account'], 'mailboxes' => self::mailboxes()));
+		return $this->rulesJson(__FUNCTION__, '/rules', $aData, array('account' => $aData['account'], 'mailboxes' => self::mailboxes()));
+	}
+
+	/** The worker's answer (workerJson), then the rules and the automatic reply written as Sieve where there is Sieve */
+	private function rulesJson(string $sFunction, string $sPath, array $aData, array $aExtra)
+	{
+		$oSieve = '' === $aData['account'] ? null : $this->sieveAccount($aData['account']);
+		$oSieve || '' === $aData['account'] || $aData['sieve'] = 0;      // no Sieve (any more): the worker applies them
+		$aResult = $this->workerJson($sFunction, $sPath, $aData, 20, $aExtra);
+		if ($oSieve && \is_array($aResult['Result'] ?? null) && !isset($aResult['Result']['error'])) {
+			$aResult['Result']['sieve'] = $this->toSieve($oSieve, $aData['account']);
+		}
+		return $aResult;
+	}
+
+	/** The account of one of the person's mailboxes when its domain has Sieve (ManageSieve), else null */
+	private function sieveAccount(string $sEmail) : ?\RainLoop\Model\Account
+	{
+		try {
+			$oActions = \RainLoop\Api::Actions();
+			$oMain = $oActions->getMainAccountFromToken(false);
+			$oAccount = null;
+			if ($oMain && 0 === \strcasecmp($oMain->Email(), $sEmail)) {
+				$oAccount = $oMain;
+			} else if ($oMain) {
+				foreach ($oActions->GetAccounts($oMain) as $sKey => $aAccount) {
+					if (0 === \strcasecmp((string) $sKey, $sEmail)) {
+						$oAccount = \RainLoop\Model\AdditionalAccount::NewInstanceFromTokenArray($oActions, $aAccount);
+						break;
+					}
+				}
+			}
+			return $oAccount && $oAccount->Domain()->SieveSettings()->enabled ? $oAccount : null;
+		} catch (\Throwable $oException) {
+			return null;
+		}
+	}
+
+	/**
+	 * The mailbox's rules and automatic reply (as the worker keeps them, cleaned) written as its active Sieve script
+	 * (Sieve.php): the server applies them as each email arrives, so before its notification. Then the worker only
+	 * keeps them; if writing fails, it goes on applying them itself. True when the script is the server's now.
+	 */
+	private function toSieve(\RainLoop\Model\Account $oAccount, string $sEmail) : bool
+	{
+		$bDone = false;
+		try {
+			[$iRules, $aRules] = self::worker('/rules', array('account' => $sEmail), 20);
+			[$iVacation, $aVacation] = self::worker('/vacation', array('account' => $sEmail), 20);
+			if (200 === $iRules && 200 === $iVacation) {
+				require_once __DIR__ . '/Sieve.php';
+				$sScript = \QuokkaSieve::script($sEmail, (array) ($aRules['rules'] ?? array()), (array) ($aVacation['vacation'] ?? array()));
+				$oActions = \RainLoop\Api::Actions();
+				$oClient = new \MailSo\Sieve\SieveClient();
+				$oClient->SetLogger(\RainLoop\Api::Logger());
+				if ($oAccount->SieveConnectAndLogin($this->Manager(), $oClient, $oActions->Config())) {
+					$aScripts = $oClient->ListScripts();
+					if (($aScripts[\QuokkaSieve::NAME] ?? null) === null || $oClient->GetScript(\QuokkaSieve::NAME) !== $sScript) {
+						$oClient->PutScript(\QuokkaSieve::NAME, $sScript);
+					}
+					empty($aScripts[\QuokkaSieve::NAME]) && $oClient->SetActiveScript(\QuokkaSieve::NAME);
+					$oClient->Disconnect();
+					$bDone = true;
+				}
+			}
+		} catch (\Throwable $oException) {
+			\error_log('Quokka: rules of ' . $sEmail . ' not written as Sieve (the worker applies them): ' . $oException->getMessage());
+		}
+		self::worker('/rules', array('account' => $sEmail, 'sieve' => $bDone ? 1 : 0), 5);
+		return $bDone;
 	}
 
 	/**
@@ -952,7 +1052,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $this->workerJson(__FUNCTION__, $sPath, $aData, 20, array('main' => $sMain));
 	}
 
-	/** {account[, vacation {on, start, end, subject, text, name}]} → {vacation, active} */
+	/** {account[, vacation {on, start, end, subject, text, name}]} → {vacation, active, sieve} (as JsonRules) */
 	public function JsonVacation()
 	{
 		$aData = array('account' => $this->ownMailbox());
@@ -960,7 +1060,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if (\is_array($aVacation)) {
 			$aData['vacation'] = $aVacation;
 		}
-		return $this->workerJson(__FUNCTION__, '/vacation', $aData, 20, array('account' => $aData['account']));
+		return $this->rulesJson(__FUNCTION__, '/vacation', $aData, array('account' => $aData['account']));
 	}
 
 	/** {account?, folder, uids, until (ISO with its zone), lang} → {ok, folder, count} */

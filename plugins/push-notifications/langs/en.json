@@ -1,0 +1,20 @@
+{
+	"PUSH_NOTIFICATIONS": {
+		"TAB": "Notifications",
+		"INTRO": "Get a notification on this device for each new email of this mailbox, also with the webmail closed. Turn it on separately on each device, and for each mailbox.",
+		"SWITCH": "Notify new emails on this device",
+		"IOS": "On iPhone and iPad notifications work only from the webmail added to the home screen (Share → Add to Home Screen): open it from there and come back here.",
+		"UNSUPPORTED": "This browser does not support push notifications.",
+		"SERVICE_OFF": "Notifications are not available on this server.",
+		"DENIED": "The browser does not allow notifications for this site: allow them in its settings and try again.",
+		"FAILED": "Could not turn notifications on.",
+		"NO_METADATA": "The mail server does not keep the registration (IMAP METADATA): ask whoever runs it.",
+		"ON": "On: a test notification is on its way.",
+		"ON_NO_TEST": "On, but the test notification did not go out",
+		"OFF": "Off on this device.",
+		"NEW_EMAIL": "New email",
+		"NO_SUBJECT": "(no subject)",
+		"TEST_TITLE": "Notifications on",
+		"TEST_BODY": "New emails will show here."
+	}
+}

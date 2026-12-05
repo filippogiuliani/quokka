@@ -185,6 +185,27 @@ def test_the_rules_through_the_service(tmp_path):
     assert st == 200 and out['active'] and out['vacation']['text'] == 'Via'
 
 
+def test_on_a_server_with_sieve_the_worker_keeps_the_rules_but_applies_nothing(tmp_path):
+    db_path = str(tmp_path / 's.db')
+    conn = worker.db(db_path)
+    svc = push.Service(db_path, str(tmp_path), lambda: [{'user': 'me@example.it', 'password': 'x'}], SECRET,
+                       categories=('bills', 'school'))
+    svc.handle('/rules', {'account': 'me@example.it', 'sieve': 1, 'rules': [{'subject': 'gita', 'folder': 'Scuola'}]})
+    svc.handle('/vacation', {'account': 'me@example.it', 'sieve': 1, 'vacation': {'on': True, 'text': 'In ferie'}})
+    box = RuleBox()
+    worker.sort_round(conn, 'me@example.it', box)
+    trip = box.add_raw(raw_mail('Luca <luca@example.it>', 'La gita'))
+    worker.sort_round(conn, 'me@example.it', box)
+    assert trip in box.mails and not box.moved                         # Sieve moved it already (or chose not to)
+    assert not conn.execute('SELECT 1 FROM reply_out').fetchone()      # Sieve answers
+    assert svc.handle('/rules', {'account': 'me@example.it'})[1]['rules'][0]['folder'] == 'Scuola'   # still kept
+    # the mailbox back on a server without Sieve: the worker applies them again
+    svc.handle('/rules', {'account': 'me@example.it', 'sieve': 0})
+    box.add_raw(raw_mail('Luca <luca@example.it>', 'Ancora la gita'))
+    worker.sort_round(conn, 'me@example.it', box)
+    assert list(box.moved.values()) == ['Scuola'] and conn.execute('SELECT 1 FROM reply_out').fetchone()
+
+
 # ---------- snooze and scheduled sending ----------
 
 class MemImap:

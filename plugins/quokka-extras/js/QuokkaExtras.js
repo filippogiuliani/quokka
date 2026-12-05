@@ -43,6 +43,9 @@
 		} catch (e) { /* storage off: at worst two notifications */ }
 	};
 
+	// the push-notifications plugin's switch (Settings → Notifications with your own Dovecot)
+	addEventListener('push-notifications', e => pushFlag(!!e.detail?.on, e.detail?.mailbox));
+
 	// At every start: does this device get this mailbox's push notifications? Then the page shows none of its own,
 	// or the same email would notify twice (closed: the push one; then again when Quokka opens)
 	(() => {
@@ -54,10 +57,11 @@
 				const reg = await navigator.serviceWorker.getRegistration('./');
 				const sub = reg && await reg.pushManager.getSubscription();
 				if (!sub) return pushFlag(false, rl.settings.get('Email'));
+				// with your own Dovecot the push-notifications plugin sends them (Settings → Notifications is its own)
 				rl.pluginRemoteRequest((iError, oData) => {
 					const r = oData?.Result;
 					!iError && r?.available && pushFlag(!!r.subscribed, r.mailbox);
-				}, 'QuokkaPushStatus', { endpoint: sub.endpoint });
+				}, rl.settings.get('PushNotifications') ? 'PushNotificationsStatus' : 'QuokkaPushStatus', { endpoint: sub.endpoint });
 			} catch (e) { /* no service worker yet: nothing to check */ }
 		}, 300);
 		setTimeout(() => clearInterval(wait), 30000);
@@ -381,7 +385,9 @@
 
 	rl.addSettingsViewModel(QuokkaCategoriesSettings, 'QuokkaCategoriesSettingsTab', 'QUOKKA_EXTRAS/TAB_CATEGORIES', 'categories');
 	rl.addSettingsViewModel(QuokkaRulesSettings, 'QuokkaRulesSettingsTab', 'QUOKKA_EXTRAS/TAB_RULES', 'rules');
-	rl.addSettingsViewModel(QuokkaPushSettings, 'QuokkaPushSettingsTab', 'QUOKKA_EXTRAS/TAB_PUSH', 'notifications');
+	// the worker's notifications; with your own Dovecot the push-notifications plugin's tab takes its place
+	rl.settings.get('PushNotifications')
+		|| rl.addSettingsViewModel(QuokkaPushSettings, 'QuokkaPushSettingsTab', 'QUOKKA_EXTRAS/TAB_PUSH', 'notifications');
 	rl.addSettingsViewModel(QuokkaAppsSettings, 'QuokkaAppsSettingsTab', 'QUOKKA_EXTRAS/TAB_APPS', 'family-apps');
 
 }})(window.rl);

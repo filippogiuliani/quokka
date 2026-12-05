@@ -13,7 +13,12 @@ Quokka talks to it over the internal network (the stack's "quokka" network), sig
   POST /test        {account, endpoint}       a notification to that device now
   POST /inbox, /act, /still                   "All mailboxes": see inbox.py
 
-Settings: PUSH_PORT (8025). The VAPID key is made once and kept in DATA/vapid_private.pem."""
+Settings: PUSH_PORT (8025). The VAPID key is made once and kept in DATA/vapid_private.pem.
+
+With your own Dovecot, Quokka's push-notifications plugin notifies the new emails the moment Dovecot delivers them,
+on the devices that turned them on there: QUOKKA_PUSH_URL (http://quokka:8888/index.php?PushNotificationsNotify) and
+PUSH_NOTIFICATIONS_SECRET (the same as Quokka's). Then the worker notifies no email itself, and what else it has to
+say (the to-do reminders, tasks.py) goes to those devices through the plugin (via_quokka)."""
 import base64
 import hashlib
 import hmac
@@ -89,9 +94,33 @@ def every_of(conn, account):
     return r['every'] if r else DEFAULT_EVERY
 
 
+def plugin_url():
+    """Quokka's push-notifications plugin, when it is the one notifying (else '')"""
+    return os.environ.get('QUOKKA_PUSH_URL', '').strip() if os.environ.get('PUSH_NOTIFICATIONS_SECRET', '').strip() else ''
+
+
+def via_quokka(account, data, timeout=10):
+    """A message ({title, body, url, tag, icon}: url and icon relative to Quokka) to the devices of this mailbox that
+    turned the notifications on in Quokka (push-notifications plugin). True when Quokka took it."""
+    import urllib.request
+    body = json.dumps(dict(data, user=account, event='notify')).encode()
+    auth = base64.b64encode(b'dovecot:' + os.environ['PUSH_NOTIFICATIONS_SECRET'].strip().encode()).decode()
+    req = urllib.request.Request(plugin_url(), data=body, method='POST',
+                                 headers={'Content-Type': 'application/json', 'Authorization': 'Basic ' + auth})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status == 200
+    except Exception as e:
+        log.warning('%s: Quokka did not take the notification: %s: %s', account, type(e).__name__, e)
+        return False
+
+
 def queue(conn, account, uid, sender, subject, address='', signed=False):
     """A new unread email of INBOX: kept for the next notification, only if some device of that mailbox wants them.
-    address and signed (its domain's DKIM passed): for the sender's picture, as Quokka shows it."""
+    address and signed (its domain's DKIM passed): for the sender's picture, as Quokka shows it.
+    Nothing when Dovecot and Quokka notify the emails (plugin_url)."""
+    if plugin_url():
+        return
     if conn.execute('SELECT 1 FROM push_sub WHERE account = ? LIMIT 1', (account,)).fetchone():
         conn.execute('INSERT OR IGNORE INTO push_pending (account, uid, sender, subject, at, address, signed) VALUES (?,?,?,?,?,?,?)',
                      (account, uid, sender[:200], subject[:300], time.time(), address[:200], int(bool(signed))))

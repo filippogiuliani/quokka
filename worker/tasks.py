@@ -9,6 +9,7 @@ On the due day, at REMIND_HOUR (the worker's TZ), the devices that get the notif
 """
 import datetime
 import logging
+import os
 
 import inbox
 
@@ -220,6 +221,19 @@ def remind(conn, data_dir, now=None, send=None):
         due.setdefault(account, []).append(subject)
     if not due:
         return 0
+    if push.plugin_url():
+        # the devices are Quokka's (push-notifications plugin): one message per mailbox, through it
+        t = TEXTS.get(os.environ.get('QUOKKA_LANGUAGE', 'it')[:2], TEXTS['it'])
+        sent = 0
+        for account, subjects in due.items():
+            body = (subjects[0] or '…') + (', ' + t['more'].format(n=len(subjects) - 1) if len(subjects) > 1 else '')
+            data = {'title': t['title'], 'body': body, 'tag': 'tasks', 'icon': 'quokka-icon.png',
+                    'url': f'?quokka-account={quote(account)}&quokka-tasks=1#/mailbox/INBOX'}
+            if (send or push.via_quokka)(account, data):
+                sent += 1
+                conn.execute("UPDATE task SET reminded = 1 WHERE account = ? AND due != '' AND due <= ?", (account, today))
+        conn.commit()
+        return sent
     devices = {}
     for s in conn.execute('SELECT * FROM push_sub WHERE account IN (%s) ORDER BY at' % ','.join('?' * len(due)), list(due)):
         devices.setdefault(s['endpoint'], []).append(s)

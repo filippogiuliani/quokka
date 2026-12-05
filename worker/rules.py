@@ -10,6 +10,10 @@ Automatic reply (holidays): between two dates, the sender of a new unread email 
 days, never a list, a newsletter, an automatic email, someone writing to the mailbox only in Bcc, nor one of the
 categories promotions and social (RFC 3834). The replies leave from the worker, through the provider's SMTP server
 with the mailbox's own sign-in (SMTP_HOST / SMTP_PORT / SMTP_SECURITY: 465 / ssl by default).
+
+On a mail server with Sieve (Quokka says so when it saves: "sieve"), Quokka writes the same rules and automatic
+reply as the mailbox's Sieve script: the server applies them as each email arrives (before its notification), and
+the worker only keeps them, applying nothing.
 """
 import datetime
 import email.message
@@ -35,6 +39,8 @@ _ROBOT = re.compile(r'^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS rule_set (account TEXT PRIMARY KEY, rules TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS vacation (account TEXT PRIMARY KEY, data TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')));
+-- the mailboxes whose rules and automatic reply the mail server applies (Sieve, written by Quokka)
+CREATE TABLE IF NOT EXISTS on_sieve (account TEXT PRIMARY KEY, at TEXT NOT NULL DEFAULT (datetime('now')));
 CREATE TABLE IF NOT EXISTS vacation_sent (account TEXT NOT NULL, sender TEXT NOT NULL, at TEXT NOT NULL,
     PRIMARY KEY (account, sender));
 -- automatic replies to send (sort_round decides, the main loop sends with the mailbox's sign-in)
@@ -118,6 +124,17 @@ def actions(rules, head):
             out['read'] = out['read'] or bool(rule.get('read'))
             out['flag'] = out['flag'] or bool(rule.get('flag'))
     return out
+
+
+def on_sieve(conn, account):
+    return bool(conn.execute('SELECT 1 FROM on_sieve WHERE account = ?', (account,)).fetchone())
+
+
+def set_sieve(conn, account, yes):
+    if yes:
+        conn.execute('INSERT OR IGNORE INTO on_sieve (account) VALUES (?)', (account,))
+    else:
+        conn.execute('DELETE FROM on_sieve WHERE account = ?', (account,))
 
 
 # ---------- the automatic reply ----------
@@ -241,7 +258,7 @@ def smtp_connect(acc, password):
         if security == 'starttls':
             smtp.starttls(context=ssl.create_default_context())
     try:
-        smtp.login(acc['user'], password)
+        smtp.login(acc.get('login') or acc['user'], password)
     except smtplib.SMTPNotSupportedError:
         if security != 'none':                          # only a test server on the same network goes without
             raise
@@ -283,7 +300,8 @@ def send_replies(conn, acc, password, connect=smtp_connect):
 # ---------- what Quokka asks (push.Service) ----------
 
 def handle(service, path, data, categories=()):
-    """/rules {account[, rules]} → {rules, folders}; /vacation {account[, vacation]} → {vacation}"""
+    """/rules {account[, rules][, sieve]} → {rules, folders}; /vacation {account[, vacation][, sieve]} → {vacation}
+    sieve (when given): the mail server applies them (Quokka wrote them as Sieve), so the worker does not"""
     import inbox
     account = service.watched(data.get('account'))
     if not account:
@@ -291,6 +309,8 @@ def handle(service, path, data, categories=()):
     with service.conn() as c:
         init(c)
         inbox.init(c)
+        if 'sieve' in data:
+            set_sieve(c, account, bool(data['sieve']))
         if path == '/rules':
             if 'rules' in data:
                 try:

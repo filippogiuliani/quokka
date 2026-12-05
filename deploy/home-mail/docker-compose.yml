@@ -1,0 +1,55 @@
+# The family's own mail store, next to Quokka (README.md in this folder): a second Portainer stack ("quokka-mail")
+# on the same Docker network as Quokka's, so nothing goes through the LAN and no port is published.
+#   dovecot    keeps the emails (IMAP), the rules (Sieve), sends through postfix, tells Quokka of new emails
+#   postfix    passes what is sent on to the provider, signed in as the sender's mailbox there
+#   fetchmail  brings the provider's new emails home (and removes them there)
+# Deploy Quokka's stack first: it makes the "quokka" network.
+services:
+  dovecot:
+    image: dovecot/dovecot:${DOVECOT_TAG:-2.4.5}
+    container_name: quokka-dovecot
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:?your time zone, e.g. Europe/Berlin}
+    volumes:
+      - ${MAIL_CONFIG:?folder with dovecot.conf, users, masters, before.sieve}/dovecot.conf:/etc/dovecot/dovecot.conf:ro
+      - ${MAIL_CONFIG}/users:/etc/dovecot/users:ro
+      - ${MAIL_CONFIG}/masters:/etc/dovecot/masters:ro
+      - ${MAIL_CONFIG}/before.sieve:/etc/dovecot/before.sieve:ro
+      # the emails: owner 1000:1000 (Dovecot's user)
+      - ${MAIL_DATA:?folder for the emails}:/srv/vmail
+    networks:
+      - quokka
+
+  postfix:
+    image: ${QUOKKA_REGISTRY:?the registry with the images, e.g. registry.example.com}/quokka-postfix:${QUOKKA_TAG:-latest}
+    container_name: quokka-postfix
+    restart: unless-stopped
+    environment:
+      # the provider's SMTP server, in brackets (no MX lookup), with SSL on 465: e.g. [smtps.example.com]:465
+      RELAY_HOST: ${RELAY_HOST:?the provider's SMTP server, e.g. [smtps.example.com]:465}
+      POSTFIX_HOSTNAME: ${POSTFIX_HOSTNAME:-postfix.example.com}
+      TZ: ${TZ}
+    volumes:
+      - ${MAIL_SECRETS:?folder with sasl_passwd and fetchmailrc (chmod 600)}/sasl_passwd:/run/secrets/sasl_passwd:ro
+    networks:
+      - quokka
+
+  fetchmail:
+    image: ${QUOKKA_REGISTRY}/quokka-fetchmail:${QUOKKA_TAG:-latest}
+    container_name: quokka-fetchmail
+    restart: unless-stopped
+    depends_on:
+      - dovecot
+    environment:
+      # seconds between two looks at the provider
+      FETCH_EVERY: ${FETCH_EVERY:-60}
+      TZ: ${TZ}
+    volumes:
+      - ${MAIL_SECRETS}/fetchmailrc:/run/secrets/fetchmailrc:ro
+    networks:
+      - quokka
+
+networks:
+  quokka:
+    external: true

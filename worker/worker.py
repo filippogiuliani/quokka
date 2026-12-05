@@ -15,6 +15,10 @@ Settings
                           are encrypted with QUOKKA_SECRET (secret.py): `… encrypt` makes an entry. Plain passwords
                           are refused, unless ALLOW_PLAIN_PASSWORDS=1 (test servers only)
   QUOKKA_SECRET            the key of those passwords (the same as Quokka's)
+  IMAP_MASTER_USER / IMAP_MASTER_PASSWORD   your own Dovecot's master user (optional): the mailboxes Quokka passes on
+                          are opened as "address*master" with it, not with their own password (needed when people
+                          sign in with the Pocket ID token and have no password). The password sealed like the
+                          others (`… encrypt`, address = the master user's name); for the SMTP sending too
   IMAP_HOST / IMAP_PORT / IMAP_SECURITY   the mail provider's IMAP server (required) / 993 / ssl  (ssl | starttls | none)
   FIRST_DAYS              at the first start, sort the emails of the last N days too (default 30)
   INTERVAL                seconds between rounds (default 30)
@@ -238,8 +242,9 @@ def sort_round(conn, account, box, first_days=FIRST_DAYS):
     """One round on one mailbox: corrections first (they change what comes next), then the new emails.
     Returns (sorted, corrections)."""
     brain = Brain(conn, account)
-    my_rules = rules.rules_of(conn, account)
-    away = rules.active(rules.vacation_of(conn, account))
+    sieve = rules.on_sieve(conn, account)               # the mail server applies them as the emails arrive
+    my_rules = [] if sieve else rules.rules_of(conn, account)
+    away = not sieve and rules.active(rules.vacation_of(conn, account))
     back = later.woken(conn, account)                    # back from snooze: already handled once, rules and reply not again
     uidvalidity, keywords_ok = box.select()
     if not keywords_ok:
@@ -355,14 +360,14 @@ def connect(acc):
         imap = imaplib.IMAP4(host, port, timeout=60)
         if security == 'starttls':
             imap.starttls(ssl_context=ssl.create_default_context())
-    imap.login(acc['user'], password_of(acc))
+    imap.login(acc.get('login') or acc['user'], password_of(acc))
     return imap
 
 
 def password_of(acc):
     value = acc['password']
     if secret.is_sealed(value):
-        return secret.open_(value, acc['user'])
+        return secret.open_(value, acc.get('sealed_for') or acc['user'])
     if os.environ.get('ALLOW_PLAIN_PASSWORDS') == '1':
         return value
     raise ValueError('plain password in accounts.json: encrypt it (worker encrypt) or, on a test server only, '
@@ -388,9 +393,14 @@ def accounts(path=None):
     try:
         with sqlite3.connect(path or os.path.join(DATA, 'worker.db'), timeout=15) as conn:
             conn.executescript(SCHEMA)
+            master = os.environ.get('IMAP_MASTER_USER', '').strip()
             for user, password in conn.execute('SELECT account, password FROM from_quokka WHERE failures < ?', (FAILURES_OFF,)):
                 if user.lower() not in seen:
-                    out.append({'user': user, 'password': password, 'from_quokka': True})
+                    acc = {'user': user, 'password': password, 'from_quokka': True}
+                    if master:
+                        # your own Dovecot: in as "address*master", whatever password (or token) the person has
+                        acc.update(login=f'{user}*{master}', password=os.environ.get('IMAP_MASTER_PASSWORD', ''), sealed_for=master)
+                    out.append(acc)
     except sqlite3.Error as e:
         log.warning('mailboxes from Quokka not read: %s', e)
     return out

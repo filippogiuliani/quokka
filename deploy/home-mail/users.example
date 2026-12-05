@@ -1,0 +1,6 @@
+# The mailboxes of the home Dovecot, one per line: address:password:::::: (the colons are needed).
+# Who signs in with Pocket ID needs no password: leave it empty and only the token opens the mailbox.
+# A password (for Pelican, or a mail app): docker exec quokka-dovecot doveadm pw -s ARGON2ID
+casa@example.it:::::::
+mario@example.it:::::::
+archivio@example.it:{ARGON2ID}$argon2id$v=19$m=65536,t=3,p=1$…::::::

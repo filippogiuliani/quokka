@@ -1,0 +1,20 @@
+{
+	"PUSH_NOTIFICATIONS": {
+		"TAB": "Notifiche",
+		"INTRO": "Ricevi su questo dispositivo una notifica per ogni nuova email di questa casella, anche con la webmail chiusa. Si attiva separatamente su ogni dispositivo e per ogni casella.",
+		"SWITCH": "Notifica le nuove email su questo dispositivo",
+		"IOS": "Su iPhone e iPad le notifiche funzionano solo dalla webmail aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home): aprila da lì e torna qui.",
+		"UNSUPPORTED": "Questo browser non supporta le notifiche push.",
+		"SERVICE_OFF": "Le notifiche non sono disponibili su questo server.",
+		"DENIED": "Il browser non permette le notifiche per questo sito: consentile nelle sue impostazioni e riprova.",
+		"FAILED": "Non è stato possibile attivare le notifiche.",
+		"NO_METADATA": "Il server di posta non conserva l'iscrizione (IMAP METADATA): chiedi a chi lo gestisce.",
+		"ON": "Attive: sta arrivando una notifica di prova.",
+		"ON_NO_TEST": "Attive, ma la notifica di prova non è partita",
+		"OFF": "Disattivate su questo dispositivo.",
+		"NEW_EMAIL": "Nuova email",
+		"NO_SUBJECT": "(senza oggetto)",
+		"TEST_TITLE": "Notifiche attive",
+		"TEST_BODY": "Le nuove email compariranno qui."
+	}
+}

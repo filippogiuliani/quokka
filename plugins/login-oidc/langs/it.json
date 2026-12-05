@@ -23,6 +23,7 @@
 		"PAGE_EXPIRED_TEXT": "La richiesta è scaduta o non viene da questo browser.",
 		"PAGE_FAILED": "Accesso non riuscito",
 		"PAGE_NOT_CONFIRMED": "Il provider non ha confermato l'accesso.",
+		"PAGE_NO_REFRESH": "Il provider non ha dato il token che serve a rinnovare l'accesso alla casella (offline_access). Controlla la configurazione del client sul provider.",
 		"PAGE_NO_IDENTITY": "Il provider non ha detto chi sei.",
 		"BACK_TO_SIGN_IN": "Torna all'accesso",
 		"PAGE_TIMEOUT": "Tempo scaduto",

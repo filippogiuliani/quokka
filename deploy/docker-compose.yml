@@ -34,6 +34,13 @@ services:
       QUOKKA_KOOKA_URL: ${QUOKKA_KOOKA_URL:-}
       # notifications with Quokka closed: the worker sends them (its service on the "quokka" network)
       QUOKKA_WORKER_URL: ${QUOKKA_WORKER_URL:-http://quokka-worker:8025}
+      # with your own Dovecot (home-mail/README.md): the rules and the automatic reply as its Sieve script, the new
+      # emails notified the moment it delivers them, the mailboxes opened with the Pocket ID token (no password)
+      SIEVE_HOST: ${SIEVE_HOST:-}
+      SIEVE_PORT: ${SIEVE_PORT:-4190}
+      SIEVE_SECURITY: ${SIEVE_SECURITY:-}
+      PUSH_NOTIFICATIONS_SECRET: ${PUSH_NOTIFICATIONS_SECRET:-}
+      QUOKKA_OIDC_TOKEN_DOMAINS: ${QUOKKA_OIDC_TOKEN_DOMAINS:-}
       QUOKKA_TITLE: ${QUOKKA_TITLE:-Quokka}
       QUOKKA_LANGUAGE: ${QUOKKA_LANGUAGE:-it}
       QUOKKA_ENCRYPTION: ${QUOKKA_ENCRYPTION:-Off}
@@ -70,6 +77,13 @@ services:
       WORKER_TANG_URL: ${WORKER_TANG_URL:-}
       # optional: the thumbprint `tang-show-keys` prints on the Tang machine (else the first answer is trusted)
       WORKER_TANG_THP: ${WORKER_TANG_THP:-}
+      # with your own Dovecot (home-mail/README.md): it opens the mailboxes as its master user (people signing in
+      # with the Pocket ID token have no password), and Quokka notifies through its plugin (the to-do reminders too)
+      IMAP_MASTER_USER: ${WORKER_MASTER_USER:-}
+      IMAP_MASTER_PASSWORD: ${WORKER_MASTER_PASSWORD:-}
+      QUOKKA_PUSH_URL: ${QUOKKA_PUSH_URL:-}
+      PUSH_NOTIFICATIONS_SECRET: ${PUSH_NOTIFICATIONS_SECRET:-}
+      QUOKKA_LANGUAGE: ${QUOKKA_LANGUAGE:-it}
       TZ: ${TZ:?your time zone, e.g. Europe/Berlin}
     volumes:
       # optional: mailboxes nobody opens in Quokka (the others Quokka passes on by itself)

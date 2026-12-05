@@ -6,6 +6,14 @@
 #   IMAP_HOST / IMAP_PORT   the mail provider's IMAP server (required with MAIL_DOMAINS) / default 993 (SSL)
 #   SMTP_HOST / SMTP_PORT   its SMTP server (required with MAIL_DOMAINS) / default 465 (SSL)
 #   IMAP_SECURITY / SMTP_SECURITY   ssl | starttls | none (default: ssl on 993 and 465, starttls otherwise)
+#   SIEVE_HOST / SIEVE_PORT / SIEVE_SECURITY   the mail server's ManageSieve, e.g. your own Dovecot: Settings → Rules
+#                       (rules and automatic reply) become its Sieve script, applied as the emails arrive; empty = off,
+#                       the worker applies them (default port 4190, starttls)
+#   PUSH_NOTIFICATIONS_SECRET   with your own Dovecot: it posts each new email to Quokka (push_notification, OX
+#                       driver, ox_url = http://dovecot:<this>@quokka:8888/index.php?PushNotificationsNotify) and Quokka notifies
+#                       the devices at once (plugins/push-notifications), instead of the worker; 24+ characters
+#   QUOKKA_OIDC_TOKEN_DOMAINS   domains whose mailboxes open with the Pocket ID token, no password (their IMAP and
+#                       SMTP servers must accept it, e.g. your own Dovecot); space separated, * for all
 set -eu
 DATA=/var/lib/snappymail/_data_/_default_
 INI=$DATA/configs/application.ini
@@ -15,6 +23,8 @@ IMAP_HOST=${IMAP_HOST:-}
 IMAP_PORT=${IMAP_PORT:-993}
 SMTP_HOST=${SMTP_HOST:-}
 SMTP_PORT=${SMTP_PORT:-465}
+SIEVE_HOST=${SIEVE_HOST:-}
+SIEVE_PORT=${SIEVE_PORT:-4190}
 if [ -n "${MAIL_DOMAINS:-}" ] && { [ -z "$IMAP_HOST" ] || [ -z "$SMTP_HOST" ]; }; then
     echo "[ERROR] Quokka: MAIL_DOMAINS is set but IMAP_HOST or SMTP_HOST is missing (your mail provider's servers)" >&2
     exit 1
@@ -76,7 +86,7 @@ for domain in ${MAIL_DOMAINS:-}; do
         "shortLogin": false, "lowerLogin": true, "sasl": ["PLAIN", "LOGIN"],
         "ssl": {"verify_peer": true, "verify_peer_name": true, "allow_self_signed": false, "SNI_enabled": true,
                 "disable_compression": true, "security_level": 1},
-        "disabled_capabilities": ["METADATA", "OBJECTID", "PREVIEW", "STATUS=SIZE"],
+        "disabled_capabilities": [$([ -z "${PUSH_NOTIFICATIONS_SECRET:-}" ] && printf '"METADATA", ')"OBJECTID", "PREVIEW", "STATUS=SIZE"],
         "use_expunge_all_on_delete": false, "fast_simple_search": true, "force_select": false,
         "message_all_headers": false, "message_list_limit": 10000, "search_filter": ""
     },
@@ -87,7 +97,8 @@ for domain in ${MAIL_DOMAINS:-}; do
                 "disable_compression": true, "security_level": 1},
         "useAuth": true, "setSender": false, "usePhpMail": false
     },
-    "Sieve": {"host": "", "port": 4190, "type": 0, "timeout": 10, "enabled": false},
+    "Sieve": {"host": "$SIEVE_HOST", "port": $SIEVE_PORT, "type": $(security "$SIEVE_PORT" "${SIEVE_SECURITY:-}"), "timeout": 10,
+              "enabled": $([ -n "$SIEVE_HOST" ] && echo true || echo false)},
     "whiteList": ""
 }
 EOF
@@ -116,13 +127,13 @@ if [ -d "$DATA/quokka-sso" ]; then
     rm -rf "$DATA/quokka-sso"
     echo "[INFO] Quokka: the old Pocket ID links were deleted: the mailbox password is asked once more on each device"
 fi
-for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars; do
+for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars push-notifications; do
     rm -rf "$DATA/plugins/$plugin"
     cp -r "/quokka/plugins/$plugin" "$DATA/plugins/$plugin"
 done
 chown -R www-data:www-data "$DATA/plugins"
 set_ini plugins enable 'On'
-set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars"'
+set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars,push-notifications"'
 # the senders' pictures (list, email, notifications): the contact's photo, the brand's logo (BIMI) and the site's
 # icon, only for emails whose domain signed them (DKIM); not Gravatar (it would tell a third party who writes to us)
 cat > "$DATA/configs/plugin-avatars.json" <<'JSON'
@@ -133,7 +144,7 @@ FPM=/usr/local/etc/php-fpm.d/php-fpm.conf
 sed -i '/^env\[QUOKKA_/d; /^env\[TZ\]/d' "$FPM"
 # (the Pocket ID settings and QUOKKA_SECRET too: they stay in the container, never in the data volume;
 #  TZ: the times of the invitations in emails, as people read them)
-for name in QUOKKA_KOOKA_URL QUOKKA_HUB_URL QUOKKA_HUB_KEY QUOKKA_WORKER_URL QUOKKA_SORTER_URL QUOKKA_OIDC_ISSUER QUOKKA_OIDC_CLIENT_ID QUOKKA_OIDC_CLIENT_SECRET \
+for name in QUOKKA_KOOKA_URL QUOKKA_HUB_URL QUOKKA_HUB_KEY QUOKKA_WORKER_URL QUOKKA_SORTER_URL QUOKKA_OIDC_ISSUER QUOKKA_OIDC_CLIENT_ID QUOKKA_OIDC_CLIENT_SECRET QUOKKA_OIDC_TOKEN_DOMAINS PUSH_NOTIFICATIONS_SECRET \
             QUOKKA_PUBLIC_URL QUOKKA_SECRET TZ; do
     value=$(printenv "$name" | tr -d '"' || true)
     [ -z "$value" ] || printf 'env[%s] = "%s"\n' "$name" "$value" >> "$FPM"

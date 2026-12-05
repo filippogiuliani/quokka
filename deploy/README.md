@@ -4,6 +4,10 @@ Two containers: **quokka** (the webmail) and **quokka-worker** (the categories).
 `quokka` branch and pushed to your registry (`QUOKKA_REGISTRY`); the server runs them with `docker-compose.yml` as a
 Portainer stack, behind Nginx Proxy Manager.
 
+Optionally the emails can move home too: a Dovecot next to Quokka keeps them, the provider stays the address and the
+way out, people sign in with Pocket ID and no password, rules and notifications act the moment an email arrives.
+That is a second stack: [home-mail/README.md](home-mail/README.md).
+
 ## 1. The images
 
 From the development machine, with everything committed:
@@ -99,7 +103,8 @@ there. The password is kept encrypted for that device only: the key needs a rand
 
 ## 8. Notifications with Quokka closed
 
-The worker sends them (worker/push.py): every person turns them on in **Settings → Notifiche**, mailbox by mailbox and
+With your own Dovecot ([home-mail](home-mail/README.md)) Quokka sends them itself, the moment Dovecot delivers an
+email (plugins/push-notifications), and the worker's reminders go the same way. Otherwise the worker sends them (worker/push.py): every person turns them on in **Settings → Notifiche**, mailbox by mailbox and
 device by device, and chooses how often (as soon as an email arrives, or every 5, 10, 15, 30, 60 minutes; always one
 notification per email, like Gmail). Nothing else to set up, as long as:
 
@@ -148,7 +153,8 @@ Wombat's home also shows the unread emails: Wombat asks Quokka at `WOMBAT_APP_QU
 
 ## 12. Rules, automatic reply, snooze, send later
 
-The worker does them (the mail provider may have no filters of its own): **Settings → Regole** for the rules and the
+The worker does them (the mail provider may have no filters of its own; with your own Dovecot, rules and automatic
+reply are its Sieve script instead, applied as each email arrives: [home-mail](home-mail/README.md)): **Settings → Regole** for the rules and the
 automatic reply of each mailbox, the alarm clock on emails to snooze them, **Più tardi** next to «Invia» to send one
 later. The automatic reply and the scheduled emails leave from the worker: it needs `SMTP_HOST` (and `SMTP_PORT`,
 `SMTP_SECURITY`, as Quokka's), and signs in with each mailbox's own password. The first time, each mailbox gets the

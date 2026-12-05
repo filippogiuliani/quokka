@@ -1,0 +1,14 @@
+# Each mailbox at the provider: its emails come to the home Dovecot (LMTP) and are removed there ("no keep").
+# Only INBOX and Spam: the history (every folder) comes over once with imapsync (README, "The history").
+# The provider's passwords are here in clear: chmod 600, owner 1000 (fetchmail's user).
+defaults proto imap port 993 ssl sslcertck fetchall no keep smtphost "dovecot/31024" lmtp
+
+# a mailbox with its own place at home: INBOX, and Spam into Junk (before.sieve)
+poll imaps.example.com user "casa@example.it" password "…" is "casa" here smtpname "casa@example.it" folder "INBOX"
+poll imaps.example.com user "casa@example.it" password "…" is "casa" here smtpname "casa+junk@example.it" folder "Spam"
+
+# a mailbox merged into casa's: delivered as casa+mario (before.sieve labels it)
+poll imaps.example.com user "mario@example.it" password "…" is "casa" here smtpname "casa+mario@example.it" folder "INBOX"
+
+# Pelican's archive: its own mailbox at home (shared with casa, README)
+poll imaps.example.com user "archivio@example.it" password "…" is "archivio" here smtpname "archivio@example.it" folder "INBOX"

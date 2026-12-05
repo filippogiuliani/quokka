@@ -23,6 +23,7 @@
 		"PAGE_EXPIRED_TEXT": "The request expired or does not come from this browser.",
 		"PAGE_FAILED": "Sign-in failed",
 		"PAGE_NOT_CONFIRMED": "The provider did not confirm the sign-in.",
+		"PAGE_NO_REFRESH": "The provider gave no token to renew access to the mailbox (offline_access). Check the client's settings at the provider.",
 		"PAGE_NO_IDENTITY": "The provider did not say who you are.",
 		"BACK_TO_SIGN_IN": "Back to sign-in",
 		"PAGE_TIMEOUT": "Time is up",

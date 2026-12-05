@@ -120,3 +120,54 @@ def test_one_reminder_per_device_for_all_its_mailboxes(tmp_path):
     by = {s[0]['endpoint']: s[1] for s in sent}
     assert 'altre 1' in by['https://push.example/phone']['body'] and 'quokka-account' not in by['https://push.example/phone']['url']
     assert by['https://push.example/pc']['body'] == 'Mandare il report' and 'quokka-account=work%40example.it' in by['https://push.example/pc']['url']
+
+
+def test_with_quokka_notifying_the_reminder_goes_through_it_and_no_email_is_queued(tmp_path, monkeypatch):
+    monkeypatch.setenv('QUOKKA_PUSH_URL', 'http://quokka:8888/index.php?PushNotificationsNotify')
+    monkeypatch.setenv('PUSH_NOTIFICATIONS_SECRET', 'p' * 24)
+    conn, svc = service(tmp_path, None)
+    today = datetime.date.today().isoformat()
+    conn.executemany('INSERT INTO task (account, message_id, due, subject) VALUES (?,?,?,?)', [
+        ('me@example.it', '<a@x>', today, 'Pagare la mensa'), ('me@example.it', '<b@x>', today, 'Firmare'),
+        ('work@example.it', '<c@x>', today, 'Mandare il report')])
+    conn.execute("INSERT INTO push_sub (endpoint, account, keys, url, lang) VALUES ('https://push.example/1', 'me@example.it', '{}', 'https://q.example/', 'it')")
+    conn.commit()
+    push.queue(conn, 'me@example.it', 7, 'Anna', 'Cena')               # Dovecot and Quokka notify the emails
+    assert not conn.execute('SELECT 1 FROM push_pending').fetchone()
+    sent = []
+    nine = datetime.datetime.combine(datetime.date.today(), datetime.time(9, 1))
+    taken = {'me@example.it': True, 'work@example.it': False}            # Quokka not answering for one: tried again
+    assert tasks.remind(conn, str(tmp_path), now=nine, send=lambda acc, data: sent.append((acc, data)) or taken[acc]) == 1
+    acc, data = sent[0]
+    assert acc == 'me@example.it' and data['title'] == 'Da fare oggi' and data['body'] == 'Pagare la mensa, e altre 1 cose da fare'
+    assert data['url'] == '?quokka-account=me%40example.it&quokka-tasks=1#/mailbox/INBOX' and data['icon'] == 'quokka-icon.png'
+    sent.clear()
+    taken['work@example.it'] = True
+    assert tasks.remind(conn, str(tmp_path), now=nine, send=lambda acc, data: sent.append((acc, data)) or taken[acc]) == 1
+    assert [a for a, _ in sent] == ['work@example.it']
+
+
+def test_via_quokka_posts_the_message_with_the_secret(monkeypatch):
+    import http.server
+    import threading
+    got = {}
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            got['auth'] = self.headers['Authorization']
+            got['body'] = self.rfile.read(int(self.headers['Content-Length']))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'ok')
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.HTTPServer(('127.0.0.1', 0), H)
+    threading.Thread(target=srv.handle_request, daemon=True).start()
+    monkeypatch.setenv('QUOKKA_PUSH_URL', f'http://127.0.0.1:{srv.server_port}/index.php?PushNotificationsNotify')
+    monkeypatch.setenv('PUSH_NOTIFICATIONS_SECRET', 's' * 24)
+    assert push.via_quokka('me@example.it', {'title': 'Da fare oggi', 'body': 'x', 'url': '?a=1'})
+    import base64
+    import json
+    assert got['auth'] == 'Basic ' + base64.b64encode(b'dovecot:' + b's' * 24).decode()
+    assert json.loads(got['body']) == {'title': 'Da fare oggi', 'body': 'x', 'url': '?a=1', 'user': 'me@example.it', 'event': 'notify'}

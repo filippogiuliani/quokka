@@ -1,0 +1,31 @@
+<div class="form-horizontal push-notifications-settings">
+	<div class="legend" data-i18n="PUSH_NOTIFICATIONS/TAB"></div>
+	<p data-i18n="PUSH_NOTIFICATIONS/INTRO"></p>
+
+	<!-- ko if: state() === 'ready' -->
+	<div class="control-group" data-bind="i18nUpdate: true">
+		<div data-bind="component: {
+			name: 'Checkbox',
+			params: {
+				label: 'PUSH_NOTIFICATIONS/SWITCH',
+				value: on,
+				enable: notBusy
+			}
+		}"></div>
+		<small data-bind="text: mailbox"></small>
+	</div>
+	<!-- /ko -->
+	<!-- ko if: state() === 'ios' -->
+	<div class="control-group" data-i18n="PUSH_NOTIFICATIONS/IOS"></div>
+	<!-- /ko -->
+	<!-- ko if: state() === 'unsupported' -->
+	<div class="control-group" data-i18n="PUSH_NOTIFICATIONS/UNSUPPORTED"></div>
+	<!-- /ko -->
+	<!-- ko if: state() === 'off' -->
+	<div class="control-group" data-i18n="PUSH_NOTIFICATIONS/SERVICE_OFF"></div>
+	<!-- /ko -->
+
+	<!-- ko if: message -->
+	<div class="control-group"><span data-bind="text: message, style: {color: error() ? 'var(--error-color, #c00)' : null}"></span></div>
+	<!-- /ko -->
+</div>
