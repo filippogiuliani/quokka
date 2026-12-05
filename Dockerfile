@@ -65,7 +65,7 @@ COPY --chown=root:root plugins/auto-categories /quokka/plugins/auto-categories
 RUN set -eux; \
     chown www-data:www-data /snappymail/include.php; \
     chmod 440 /snappymail/include.php; \
-    chmod +x /entrypoint.sh /quokka/setup.sh; \
+    chmod +x /entrypoint.sh /quokka/setup.sh /quokka/timer.sh; \
     # the service worker at the root of the site: notifications also with Quokka closed (.docker/quokka/quokka-sw.js)
     cp /quokka/quokka-sw.js /quokka/quokka-badge.png /quokka/quokka-icon.png /snappymail/; \
     chown www-data:www-data /snappymail/quokka-sw.js /snappymail/quokka-badge.png /snappymail/quokka-icon.png; \

@@ -12,6 +12,8 @@
  */
 require_once __DIR__ . '/../quokka-sso/Hub.php';
 require_once __DIR__ . '/Boxes.php';
+require_once __DIR__ . '/Later.php';
+require_once __DIR__ . '/../auto-categories/Classifier.php';
 
 class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 {
@@ -124,8 +126,9 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addTemplate('templates/QuokkaPushSettingsTab.html');
 		// Wombat's home: the unread emails of a person (asked by Wombat with QUOKKA_HUB_KEY, server to server)
 		$this->addPartHook('QuokkaHubSummary', 'HubSummary');
+		$this->addPartHook('QuokkaTimer', 'Timer');
 		$this->addHook('main.fabrica', 'MainFabrica');
-		// rules, automatic reply, snooze and scheduled sending: done by the worker (worker/rules.py, worker/later.py)
+		// snooze and scheduled sending (Later.php)
 		$this->addJsonHook('QuokkaMerge', 'JsonMerge');
 		$this->addHook('json.before-MessageList', 'BeforeMessageList');
 		$this->addJsonHook('QuokkaSnooze', 'JsonSnooze');
@@ -134,7 +137,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaScheduleFolder', 'JsonScheduleFolder');
 		$this->addJsonHook('QuokkaSchedule', 'JsonSchedule');
 		$this->addJsonHook('QuokkaScheduled', 'JsonScheduled');
-		// to do: the starred emails, with due dates (worker/tasks.py)
+		// to do: the starred emails, with due dates (Later.php)
 		$this->addJsonHook('QuokkaTasks', 'JsonTasks');
 		$this->addJsonHook('QuokkaTaskSet', 'JsonTaskSet');
 		$this->addJsonHook('QuokkaTaskDone', 'JsonTaskDone');
@@ -894,7 +897,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $this->jsonResponse(__FUNCTION__, array('available' => true) + \QuokkaBoxes::column());
 	}
 
-	/** Merged mailboxes: their new emails into the main INBOX before the list is read (Boxes.php) */
+	/** Before the list is read: merged mailboxes' new emails into the main INBOX (Boxes.php), what is due (Later.php) */
 	public function BeforeMessageList() : void
 	{
 		try {
@@ -902,9 +905,14 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		} catch (\Throwable $oException) {
 			\error_log('Quokka: merge: ' . $oException->getMessage());
 		}
+		try {
+			\QuokkaLater::session();
+		} catch (\Throwable $oException) {
+			\error_log('Quokka: snooze and scheduled sending: ' . $oException->getMessage());
+		}
 	}
 
-	// ---------- rules, automatic reply, snooze, scheduled sending (the worker does them) ----------
+	// ---------- merge, snooze, scheduled sending, to do (Boxes.php, Later.php) ----------
 
 	/** One of the person's mailboxes as written (the open one when none is named), '' when it is not theirs */
 	private function ownMailbox(string $sParam = 'account') : string
@@ -916,22 +924,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aBoxes = self::mailboxes();
 		$iKey = \array_search(\strtolower($sAsked), \array_map('strtolower', $aBoxes), true);
 		return false === $iKey ? '' : $aBoxes[$iKey];
-	}
-
-	/** The worker's answer as the page's: its data on 200, {error} otherwise */
-	private function workerJson(string $sFunction, string $sPath, array $aData, int $iTimeout = 20, array $aExtra = array())
-	{
-		if ('' === ($aData['account'] ?? '')) {
-			return $this->jsonResponse($sFunction, array('error' => 'not_yours'));
-		}
-		[$iStatus, $aOut] = self::worker($sPath, $aData, $iTimeout);
-		if (404 === $iStatus && 'not_watched' === ($aOut['error'] ?? '')) {
-			// signed in before Quokka passed mailboxes on (kept signed in): pass them on, once more
-			$this->RegisterMailboxes();
-			[$iStatus, $aOut] = self::worker($sPath, $aData, $iTimeout);
-		}
-		return $this->jsonResponse($sFunction, 200 === $iStatus ? $aOut + $aExtra
-			: array('error' => $aOut['error'] ?? 'unavailable') + (isset($aOut['field']) ? array('field' => $aOut['field']) : array()));
 	}
 
 	/**
@@ -972,36 +964,64 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $this->jsonResponse(__FUNCTION__, \QuokkaBoxes::mergeStatus($aData[$sAccount] ?? null) + array('main' => $sMain));
 	}
 
+	/** [address, account, IMAP client, close it?] of one of the person's mailboxes ($sParam, else the open one) */
+	private function later(string $sParam = 'account') : array
+	{
+		$sEmail = $this->ownMailbox($sParam);
+		foreach (\QuokkaBoxes::accounts() as $sKey => $oAccount) {
+			if ('' !== $sEmail && 0 === \strcasecmp($sKey, $sEmail)) {
+				[$oImap, $bOwn] = \QuokkaBoxes::imap($oAccount);
+				return array($sKey, $oAccount, $oImap, $bOwn);
+			}
+		}
+		throw new \InvalidArgumentException('not_yours');
+	}
+
+	/** $fDo(address, IMAP client) on one of the person's mailboxes, as the page's answer ({error} when it fails) */
+	private function withMailbox(string $sFunction, callable $fDo, string $sParam = 'account')
+	{
+		$oImap = null;
+		$bOwn = false;
+		try {
+			[$sEmail, , $oImap, $bOwn] = $this->later($sParam);
+			return $this->jsonResponse($sFunction, $fDo($sEmail, $oImap));
+		} catch (\InvalidArgumentException $oException) {
+			return $this->jsonResponse($sFunction, array('error' => 'not_yours'));
+		} catch (\Throwable $oException) {
+			\error_log('Quokka ' . $sFunction . ': ' . $oException->getMessage());
+			return $this->jsonResponse($sFunction, array('error' => 'imap'));
+		} finally {
+			$bOwn && $oImap && $oImap->Disconnect();
+		}
+	}
+
 	/** {account?, folder, uids, until (ISO with its zone), lang} → {ok, folder, count} */
 	public function JsonSnooze()
 	{
-		return $this->workerJson(__FUNCTION__, '/snooze', array(
-			'account' => $this->ownMailbox(),
-			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300),
-			'uids' => \array_slice(\array_values(\array_filter(\array_map('intval', (array) $this->jsonParam('uids', array())))), 0, 200),
-			'until' => (string) $this->jsonParam('until', ''),
-			'lang' => (string) $this->jsonParam('lang', 'it')
-		), 60);
+		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::snooze($oImap, $sEmail,
+			\mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), (array) $this->jsonParam('uids', array()),
+			\QuokkaLater::when((string) $this->jsonParam('until', '')), \substr((string) $this->jsonParam('lang', 'it'), 0, 2)));
 	}
 
 	/** {account?} → {emails [{message_id, folder, until}]} */
 	public function JsonSnoozed()
 	{
-		return $this->workerJson(__FUNCTION__, '/snoozed', array('account' => $this->ownMailbox()));
+		$sEmail = $this->ownMailbox();
+		return $this->jsonResponse(__FUNCTION__, '' === $sEmail ? array('error' => 'not_yours') : \QuokkaLater::snoozed($sEmail));
 	}
 
 	/** {account?, message_id}: back to the inbox now */
 	public function JsonUnsnooze()
 	{
-		return $this->workerJson(__FUNCTION__, '/unsnooze', array('account' => $this->ownMailbox(),
-			'message_id' => \mb_substr((string) $this->jsonParam('message_id', ''), 0, 500)), 60);
+		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::unsnooze($oImap, $sEmail,
+			\mb_substr((string) $this->jsonParam('message_id', ''), 0, 500)));
 	}
 
 	/** {lang} → {folder}: where the open mailbox keeps the emails to send later (made when missing) */
 	public function JsonScheduleFolder()
 	{
-		return $this->workerJson(__FUNCTION__, '/schedule-folder', array('account' => self::mailbox(),
-			'lang' => (string) $this->jsonParam('lang', 'it')), 30);
+		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::scheduleFolder($oImap,
+			\substr((string) $this->jsonParam('lang', 'it'), 0, 2)), 'none');
 	}
 
 	/** {folder, uid, at, from}: send the email saved there at that time, from that mailbox of the person's */
@@ -1011,46 +1031,80 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		if ('' === $sFrom) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
 		}
-		return $this->workerJson(__FUNCTION__, '/schedule', array('account' => self::mailbox(), 'from' => $sFrom,
-			'folder' => \mb_substr((string) $this->jsonParam('folder', ''), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0),
-			'at' => (string) $this->jsonParam('at', '')), 30);
+		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::schedule($oImap, $sEmail, $sFrom,
+			\mb_substr((string) $this->jsonParam('folder', ''), 0, 300), (int) $this->jsonParam('uid', 0),
+			\QuokkaLater::when((string) $this->jsonParam('at', ''))), 'none');
 	}
 
 	/** {account?} → {emails [{message_id, at, from, failed}]} */
 	public function JsonScheduled()
 	{
-		return $this->workerJson(__FUNCTION__, '/scheduled', array('account' => $this->ownMailbox()));
+		$sEmail = $this->ownMailbox();
+		return $this->jsonResponse(__FUNCTION__, '' === $sEmail ? array('error' => 'not_yours') : \QuokkaLater::scheduled($sEmail));
 	}
 
 	/** → {messages [{account, folder, uid, …, due}], failed}: the starred emails of all the person's mailboxes */
 	public function JsonTasks()
 	{
-		[$iStatus, $aOut] = self::worker('/tasks', array('accounts' => self::mailboxes()), 90);
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus
-			? array('messages' => $aOut['messages'] ?? array(), 'failed' => $aOut['failed'] ?? array())
-			: array('error' => $aOut['error'] ?? 'unavailable'));
+		$aMessages = $aFailed = array();
+		foreach (\QuokkaBoxes::accounts() as $sEmail => $oAccount) {
+			$oImap = null;
+			$bOwn = false;
+			try {
+				[$oImap, $bOwn] = \QuokkaBoxes::imap($oAccount);
+				$aMessages = \array_merge($aMessages, \QuokkaLater::withDues($sEmail, $sEmail,
+					\QuokkaLater::starred($oImap, \QuokkaBoxes::chosen($oAccount))));
+			} catch (\Throwable $oException) {
+				\error_log('Quokka: to do of ' . $sEmail . ': ' . $oException->getMessage());
+				$aFailed[] = $sEmail;
+			} finally {
+				$bOwn && $oImap && $oImap->Disconnect();
+			}
+		}
+		// due first (the earliest on top), then the others newest first
+		\usort($aMessages, fn($a, $b) => ('' === $a['due'] ? array(1, '', -$a['at']) : array(0, $a['due'], -$a['at']))
+			<=> ('' === $b['due'] ? array(1, '', -$b['at']) : array(0, $b['due'], -$b['at'])));
+		return $this->jsonResponse(__FUNCTION__, array('messages' => $aMessages, 'failed' => $aFailed));
 	}
 
 	/** {account?, folder, uid, due (YYYY-MM-DD or ''), subject}: starred, with that due date */
 	public function JsonTaskSet()
 	{
-		return $this->workerJson(__FUNCTION__, '/task', array('account' => $this->ownMailbox(),
-			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0),
-			'due' => (string) $this->jsonParam('due', ''), 'subject' => \mb_substr((string) $this->jsonParam('subject', ''), 0, 300)), 30);
+		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::taskSet($oImap, $sEmail,
+			\mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), (int) $this->jsonParam('uid', 0),
+			\trim((string) $this->jsonParam('due', '')), (string) $this->jsonParam('subject', '')));
 	}
 
 	/** {account?, folder, uid}: done */
 	public function JsonTaskDone()
 	{
-		return $this->workerJson(__FUNCTION__, '/task-done', array('account' => $this->ownMailbox(),
-			'folder' => \mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), 'uid' => (int) $this->jsonParam('uid', 0)), 30);
+		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::taskDone($oImap, $sEmail,
+			\mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), (int) $this->jsonParam('uid', 0)));
 	}
 
 	/** → {due: how many are due today or before, dues {message_id: day}} */
 	public function JsonTaskDue()
 	{
-		[$iStatus, $aOut] = self::worker('/task-due', array('accounts' => self::mailboxes()), 10);
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => 'unavailable'));
+		return $this->jsonResponse(__FUNCTION__, \QuokkaLater::dues(self::mailboxes()));
+	}
+
+	/**
+	 * ?QuokkaTimer: every minute from the container's own timer (.docker/quokka/timer.sh), with the key setup.sh made
+	 * for it: snoozed emails back, scheduled ones sent, due-day reminders (Later.php)
+	 */
+	public function Timer(string $sName = '') : bool
+	{
+		\header('Content-Type: application/json; charset=utf-8');
+		$sKey = (string) \getenv('QUOKKA_TIMER_KEY');
+		if (32 > \strlen($sKey) || !\hash_equals($sKey, (string) ($_SERVER['HTTP_X_QUOKKA_TIMER'] ?? ''))) {
+			\MailSo\Base\Http::StatusHeader(401);
+			echo \json_encode(array('error' => 'Unknown key'));
+			return true;
+		}
+		\ignore_user_abort(true);
+		\set_time_limit(300);
+		echo \json_encode(\QuokkaLater::timer());
+		return true;
 	}
 
 	public function JsonPushTest()

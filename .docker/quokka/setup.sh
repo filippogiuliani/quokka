@@ -12,6 +12,9 @@
 #   PUSH_NOTIFICATIONS_SECRET   with your own Dovecot: it posts each new email to Quokka (push_notification, OX
 #                       driver, ox_url = http://dovecot:<this>@quokka:8888/index.php?PushNotificationsNotify) and Quokka notifies
 #                       the devices at once (plugins/push-notifications), instead of the worker; 24+ characters
+#   IMAP_MASTER_USER / IMAP_MASTER_PASSWORD   your own Dovecot's master user (signs in as "address*user"): snoozed
+#                       emails come back and scheduled ones go out also with Quokka closed, and Wombat shows the
+#                       unread counts; without, those happen only while the mailbox is open in Quokka
 #   QUOKKA_OIDC_TOKEN_DOMAINS   domains whose mailboxes open with the Pocket ID token, no password (their IMAP and
 #                       SMTP servers must accept it, e.g. your own Dovecot); space separated, * for all
 set -eu
@@ -141,11 +144,28 @@ cat > "$DATA/configs/plugin-avatars.json" <<'JSON'
 JSON
 chown www-data:www-data "$DATA/configs/plugin-avatars.json"
 FPM=/usr/local/etc/php-fpm.d/php-fpm.conf
-sed -i '/^env\[QUOKKA_/d; /^env\[TZ\]/d' "$FPM"
+sed -i '/^env\[QUOKKA_/d; /^env\[TZ\]/d; /^env\[IMAP_MASTER_/d; /^env\[PUSH_NOTIFICATIONS_/d' "$FPM"
 # (the Pocket ID settings and QUOKKA_SECRET too: they stay in the container, never in the data volume;
 #  TZ: the times of the invitations in emails, as people read them)
 for name in QUOKKA_KOOKA_URL QUOKKA_HUB_URL QUOKKA_HUB_KEY QUOKKA_WORKER_URL QUOKKA_SORTER_URL QUOKKA_OIDC_ISSUER QUOKKA_OIDC_CLIENT_ID QUOKKA_OIDC_CLIENT_SECRET QUOKKA_OIDC_TOKEN_DOMAINS PUSH_NOTIFICATIONS_SECRET \
-            QUOKKA_PUBLIC_URL QUOKKA_SECRET TZ; do
+            QUOKKA_PUBLIC_URL QUOKKA_SECRET QUOKKA_LANGUAGE IMAP_MASTER_USER IMAP_MASTER_PASSWORD TZ; do
     value=$(printenv "$name" | tr -d '"' || true)
     [ -z "$value" ] || printf 'env[%s] = "%s"\n' "$name" "$value" >> "$FPM"
 done
+# the timer (timer.sh, every minute: snooze, scheduled sending, reminders), with a key made new at each start
+head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /run/quokka-timer.key
+chmod 600 /run/quokka-timer.key
+printf 'env[QUOKKA_TIMER_KEY] = "%s"\n' "$(cat /run/quokka-timer.key)" >> "$FPM"
+grep -q '^\[program:quokka-timer\]' /supervisor.conf || cat >> /supervisor.conf <<'CONF'
+
+[program:quokka-timer]
+command=/quokka/timer.sh
+user=root
+autostart=true
+autorestart=true
+startsecs=0
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+stderr_logfile=/dev/stderr
+stderr_logfile_maxbytes=0
+CONF
