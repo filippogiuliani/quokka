@@ -10,7 +10,7 @@
 		</a>
 	</div>
 	<form class="quokka-when-custom" data-bind="submit: pickCustom">
-		<label><span data-bind="text: dayOnly() ? tr('QUOKKA/WHEN_CUSTOM_DAY') : tr('QUOKKA/WHEN_CUSTOM')"></span>
+		<label><span data-bind="text: tr('QUOKKA/WHEN_CUSTOM_DAY')"></span>
 			<input type="datetime-local" data-bind="value: custom, visible: !dayOnly()">
 			<input type="date" data-bind="value: customDay, visible: dayOnly"></label>
 		<button type="submit" class="btn btn-primary" data-bind="text: tr('QUOKKA/WHEN_OK')"></button>

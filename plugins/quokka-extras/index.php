@@ -14,6 +14,7 @@ require_once __DIR__ . '/../quokka-sso/Hub.php';
 require_once __DIR__ . '/Boxes.php';
 require_once __DIR__ . '/Later.php';
 require_once __DIR__ . '/../auto-categories/Classifier.php';
+require_once __DIR__ . '/../send-later/SendLater.php';
 
 class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 {
@@ -115,14 +116,12 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addPartHook('QuokkaHubSummary', 'HubSummary');
 		$this->addPartHook('QuokkaTimer', 'Timer');
 		$this->addHook('main.fabrica', 'MainFabrica');
-		// snooze and scheduled sending (Later.php)
+		// merge (Boxes.php); snooze and send later with Quokka closed (Later.php, plugins/snooze, plugins/send-later)
 		$this->addJsonHook('QuokkaMerge', 'JsonMerge');
 		$this->addHook('json.before-MessageList', 'BeforeMessageList');
 		$this->addHook('json.before-PluginSnoozeMessage', 'BeforeSnooze');
 		$this->addHook('json.after-PluginSnoozeMessage', 'AfterSnooze');
-		$this->addJsonHook('QuokkaScheduleFolder', 'JsonScheduleFolder');
-		$this->addJsonHook('QuokkaSchedule', 'JsonSchedule');
-		$this->addJsonHook('QuokkaScheduled', 'JsonScheduled');
+		$this->addHook('send-later.account', 'SendLaterAccount');
 		// to do: the starred emails, with due dates (Later.php)
 		$this->addJsonHook('QuokkaTasks', 'JsonTasks');
 		$this->addJsonHook('QuokkaTaskSet', 'JsonTaskSet');
@@ -874,30 +873,15 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$oAccount && '' !== $sFolder && $iUntil > 0 && \QuokkaLater::noteSnooze($oAccount->Email(), $sFolder, $iUntil);
 	}
 
-	/** {lang} → {folder}: where the open mailbox keeps the emails to send later (made when missing) */
-	public function JsonScheduleFolder()
+	/** plugins/send-later: an email «from» another of the person's mailboxes leaves through that mailbox */
+	public function SendLaterAccount(string $sFrom, &$oAccount) : void
 	{
-		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::scheduleFolder($oImap,
-			\substr((string) $this->jsonParam('lang', 'it'), 0, 2)), 'none');
-	}
-
-	/** {folder, uid, at, from}: send the email saved there at that time, from that mailbox of the person's */
-	public function JsonSchedule()
-	{
-		$sFrom = $this->ownMailbox('from');
-		if ('' === $sFrom) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
+		foreach (\QuokkaBoxes::accounts() as $sKey => $oBox) {
+			if (0 === \strcasecmp($sKey, $sFrom)) {
+				$oAccount = $oBox;
+				return;
+			}
 		}
-		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::schedule($oImap, $sEmail, $sFrom,
-			\mb_substr((string) $this->jsonParam('folder', ''), 0, 300), (int) $this->jsonParam('uid', 0),
-			\QuokkaLater::when((string) $this->jsonParam('at', ''))), 'none');
-	}
-
-	/** {account?} → {emails [{message_id, at, from, failed}]} */
-	public function JsonScheduled()
-	{
-		$sEmail = $this->ownMailbox();
-		return $this->jsonResponse(__FUNCTION__, '' === $sEmail ? array('error' => 'not_yours') : \QuokkaLater::scheduled($sEmail));
 	}
 
 	/** → {messages [{account, folder, uid, …, due}], failed}: the starred emails of all the person's mailboxes */

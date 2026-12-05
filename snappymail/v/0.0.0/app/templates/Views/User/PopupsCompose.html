@@ -11,7 +11,6 @@
 		<i data-bind="css: {'icon-paper-plane': !sending(), 'icon-spinner': sending()}"></i>
 		<span class="hide-mobile" data-i18n="COMPOSE/BUTTON_SEND"></span>
 	</a>
-	<a class="btn quokka-schedule-btn" href="#" data-bind="click: scheduleClick, css: {disabled: sending}" data-i18n="[title]QUOKKA/SCHEDULE_SEND"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"></path></svg><span class="hide-mobile" data-i18n="QUOKKA/SCHEDULE_SHORT"></span></a>
 	<a class="btn button-save" data-bind="command: saveCommand, tooltipErrorTip: savedErrorDesc, css: {'btn-danger': savedError }">
 		<i class="fontastic" data-bind="css: {'icon-spinner': saving()}">💾</i>
 		<span class="hide-mobile" data-i18n="GLOBAL/SAVE"></span>

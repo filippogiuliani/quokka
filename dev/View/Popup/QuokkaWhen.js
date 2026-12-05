@@ -65,24 +65,6 @@ export class QuokkaWhenPopupView extends AbstractViewPopup {
 			this.customDay(current || isoDay(inDays(1)));
 			return;
 		}
-		this.title(i18n('QUOKKA/WHEN_SEND_TITLE'));
-		const now = new Date(), day = now.getDay(),
-			list = [];
-		if (now.getHours() < 17) {
-			list.push(['QUOKKA/WHEN_LATER_TODAY', at(now, 18)]);
-		}
-		list.push(['QUOKKA/WHEN_TOMORROW_MORNING', at(inDays(1), 8)]);
-		if (kind === 'send') {
-			list.push(['QUOKKA/WHEN_TOMORROW_AFTERNOON', at(inDays(1), 14)]);
-		}
-		if (day >= 1 && day <= 4) {                          // Monday to Thursday: this Saturday
-			list.push(['QUOKKA/WHEN_WEEKEND', at(inDays(6 - day), 9)]);
-		}
-		list.push(['QUOKKA/WHEN_NEXT_WEEK', at(inDays(((8 - day) % 7) || 7), 8)]);   // next Monday
-		const fmt = new Intl.DateTimeFormat(document.documentElement.lang || undefined,
-			{ weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-		this.presets(list.map(([key, date]) => ({ label: i18n(key), when: fmt.format(date), date })));
-		this.custom(localInput(at(inDays(1), 8)));
 	}
 
 	pick(preset) {

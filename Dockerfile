@@ -63,6 +63,7 @@ COPY --chown=root:root plugins/push-notifications /quokka/plugins/push-notificat
 COPY --chown=root:root plugins/simple-rules /quokka/plugins/simple-rules
 COPY --chown=root:root plugins/auto-categories /quokka/plugins/auto-categories
 COPY --chown=root:root plugins/snooze /quokka/plugins/snooze
+COPY --chown=root:root plugins/send-later /quokka/plugins/send-later
 RUN set -eux; \
     chown www-data:www-data /snappymail/include.php; \
     chmod 440 /snappymail/include.php; \

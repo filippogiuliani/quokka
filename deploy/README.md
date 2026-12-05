@@ -27,7 +27,7 @@ The image gets two tags, the commit (e.g. `3a4568e`) and `latest`. To pin a vers
 Nothing runs next to Quokka: what it does in the background happens in its own container.
 - **Categories** (plugins/auto-categories): the new emails of INBOX get one when the webmail loads a list (the first
   time, those of the last 30 days); a category changed by hand teaches the next emails from that sender.
-- **Snooze** (plugins/snooze), **send later, to do** (plugins/quokka-extras, Later.php): a timer in the container looks every minute. To
+- **Snooze** (plugins/snooze), **send later** (plugins/send-later), **to do** (plugins/quokka-extras): a timer in the container looks every minute. To
   do it with Quokka closed it signs in as your own Dovecot's master user (`IMAP_MASTER_USER`,
   [home-mail](home-mail/README.md)); without one, snoozed emails come back and scheduled ones leave while their
   mailbox is open in Quokka.

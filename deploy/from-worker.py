@@ -2,7 +2,8 @@
 Quokka's data folder, so nothing is lost:
 
   - what the categories learned (senders and corrections) → storage/<domain>/<user>/auto-categories-brain
-  - snoozed and scheduled emails, due dates of "Da fare"   → quokka-later/<sha1 of the address>.json
+  - snoozed emails, due dates of "Da fare"                → quokka-later/<sha1 of the address>.json
+  - scheduled emails                                      → send-later/<sha1 of the address>.json
   - merged mailboxes                                       → storage/<domain>/<main user>/quokka-merge
   - the rules and automatic replies the worker applied: printed, to type again in Settings → Regole (they become
     the mailbox's Sieve script)
@@ -85,21 +86,24 @@ def main(db, out, force=False):
         if senders or examples:
             write(storage(out, account, 'auto-categories-brain'), {'senders': senders, 'examples': examples}, force)
 
-        later = {'email': account, 'snoozed': {}, 'scheduled': {}, 'tasks': {}, 'at': 0}
+        later = {'email': account, 'snoozed': {}, 'tasks': {}, 'at': 0}
+        send = {'email': account, 'scheduled': {}, 'at': 0}
         if table(conn, 'snoozed'):
             for r in conn.execute('SELECT message_id, folder, until FROM snoozed WHERE account = ?', (account,)):
                 later['snoozed'][r['message_id']] = {'folder': shown(r['folder']), 'until': unix(r['until'])}
         if table(conn, 'scheduled'):
             for r in conn.execute('SELECT * FROM scheduled WHERE account = ?', (account,)):
-                later['scheduled'][r['message_id']] = {'folder': shown(r['folder']), 'from': r['send_from'],
+                send['scheduled'][r['message_id']] = {'folder': shown(r['folder']), 'from': r['send_from'],
                                                        'at': unix(r['at']), 'tries': r['tries'], 'failed': bool(r['failed']),
                                                        'sent': bool(r['sent']) if 'sent' in r.keys() else False}
         if table(conn, 'task'):
             for r in conn.execute('SELECT message_id, due, subject, reminded FROM task WHERE account = ?', (account,)):
                 later['tasks'][r['message_id']] = {'due': r['due'], 'subject': r['subject'], 'reminded': bool(r['reminded'])}
-        if later['snoozed'] or later['scheduled'] or later['tasks']:
-            name = hashlib.sha1(account.strip().lower().encode()).hexdigest() + '.json'
+        name = hashlib.sha1(account.strip().lower().encode()).hexdigest() + '.json'
+        if later['snoozed'] or later['tasks']:
             write(os.path.join(out, 'quokka-later', name), later, force)
+        if send['scheduled']:
+            write(os.path.join(out, 'send-later', name), send, force)
 
     if table(conn, 'merge'):
         into = {}

@@ -1,14 +1,12 @@
 <?php
 /**
- * Snooze, scheduled sending and the due dates of "Da fare", without a service of their own.
+ * What Quokka does at a time, without a service of its own: the due dates of "Da fare", and with Quokka closed what
+ * plugins/snooze and plugins/send-later do while it is open.
  *
  * Snooze is plugins/snooze's (upstream): the email gets Snoozed_<time> and goes to its folder ("Posticipate" here,
  * see SnoozeFolder in index.php); it comes back when a message list loads. Here: also with Quokka closed (the timer).
  *
- * Scheduled sending: Quokka saves the email (as a draft: Bcc and attachments included) in "Programmate" ("Scheduled")
- * and says when, and from which of the person's mailboxes. At that time it is sent through that mailbox's SMTP server,
- * a copy goes to its Sent folder and it leaves "Programmate". Deleting it from "Programmate" before then is cancelling
- * it. After MAX_TRIES failed sends it is left there, starred. Once it went out it is never sent again.
+ * Send later is plugins/send-later's (SendLater.php); here the timer sends what is due through the master user.
  *
  * To do: a starred email is something to do; IMAP has no due date, so they are kept here; on the due day at
  * REMIND_HOUR the devices of that mailbox get a notification (plugins/push-notifications).
@@ -22,8 +20,7 @@
  */
 class QuokkaLater
 {
-	const FOLDERS = array('snooze' => array('Posticipate', 'Snoozed'), 'schedule' => array('Programmate', 'Scheduled'));
-	const MAX_TRIES = 5;
+	const FOLDERS = array('snooze' => array('Posticipate', 'Snoozed'));
 	const MAX_UIDS = 200;
 	const GIVE_UP_DAYS = 7;         // a snoozed email that cannot come back for this long is forgotten
 	const RUN_EVERY = 30;
@@ -76,17 +73,6 @@ class QuokkaLater
 			'scheduled' => array(), 'tasks' => array(), 'at' => 0);
 	}
 
-	/** An ISO time with its zone → unix time, 0 when it is not one */
-	public static function when(string $sValue) : int
-	{
-		$sValue = \trim($sValue);
-		if (!\preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)$/', $sValue)) {
-			return 0;
-		}
-		$iTime = \strtotime($sValue);
-		return false === $iTime ? 0 : $iTime;
-	}
-
 	/** Now in the container's time zone (TZ, as people read the day and the hour), else the server's */
 	public static function now() : \DateTimeImmutable
 	{
@@ -98,14 +84,9 @@ class QuokkaLater
 		return new \DateTimeImmutable('now', $oZone);
 	}
 
-	private static function iso(int $iTime) : string
-	{
-		return \gmdate('Y-m-d\TH:i:s\Z', $iTime);
-	}
-
 	// ---------- IMAP ----------
 
-	/** The mailbox's snooze or schedule folder (its full name), made and subscribed when missing ('' when not and !$bCreate) */
+	/** The mailbox's snooze folder (its full name), made and subscribed when missing ('' when not and !$bCreate) */
 	public static function folder(\MailSo\Imap\ImapClient $oImap, string $sKind, string $sLang = 'it', bool $bCreate = true) : string
 	{
 		$aNames = \array_map('mb_strtolower', self::FOLDERS[$sKind]);
@@ -263,199 +244,6 @@ class QuokkaLater
 				unset($aData['snoozed'][$sId]);
 			}
 		});
-	}
-
-	// ---------- scheduled sending ----------
-
-	/** {folder}: where this mailbox keeps the emails to send later (made when missing) */
-	public static function scheduleFolder(\MailSo\Imap\ImapClient $oImap, string $sLang) : array
-	{
-		return array('folder' => self::folder($oImap, 'schedule', $sLang));
-	}
-
-	/** The email saved in $sFolder ($iUid) of $sEmail's mailbox goes at $iAt from $sFrom */
-	public static function schedule(\MailSo\Imap\ImapClient $oImap, string $sEmail, string $sFrom, string $sFolder, int $iUid, int $iAt) : array
-	{
-		if (!$iAt || '' === $sFolder || $iUid < 1) {
-			return array('error' => 'invalid');
-		}
-		$oImap->FolderSelect($sFolder);
-		$sId = self::messageIds($oImap, array($iUid))[$iUid] ?? '';
-		if ('' === $sId) {
-			return array('error' => 'no_message_id');
-		}
-		self::change($sEmail, function (array &$aData) use ($sId, $sFolder, $sFrom, $iAt) {
-			$aData['scheduled'][$sId] = array('folder' => $sFolder, 'from' => $sFrom, 'at' => $iAt, 'tries' => 0,
-				'failed' => false, 'sent' => false);
-		});
-		return array('ok' => true);
-	}
-
-	/** {emails [{message_id, at, from, failed}]} */
-	public static function scheduled(string $sEmail) : array
-	{
-		$aOut = array();
-		foreach (self::read($sEmail)['scheduled'] as $sId => $aRow) {
-			empty($aRow['sent']) && $aOut[] = array('message_id' => (string) $sId, 'at' => self::iso((int) $aRow['at']),
-				'from' => $aRow['from'], 'failed' => !empty($aRow['failed']));
-		}
-		\usort($aOut, fn($a, $b) => \strcmp($a['at'], $b['at']));
-		return array('emails' => $aOut);
-	}
-
-	/**
-	 * The scheduled emails saved in this mailbox whose time came: sent. $fSmtp(string $sFrom): a signed-in SMTP client
-	 * of that mailbox; $fImapOf(string $sFrom): an IMAP client of it for the copy in Sent ([client, close it?]).
-	 * Once the server took an email it is marked sent at once: it never goes out twice.
-	 */
-	public static function sendDue(\MailSo\Imap\ImapClient $oImap, string $sEmail, callable $fSmtp, callable $fImapOf) : int
-	{
-		$aRows = self::read($sEmail)['scheduled'];
-		$iSent = 0;
-		foreach ($aRows as $sId => $aRow) {
-			$sId = (string) $sId;
-			if (!empty($aRow['sent'])) {
-				self::takeOut($oImap, $sEmail, $sId, $aRow['folder']);
-				continue;
-			}
-			if (!empty($aRow['failed']) || (int) $aRow['at'] > \time()) {
-				continue;
-			}
-			try {
-				$oImap->FolderSelect($aRow['folder']);
-				$iUid = self::find($oImap, $sId);
-				if (!$iUid) {                       // deleted (cancelled) or moved away: nothing to send
-					self::change($sEmail, function (array &$aData) use ($sId) { unset($aData['scheduled'][$sId]); });
-					continue;
-				}
-				$aFetch = $oImap->Fetch(array('UID', 'BODY.PEEK[]'), (string) $iUid, true);
-				$sRaw = $aFetch ? (string) $aFetch[0]->GetFetchValue('BODY[]') : '';
-				if ('' === $sRaw) {
-					throw new \RuntimeException('fetch');
-				}
-				[$sMessage, $aRcpt, $sMailFrom] = self::outgoing($sRaw);
-				if (!$aRcpt) {
-					throw new \RuntimeException('no recipients');
-				}
-				$oSmtp = $fSmtp($aRow['from']);
-				try {
-					$oSmtp->MailFrom($sMailFrom ?: $aRow['from'], \strlen($sMessage));
-					foreach ($aRcpt as $sTo) {
-						$oSmtp->Rcpt($sTo);
-					}
-					$oSmtp->Data($sMessage);
-				} finally {
-					try {
-						$oSmtp->Disconnect();           // QUIT, then the connection closed
-					} catch (\Throwable $oException) {
-					}
-				}
-			} catch (\Throwable $oException) {
-				\error_log("Quokka: a scheduled email of {$sEmail}: " . $oException->getMessage());
-				$bFailed = (int) ($aRow['tries'] ?? 0) + 1 >= self::MAX_TRIES;
-				self::change($sEmail, function (array &$aData) use ($sId, $bFailed) {
-					if (isset($aData['scheduled'][$sId])) {
-						$aData['scheduled'][$sId]['tries'] = (int) ($aData['scheduled'][$sId]['tries'] ?? 0) + 1;
-						$aData['scheduled'][$sId]['failed'] = $bFailed;
-					}
-				});
-				if ($bFailed && !empty($iUid)) {    // left in the folder, starred: it was not sent
-					try {
-						$oImap->MessageStoreFlag(new \MailSo\Imap\SequenceSet(array($iUid)), array('\\Flagged'),
-							\MailSo\Imap\Enumerations\StoreAction::ADD_FLAGS_SILENT);
-					} catch (\Throwable $oException) {
-					}
-				}
-				continue;
-			}
-			// it went out: from here on nothing sends it again
-			self::change($sEmail, function (array &$aData) use ($sId) {
-				isset($aData['scheduled'][$sId]) && $aData['scheduled'][$sId]['sent'] = true;
-			});
-			$iSent++;
-			self::toSent($sMessage, $aRow['from'], $sEmail, $oImap, $fImapOf);
-			self::takeOut($oImap, $sEmail, $sId, $aRow['folder']);
-		}
-		return $iSent;
-	}
-
-	/** A sent email out of the schedule folder; when it fails it stays marked sent and the next round tries again */
-	private static function takeOut(\MailSo\Imap\ImapClient $oImap, string $sEmail, string $sId, string $sFolder) : void
-	{
-		try {
-			$oImap->FolderSelect($sFolder);
-			$iUid = self::find($oImap, $sId);
-			if ($iUid) {
-				$oUids = new \MailSo\Imap\SequenceSet(array($iUid));
-				$oImap->MessageStoreFlag($oUids, array('\\Deleted'), \MailSo\Imap\Enumerations\StoreAction::ADD_FLAGS_SILENT);
-				$oImap->FolderExpunge($oUids);
-			}
-			self::change($sEmail, function (array &$aData) use ($sId) { unset($aData['scheduled'][$sId]); });
-		} catch (\Throwable $oException) {
-			\error_log("Quokka: a sent scheduled email of {$sEmail} could not leave the folder (tried again): " . $oException->getMessage());
-		}
-	}
-
-	/** A copy of what was sent in the Sent folder of the mailbox it left from (failing here never resends it) */
-	private static function toSent(string $sMessage, string $sFrom, string $sEmail, \MailSo\Imap\ImapClient $oImap, callable $fImapOf) : void
-	{
-		$bOwn = false;
-		$oClient = null;
-		try {
-			[$oClient, $bOwn] = 0 === \strcasecmp($sFrom, $sEmail) ? array($oImap, false) : $fImapOf($sFrom);
-			$sSent = '';
-			foreach ($oClient->FolderList('', '*') as $oFolder) {
-				if ('sent' === $oFolder->Role()) {
-					$sSent = $oFolder->FullName;
-					break;
-				}
-				if (!$sSent && $oFolder->Selectable() && \in_array(\mb_strtolower($oFolder->FullName), \QuokkaBoxes::ROLE_NAMES['sent'], true)) {
-					$sSent = $oFolder->FullName;
-				}
-			}
-			if ($sSent) {
-				$rStream = \fopen('php://memory', 'r+');
-				\fwrite($rStream, $sMessage);
-				\rewind($rStream);
-				$oClient->MessageAppendStream($sSent, $rStream, \strlen($sMessage), array('\\Seen'));
-				\fclose($rStream);
-			}
-		} catch (\Throwable $oException) {
-			\error_log("Quokka: copy in Sent of {$sFrom}: " . $oException->getMessage());
-		} finally {
-			$bOwn && $oClient && $oClient->Disconnect();
-		}
-	}
-
-	/** A saved draft → [the message to send, its recipients, the From address]: no Bcc, no draft headers, today's date */
-	public static function outgoing(string $sRaw) : array
-	{
-		$sRaw = \preg_replace('/\r?\n/', "\r\n", $sRaw);
-		$iCut = \strpos($sRaw, "\r\n\r\n");
-		$sHead = false === $iCut ? $sRaw : \substr($sRaw, 0, $iCut);
-		$sBody = false === $iCut ? '' : \substr($sRaw, $iCut + 4);
-		$aLines = \preg_split('/\r\n(?![ \t])/', $sHead);
-		$aKeep = $aRcpt = array();
-		$sFrom = '';
-		foreach ($aLines as $sLine) {
-			$sName = \strtolower(\trim((string) \strstr($sLine, ':', true)));
-			$sValue = \trim((string) \substr((string) \strstr($sLine, ':'), 1));
-			if (\in_array($sName, array('to', 'cc', 'bcc'), true)) {
-				foreach (new \MailSo\Mime\EmailCollection(\MailSo\Base\Utils::DecodeHeaderValue($sValue)) as $oAddress) {
-					$sAddress = $oAddress->GetEmail(true);
-					\str_contains($sAddress, '@') && !\in_array(\strtolower($sAddress), \array_map('strtolower', $aRcpt), true) && $aRcpt[] = $sAddress;
-				}
-			}
-			if ('from' === $sName) {
-				try {
-					$sFrom = \MailSo\Mime\Email::Parse(\MailSo\Base\Utils::DecodeHeaderValue($sValue))->GetEmail(true);
-				} catch (\Throwable $oException) {
-				}
-			}
-			\in_array($sName, array('bcc', 'x-draft-info', 'date'), true) || $aKeep[] = $sLine;
-		}
-		$aKeep[] = 'Date: ' . \date('r');
-		return array(\implode("\r\n", $aKeep) . "\r\n\r\n" . $sBody, $aRcpt, $sFrom);
 	}
 
 	// ---------- to do ----------
@@ -672,36 +460,53 @@ class QuokkaLater
 	{
 		$aDone = array('woken' => 0, 'sent' => 0, 'reminded' => 0);
 		$sLang = \substr((string) (\getenv('QUOKKA_LANGUAGE') ?: 'it'), 0, 2);
+		$bMaster = (bool) \QuokkaBoxes::master();
 		foreach (\glob(self::dir() . '*.json') ?: array() as $sFile) {
 			$aData = \json_decode((string) \file_get_contents($sFile), true);
 			$sEmail = (string) ($aData['email'] ?? '');
 			if ('' === $sEmail) {
 				continue;
 			}
+			self::toSendLater($sEmail);
 			$aDone['reminded'] += self::remind($sEmail, $sLang);
-			$bWake = self::snoozeDue((array) $aData);
-			$bSend = (bool) \array_filter((array) ($aData['scheduled'] ?? array()),
-				fn($a) => !empty($a['sent']) || (empty($a['failed']) && (int) $a['at'] <= \time()));
-			if ((!$bWake && !$bSend) || !\QuokkaBoxes::master()) {
-				continue;
+			if ($bMaster && self::snoozeDue((array) $aData)) {
+				self::withMaster($sEmail, function ($oImap) use ($sEmail, &$aDone) { $aDone['woken'] += self::wake($oImap, $sEmail); });
 			}
-			try {
-				$oImap = \QuokkaBoxes::masterImap($sEmail);
-				try {
-					$bWake && $aDone['woken'] += self::wake($oImap, $sEmail);
-					$bSend && $aDone['sent'] += self::sendDue($oImap, $sEmail, fn($sFrom) => self::masterSmtp($sFrom),
-						fn($sFrom) => array(\QuokkaBoxes::masterImap($sFrom), true));
-				} finally {
-					$oImap->Disconnect();
-				}
-			} catch (\Throwable $oException) {
-				\error_log("Quokka timer, {$sEmail}: " . $oException->getMessage());
-			}
+		}
+		foreach ($bMaster ? \SendLater::mailboxes() : array() as $sEmail) {
+			\SendLater::pending($sEmail) && self::withMaster($sEmail, function ($oImap) use ($sEmail, &$aDone) {
+				$aDone['sent'] += \SendLater::due($oImap, $sEmail, fn($sFrom) => self::masterSmtp($sFrom),
+					fn($sFrom) => array(\QuokkaBoxes::masterImap($sFrom), true));
+			});
 		}
 		return $aDone;
 	}
 
-	/** In the session of the open mailbox (each message list, at most every RUN_EVERY seconds): what is due of it */
+	private static function withMaster(string $sEmail, callable $fDo) : void
+	{
+		try {
+			$oImap = \QuokkaBoxes::masterImap($sEmail);
+			try {
+				$fDo($oImap);
+			} finally {
+				$oImap->Disconnect();
+			}
+		} catch (\Throwable $oException) {
+			\error_log("Quokka timer, {$sEmail}: " . $oException->getMessage());
+		}
+	}
+
+	/** Emails scheduled before plugins/send-later (kept here): handed to it, once */
+	private static function toSendLater(string $sEmail) : void
+	{
+		$aOld = self::read($sEmail)['scheduled'];
+		if ($aOld) {
+			\SendLater::change($sEmail, function (array &$aData) use ($aOld) { $aData['scheduled'] += $aOld; });
+			self::change($sEmail, function (array &$aData) { $aData['scheduled'] = array(); });
+		}
+	}
+
+	/** In the session of the open mailbox (each message list, at most every RUN_EVERY seconds): snoozed emails due */
 	public static function session() : void
 	{
 		$oActions = \RainLoop\Api::Actions();
@@ -710,35 +515,14 @@ class QuokkaLater
 			return;
 		}
 		$sEmail = $oAccount->Email();
+		self::toSendLater($sEmail);
 		$aData = self::read($sEmail);
-		if (\time() - (int) $aData['at'] < self::RUN_EVERY) {
+		if (\time() - (int) $aData['at'] < self::RUN_EVERY || !self::snoozeDue($aData)) {
 			return;
 		}
 		self::change($sEmail, function (array &$aData) { $aData['at'] = \time(); });
-		$bWake = self::snoozeDue($aData);
-		$bSend = (bool) \array_filter($aData['scheduled'], fn($a) => !empty($a['sent']) || (empty($a['failed']) && (int) $a['at'] <= \time()));
-		if (!$bWake && !$bSend) {
-			return;
-		}
 		[$oImap] = \QuokkaBoxes::imap($oAccount);
-		$bWake && self::wake($oImap, $sEmail);
-		if ($bSend) {
-			$aAccounts = \QuokkaBoxes::accounts();
-			$fAccount = function (string $sFrom) use ($aAccounts) {
-				foreach ($aAccounts as $sKey => $oFrom) {
-					if (0 === \strcasecmp($sKey, $sFrom)) {
-						return $oFrom;
-					}
-				}
-				throw new \RuntimeException($sFrom . ' is not one of the person\'s mailboxes');
-			};
-			self::sendDue($oImap, $sEmail, function (string $sFrom) use ($fAccount, $oActions) {
-				$oSmtp = new \MailSo\Smtp\SmtpClient();
-				$oSmtp->SetLogger($oActions->Logger());
-				$fAccount($sFrom)->SmtpConnectAndLogin($oActions->Plugins(), $oSmtp);
-				return $oSmtp;
-			}, fn($sFrom) => \QuokkaBoxes::imap($fAccount($sFrom)));
-		}
+		self::wake($oImap, $sEmail);
 	}
 
 	/** A signed-in SMTP client of a mailbox through the master user (its domain's SMTP server, e.g. Dovecot's submission) */

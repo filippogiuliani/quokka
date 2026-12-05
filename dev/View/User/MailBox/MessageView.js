@@ -228,9 +228,6 @@ export class MailMessageView extends AbstractViewRight {
 		// Quokka: an invitation (.ics): the event, what is already on then in Kooka, accept / maybe / decline
 		this.invite = inviteCard(currentMessage);
 
-		// Quokka: an email in "Programmate" says when it leaves (quokka-extras/Later.php)
-		this.laterNote = ko.observable(null);
-		currentMessage.subscribe(message => this.loadLaterNote(message));
 		// Quokka: a starred email is something to do (as Outlook's flag): its due date, "Fatto" (Common/TasksPanel.js)
 		this.tr = key => (translateTrigger(), i18n(key));
 		this.taskBar = ko.computed(() => {
@@ -472,23 +469,6 @@ export class MailMessageView extends AbstractViewRight {
 			message.flags.remove('\\flagged');
 			MessagelistUserStore.reload();
 		});
-	}
-
-	loadLaterNote(message) {
-		this.laterNote(null);
-		const name = (message?.folder || '').split(/[./]/).pop().toLowerCase(),
-			bare = id => String(id || '').replace(/^<|>$/g, '').toLowerCase();
-		if (!message || !['programmate', 'scheduled'].includes(name)) return;
-		rl.pluginRemoteRequest((iError, oData) => {
-			const item = (oData?.Result?.emails || []).find(e => bare(e.message_id) === bare(message.messageId));
-			if (!item || currentMessage() !== message) return;
-			const when = new Intl.DateTimeFormat(document.documentElement.lang || undefined,
-				{ weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(item.at));
-			this.laterNote({
-				text: i18n(item.failed ? 'QUOKKA/SCHEDULE_FAILED_NOTE' : 'QUOKKA/SCHEDULED_FOR', { WHEN: when }),
-				failed: !!item.failed
-			});
-		}, 'QuokkaScheduled', {});
 	}
 
 	closeMessage() {

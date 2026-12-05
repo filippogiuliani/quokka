@@ -58,15 +58,12 @@ filters, the rows and the «Category» menu; the emails keep it, so turning it b
   loads. Quokka adds (`plugins/quokka-extras`, hooks on `PluginSnoozeMessage`, `Later.php`): the folder is
   `Posticipate` (`Snoozed` in English), and the timer brings the emails back at that time with Quokka closed too.
   Emails snoozed before (kept by Message-ID) are given the keyword by the timer the first time.
-- **Send later** (the «Later» button next to «Send»): the email is saved as a draft (Bcc and attachments included)
-  in the open mailbox's `Programmate` folder (`Scheduled`); at that time it is sent from the chosen identity's
-  mailbox (Bcc taken out of the headers), a copy goes to its Sent folder and it leaves `Programmate`. Deleting it there
-  before then cancels it; after 5 failed tries it stays there, starred. Once the SMTP server took it, it is marked
-  sent at once: if deleting it from `Programmate` fails, only that is tried again.
-Both find emails again by their Message-ID and are kept in `APP_PRIVATE_DATA/quokka-later/`. What is due is done in
-the mailbox's session (before a message list) and by the container's timer (`.docker/quokka/timer.sh`, every minute,
-`?QuokkaTimer` with a key `setup.sh` makes at each start), which signs in as Dovecot's master user
-(`IMAP_MASTER_USER`). The time choice is `dev/View/Popup/QuokkaWhen.js`.
+- **Send later** is `plugins/send-later` (the «Later» button next to «Send», all in the plugin: its README). The
+  email waits in the open mailbox's `Programmate` folder and leaves from the chosen identity's mailbox (an identity
+  of another of the person's mailboxes: quokka-extras answers its hook `send-later.account`).
+Both are done in the mailbox's session (before a message list) and, with Quokka closed, by the container's timer
+(`.docker/quokka/timer.sh`, every minute, `?QuokkaTimer` with a key `setup.sh` makes at each start, `Later.php`),
+which signs in as Dovecot's master user (`IMAP_MASTER_USER`).
 
 ## To do
 
