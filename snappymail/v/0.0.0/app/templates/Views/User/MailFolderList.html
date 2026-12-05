@@ -45,9 +45,8 @@
 		</div>
 		<!-- /ko -->
 		<!-- /ko -->
-		<!-- Quokka: "Da fare" (the starred emails of every mailbox, with due dates: Common/TasksPanel.js) and Kooka's calendar -->
+		<!-- Quokka: Kooka's calendar; plugins add their links here (quokka-extras: «Da fare») -->
 		<ul class="b-categories quokka-links">
-			<li><a class="quokka-calendar-link quokka-tasks-link" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m8 12 3 3 5-6"></path></svg><span data-bind="text: tasksLabel"></span><b class="quokka-tasks-count" data-bind="visible: tasksDue, text: tasksDue"></b></a></li>
 			<!-- ko if: calendarUrl -->
 			<li><a class="quokka-calendar-link" target="_blank" rel="noopener" data-bind="attr: {href: calendarUrl}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span data-bind="text: calendarLabel"></span></a></li>
 			<!-- /ko -->

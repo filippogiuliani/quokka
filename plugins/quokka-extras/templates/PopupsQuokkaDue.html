@@ -1,0 +1,19 @@
+<!-- «Da fare entro…» (js/Tasks.js) -->
+<header class="quokka-when-head">
+	<h3 data-bind="text: t('WHEN_DUE_TITLE')"></h3>
+	<a href="#" class="close" data-bind="click: close">×</a>
+</header>
+<div class="modal-body quokka-when">
+	<div class="quokka-when-list" data-bind="foreach: presets">
+		<a href="#" class="quokka-when-item" data-bind="click: $parent.pick.bind($parent)">
+			<span data-bind="text: label"></span><small data-bind="text: when"></small>
+		</a>
+	</div>
+	<form class="quokka-when-custom" data-bind="submit: pickCustom">
+		<label><span data-bind="text: t('WHEN_CUSTOM_DAY')"></span><input type="date" data-bind="value: customDay"></label>
+		<button type="submit" class="btn btn-primary" data-bind="text: t('WHEN_OK')"></button>
+	</form>
+	<p class="quokka-when-error" data-bind="visible: error, text: error"></p>
+	<label class="quokka-when-kooka" data-bind="visible: hasKooka"><input type="checkbox" data-bind="checked: kooka"><span data-bind="text: t('WHEN_ALSO_KOOKA')"></span></label>
+	<a href="#" class="quokka-when-clear" data-bind="visible: canClear, click: clearDue, text: t('WHEN_NO_DUE')"></a>
+</div>

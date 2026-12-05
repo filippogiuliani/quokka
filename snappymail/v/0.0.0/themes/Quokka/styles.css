@@ -1571,27 +1571,27 @@ a.quokka-box-item:hover { color: var(--fm-primary) !important; }
 #V-SettingsMenu nav a[data-route="rules"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; }
 #V-SettingsMenu nav a[data-route="push-notifications"]::before, #V-SettingsMenu nav a[data-route="notifications"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; }
 
-/* ---------- "Da fare entro…" (View/Popup/QuokkaWhen.js) ---------- */
-#V-PopupsQuokkaWhen { max-width: 380px; width: calc(100% - 32px); background: var(--fm-surface); border-radius: var(--dialog-border-radius); overflow: hidden; }
-#V-PopupsQuokkaWhen .quokka-when-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
-#V-PopupsQuokkaWhen .quokka-when-head h3 { margin: 0; font-size: 17px; font-weight: 650; color: var(--fm-ink); }
-#V-PopupsQuokkaWhen .quokka-when-head .close { font-size: 22px; color: var(--fm-muted); text-decoration: none; }
-#V-PopupsQuokkaWhen .quokka-when { padding: 4px 12px 16px; }
-#V-PopupsQuokkaWhen .quokka-when-item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px; border-radius: 10px; color: var(--fm-ink); text-decoration: none; }
-#V-PopupsQuokkaWhen .quokka-when-item:hover, #V-PopupsQuokkaWhen .quokka-when-item:focus { background: var(--fm-surface-2); }
-#V-PopupsQuokkaWhen .quokka-when-item span { font-weight: 600; }
-#V-PopupsQuokkaWhen .quokka-when-item small { color: var(--fm-muted); font-size: 13px; white-space: nowrap; }
-#V-PopupsQuokkaWhen .quokka-when-custom { display: flex; align-items: flex-end; gap: 8px; margin: 8px 12px 0; padding-top: 12px; border-top: 1px solid var(--fm-line); }
-#V-PopupsQuokkaWhen .quokka-when-custom label { flex: 1; display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; }
-#V-PopupsQuokkaWhen .quokka-when-custom label span { font-size: 12.5px; font-weight: 600; color: var(--fm-muted); }
-#V-PopupsQuokkaWhen .quokka-when-custom input { width: 100%; box-sizing: border-box; height: 38px; margin: 0; padding: 0 10px; border: 1px solid var(--fm-line-strong); border-radius: var(--input-border-radius); background: var(--fm-surface); color: var(--fm-ink); font: inherit; }
-#V-PopupsQuokkaWhen .quokka-when-custom .btn { height: 38px; padding: 0 16px; background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; border-radius: var(--btn-border-radius); font-weight: 600; }
-#V-PopupsQuokkaWhen .quokka-when-error { margin: 8px 12px 0; color: var(--fm-danger); font-size: 13px; }
+/* ---------- "Da fare entro…" (plugins/quokka-extras, js/Tasks.js) ---------- */
+#V-PopupsQuokkaDue { max-width: 380px; width: calc(100% - 32px); background: var(--fm-surface); border-radius: var(--dialog-border-radius); overflow: hidden; }
+#V-PopupsQuokkaDue .quokka-when-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+#V-PopupsQuokkaDue .quokka-when-head h3 { margin: 0; font-size: 17px; font-weight: 650; color: var(--fm-ink); }
+#V-PopupsQuokkaDue .quokka-when-head .close { font-size: 22px; color: var(--fm-muted); text-decoration: none; }
+#V-PopupsQuokkaDue .quokka-when { padding: 4px 12px 16px; }
+#V-PopupsQuokkaDue .quokka-when-item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px; border-radius: 10px; color: var(--fm-ink); text-decoration: none; }
+#V-PopupsQuokkaDue .quokka-when-item:hover, #V-PopupsQuokkaDue .quokka-when-item:focus { background: var(--fm-surface-2); }
+#V-PopupsQuokkaDue .quokka-when-item span { font-weight: 600; }
+#V-PopupsQuokkaDue .quokka-when-item small { color: var(--fm-muted); font-size: 13px; white-space: nowrap; }
+#V-PopupsQuokkaDue .quokka-when-custom { display: flex; align-items: flex-end; gap: 8px; margin: 8px 12px 0; padding-top: 12px; border-top: 1px solid var(--fm-line); }
+#V-PopupsQuokkaDue .quokka-when-custom label { flex: 1; display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; }
+#V-PopupsQuokkaDue .quokka-when-custom label span { font-size: 12.5px; font-weight: 600; color: var(--fm-muted); }
+#V-PopupsQuokkaDue .quokka-when-custom input { width: 100%; box-sizing: border-box; height: 38px; margin: 0; padding: 0 10px; border: 1px solid var(--fm-line-strong); border-radius: var(--input-border-radius); background: var(--fm-surface); color: var(--fm-ink); font: inherit; }
+#V-PopupsQuokkaDue .quokka-when-custom .btn { height: 38px; padding: 0 16px; background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; border-radius: var(--btn-border-radius); font-weight: 600; }
+#V-PopupsQuokkaDue .quokka-when-error { margin: 8px 12px 0; color: var(--fm-danger); font-size: 13px; }
 .quokka-notice { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 10000; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; background: var(--fm-ink); color: var(--fm-bg); font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.2); transition: opacity .5s; }
 .quokka-notice.out { opacity: 0; }
 @media (min-width: 1024px) { .quokka-notice { bottom: 28px; } }
 
-/* ---------- To do: the starred emails (Common/TasksPanel.js) ---------- */
+/* ---------- To do: the starred emails (plugins/quokka-extras, js/Tasks.js) ---------- */
 /* under the mailboxes: the categories, then "Da fare" and the calendar, each group set apart by a line */
 .b-folders .b-content > .b-categories-title { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--fm-line); }
 .b-folders .quokka-links { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fm-line); }
@@ -1637,8 +1637,8 @@ a.quokka-box-item:hover { color: var(--fm-primary) !important; }
 .quokka-task-bar a { font-weight: 600; color: var(--fm-primary); }
 .quokka-task-bar.late { background: var(--fm-danger-soft); }
 .quokka-task-bar.late svg { stroke: var(--fm-danger); }
-#V-PopupsQuokkaWhen .quokka-when-kooka { display: flex; align-items: center; gap: 8px; margin: 12px 12px 0; font-weight: 400; font-size: 13.5px; }
-#V-PopupsQuokkaWhen .quokka-when-clear { display: block; margin: 12px 12px 0; color: var(--fm-danger); font-size: 13.5px; font-weight: 600; }
+#V-PopupsQuokkaDue .quokka-when-kooka { display: flex; align-items: center; gap: 8px; margin: 12px 12px 0; font-weight: 400; font-size: 13.5px; }
+#V-PopupsQuokkaDue .quokka-when-clear { display: block; margin: 12px 12px 0; color: var(--fm-danger); font-size: 13.5px; font-weight: 600; }
 @media (max-width: 1023px) {
 	#quokka-tasks { bottom: calc(64px + env(safe-area-inset-bottom)); border-left: 0; }
 	#quokka-tasks .qt-body { padding: 12px 12px 24px; }

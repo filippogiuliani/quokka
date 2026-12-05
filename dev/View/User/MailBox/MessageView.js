@@ -54,7 +54,6 @@ import { MimeToMessage } from 'Mime/Utils';
 import { MessageModel } from 'Model/Message';
 import { readBill, euros, dayMonth } from 'Common/Bill';
 import { inviteCard } from 'Common/Invite';
-import { editDue, taskDone, dueOf, dueLabel, refreshDue, isLate } from 'Common/TasksPanel';
 
 import { showScreenPopup } from 'Knoin/Knoin';
 import { OpenPgpImportPopupView } from 'View/Popup/OpenPgpImport';
@@ -227,17 +226,6 @@ export class MailMessageView extends AbstractViewRight {
 
 		// Quokka: an invitation (.ics): the event, what is already on then in Kooka, accept / maybe / decline
 		this.invite = inviteCard(currentMessage);
-
-		// Quokka: a starred email is something to do (as Outlook's flag): its due date, "Fatto" (Common/TasksPanel.js)
-		this.tr = key => (translateTrigger(), i18n(key));
-		this.taskBar = ko.computed(() => {
-			const message = currentMessage();
-			if (!message?.isFlagged()) return null;
-			translateTrigger();
-			const due = dueOf(message.messageId || `uid:${message.folder}:${message.uid}`);
-			return { due, text: due ? i18n('QUOKKA/TASK_DUE', { WHEN: dueLabel(due, true) }) : i18n('QUOKKA/TASK_NO_DUE'),
-				late: isLate(due) };
-		});
 
 		// Quokka: an email that may be a scam (Common/Suspicious.js); "Mi fido" is remembered on this device
 		const trustedKey = 'quokka-trusted-senders',
@@ -453,22 +441,6 @@ export class MailMessageView extends AbstractViewRight {
 
 	toggleFullInfo() {
 		this.showFullInfo(!this.showFullInfo());
-	}
-
-	taskDueClick() {
-		const message = currentMessage();
-		message && editDue({ folder: message.folder, uid: message.uid, subject: message.subject(),
-			from: message.from?.[0]?.toLine?.() || '', due: dueOf(message.messageId || `uid:${message.folder}:${message.uid}`) }, () => {
-			message.isFlagged() || message.flags.push('\\flagged');
-		});
-	}
-
-	taskDoneClick() {
-		const message = currentMessage();
-		message && taskDone({ folder: message.folder, uid: message.uid }, () => {
-			message.flags.remove('\\flagged');
-			MessagelistUserStore.reload();
-		});
 	}
 
 	closeMessage() {

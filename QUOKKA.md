@@ -68,7 +68,8 @@ which signs in as Dovecot's master user (`IMAP_MASTER_USER`).
 ## To do
 
 As Outlook's flag: a starred email (IMAP `\Flagged`, which Outlook shows as its flag) is something to do.
-«Da fare» in the column (`dev/Common/TasksPanel.js`, a panel over the mail like the calendar) lists the starred
+«Da fare» in the column (`plugins/quokka-extras/js/Tasks.js`, a panel over the mail like the calendar; what it needs
+of the core is `rl.quokka`, set in `dev/View/User/MailBox/FolderList.js`) lists the starred
 emails of every folder of every mailbox (not Trash and Spam), read on the mail servers (`Later.php`, `FLAGGED`),
 grouped by due date. A due date (the panel, or the bar an open starred email shows) is kept by Message-ID (folder and
 uid when there is none), since IMAP has none: Outlook and phones show the flag, not the date. «Fatto» takes the star

@@ -24,9 +24,11 @@ import { ComposePopupView } from 'View/Popup/Compose';
 import { setExpandedFolder, foldersFilter } from 'Model/FolderCollection';
 import { i18n, translateTrigger } from 'Common/Translator';
 import { ThemeStore } from '../../../Stores/Theme';
-import 'Common/CalendarPanel';      // Quokka: Kooka's calendar in a panel
-import { tasksDue } from 'Common/TasksPanel';   // Quokka: "Da fare", the starred emails
-import { mailboxes, hasMailboxes, openBoxFolder } from 'Common/Mailboxes';
+import { closeCalendar } from 'Common/CalendarPanel';      // Quokka: Kooka's calendar in a panel
+import { mailboxes, hasMailboxes, openBoxFolder, openMessage, loadBoxes } from 'Common/Mailboxes';
+
+// Quokka: what plugins/quokka-extras («Da fare») needs of the core
+rl.quokka = { mailboxes, openMessage, loadBoxes, closeCalendar, leftPanelDisabled, isMobile: ThemeStore.isMobile };
 
 export class MailFolderList extends AbstractViewLeft {
 	constructor() {
@@ -61,8 +63,6 @@ export class MailFolderList extends AbstractViewLeft {
 		// Quokka: Kooka's calendar (when Kooka is there), in a tab of its own
 		this.calendarUrl = SettingsGet('QuokkaCalendarUrl') || '';
 		this.calendarLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/CALENDAR')));
-		this.tasksLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/TASKS')));
-		this.tasksDue = tasksDue;
 		this.mailboxesTitle = ko.computed(() => (translateTrigger(), i18n('QUOKKA/MAILBOXES')));
 
 		addComputablesTo(this, {

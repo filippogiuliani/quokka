@@ -95,6 +95,8 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	{
 		$this->UseLangs(true);      // langs/*.json: the texts, QUOKKA_EXTRAS/…; errors go to the page as ERR_… keys
 		$this->addJs('js/QuokkaExtras.js');
+		$this->addJs('js/Tasks.js');            // «Da fare»
+		$this->addTemplate('templates/PopupsQuokkaDue.html');
 		$this->addTemplate('templates/QuokkaAppsSettingsTab.html');
 		$this->addHook('filter.app-data', 'FilterAppData');
 		$this->addHook('main.content-security-policy', 'ContentSecurityPolicy');
