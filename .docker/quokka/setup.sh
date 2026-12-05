@@ -127,13 +127,13 @@ if [ -d "$DATA/quokka-sso" ]; then
     rm -rf "$DATA/quokka-sso"
     echo "[INFO] Quokka: the old Pocket ID links were deleted: the mailbox password is asked once more on each device"
 fi
-for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars push-notifications simple-rules; do
+for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars push-notifications simple-rules auto-categories; do
     rm -rf "$DATA/plugins/$plugin"
     cp -r "/quokka/plugins/$plugin" "$DATA/plugins/$plugin"
 done
 chown -R www-data:www-data "$DATA/plugins"
 set_ini plugins enable 'On'
-set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars,push-notifications,simple-rules"'
+set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars,push-notifications,simple-rules,auto-categories"'
 # the senders' pictures (list, email, notifications): the contact's photo, the brand's logo (BIMI) and the site's
 # icon, only for emails whose domain signed them (DKIM); not Gravatar (it would tell a third party who writes to us)
 cat > "$DATA/configs/plugin-avatars.json" <<'JSON'

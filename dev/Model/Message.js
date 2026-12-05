@@ -289,7 +289,7 @@ export class MessageModel extends AbstractModel {
 			this.uid);
 	}
 
-	/** Quokka: one category instead of the current one ('' = none). The worker learns from this change. */
+	/** Quokka: one category instead of the current one ('' = none). plugins/auto-categories learns from this change. */
 	setCategory(key) {
 		CATEGORY_KEYS.forEach(k => (k === key) !== this.flags().includes(k) && toggleTag(this, k));
 	}
