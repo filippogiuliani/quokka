@@ -27,7 +27,7 @@ The image gets two tags, the commit (e.g. `3a4568e`) and `latest`. To pin a vers
 Nothing runs next to Quokka: what it does in the background happens in its own container.
 - **Categories** (plugins/auto-categories): the new emails of INBOX get one when the webmail loads a list (the first
   time, those of the last 30 days); a category changed by hand teaches the next emails from that sender.
-- **Snooze, send later, to do** (plugins/quokka-extras, Later.php): a timer in the container looks every minute. To
+- **Snooze** (plugins/snooze), **send later, to do** (plugins/quokka-extras, Later.php): a timer in the container looks every minute. To
   do it with Quokka closed it signs in as your own Dovecot's master user (`IMAP_MASTER_USER`,
   [home-mail](home-mail/README.md)); without one, snoozed emails come back and scheduled ones leave while their
   mailbox is open in Quokka.
@@ -111,7 +111,7 @@ Quokka reads the counts as your Dovecot's master user (`IMAP_MASTER_USER`): with
 
 **Settings → Regole** (plugins/simple-rules) writes the rules and the automatic reply of each mailbox as its Sieve
 script, applied by the mail server as each email arrives: it needs ManageSieve (`SIEVE_HOST`, e.g. your own Dovecot).
-The alarm clock on emails snoozes them, **Più tardi** next to «Invia» sends one later (section 3); the first time,
+The alarm clock on an open email snoozes it (plugins/snooze), **Più tardi** next to «Invia» sends one later (section 3); the first time,
 each mailbox gets the folders `Posticipate` and `Programmate`. Scheduled emails leave through the mailbox's SMTP server
 (`SMTP_HOST`).
 

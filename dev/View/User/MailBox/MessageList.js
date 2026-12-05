@@ -22,7 +22,7 @@ import { i18n, translateTrigger } from 'Common/Translator';
 
 import { dropFilesInFolder } from 'Common/Folders';
 
-import { getFolderFromCacheList, getFolderHashFromCacheList, setFolderETag } from 'Common/Cache';
+import { getFolderFromCacheList, getFolderHashFromCacheList } from 'Common/Cache';
 
 import { AppUserStore } from 'Stores/User/App';
 import { SettingsUserStore } from 'Stores/User/Settings';
@@ -32,8 +32,6 @@ import { MessageUserStore } from 'Stores/User/Message';
 import { MessagelistUserStore } from 'Stores/User/Messagelist';
 import { ThemeStore } from 'Stores/Theme';
 import { initTouchList } from 'Common/TouchList';
-import { snoozeEmails } from 'Common/QuokkaLater';
-import { loadFolders } from 'Model/FolderCollection';
 
 import Remote from 'Remote/User/Fetch';
 
@@ -183,15 +181,6 @@ export class MailMessageList extends AbstractViewRight {
 				const n = this.checkedCount();
 				return 1 === n ? i18n('QUOKKA/SELECTED_ONE') : i18n('QUOKKA/SELECTED_MANY', { COUNT: n });
 			},
-			// Quokka: snooze from the inbox and from one's own folders (not Sent, Drafts, Trash, Spam, nor the snoozed)
-			canSnooze: () => {
-				const f = FolderUserStore.currentFolder(),
-					name = (f?.fullName || '').split(/[./]/).pop().toLowerCase();
-				return !!f && MessagelistUserStore.hasCheckedOrSelected()
-					&& ![FolderType.Sent, FolderType.Drafts, FolderType.Trash, FolderType.Junk].includes(f.type())
-					&& !['posticipate', 'snoozed', 'programmate', 'scheduled'].includes(name);
-			},
-
 			selCanArchive: () => this.archiveCommand.canExecute(),
 			selCanDelete: () => this.deleteCommand.canExecute(),
 
@@ -456,22 +445,6 @@ export class MailMessageList extends AbstractViewRight {
 
 	archiveCommand() {
 		moveMessagesToFolderType(FolderType.Archive);
-	}
-
-	// Quokka: put the selected emails away until a time (they come back to the inbox, unread: quokka-extras/Later.php)
-	snoozeClick() {
-		const folder = FolderUserStore.currentFolderFullName(),
-			uids = [...MessagelistUserStore.listCheckedOrSelectedUidsWithSubMails()];
-		snoozeEmails([{ account: '', folder, uids }], ok => {
-			if (ok) {
-				const gone = new Set(uids.map(String)), open = MessageUserStore.message();
-				open && gone.has(String(open.uid)) && MessageUserStore.message(null);
-				MessagelistUserStore.filter(m => gone.has(String(m.uid))).forEach(m => MessagelistUserStore.remove(m));
-			}
-			setFolderETag(folder, '');
-			MessagelistUserStore.reload();
-			loadFolders();                      // the "Posticipate" folder, made the first time
-		});
 	}
 
 	spamCommand() {

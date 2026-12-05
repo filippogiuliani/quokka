@@ -53,10 +53,11 @@ filters, the rows and the «Category» menu; the emails keep it, so turning it b
 
 - **Rules and automatic reply**: `plugins/simple-rules` (Settings → Rules, per mailbox) writes them as the mailbox's
   Sieve script; the mail server applies them as each email arrives (its README).
-- **Snooze** (`plugins/quokka-extras/Later.php`, the alarm clock on a selection or an open email): the emails move to
-  the mailbox's `Posticipate` folder (`Snoozed` in English, made the first time) and come back to INBOX unread at that
-  time. An open snoozed email says when it comes back and can come back now. One that cannot move yet is tried again
-  (forgotten after a week).
+- **Snooze** is upstream's `plugins/snooze` (the alarm clock on an open email; Italian in its `langs/it.json`): the
+  email gets the keyword `Snoozed_<time>` and moves to the snooze folder, and comes back to INBOX unread when a list
+  loads. Quokka adds (`plugins/quokka-extras`, hooks on `PluginSnoozeMessage`, `Later.php`): the folder is
+  `Posticipate` (`Snoozed` in English), and the timer brings the emails back at that time with Quokka closed too.
+  Emails snoozed before (kept by Message-ID) are given the keyword by the timer the first time.
 - **Send later** (the «Later» button next to «Send»): the email is saved as a draft (Bcc and attachments included)
   in the open mailbox's `Programmate` folder (`Scheduled`); at that time it is sent from the chosen identity's
   mailbox (Bcc taken out of the headers), a copy goes to its Sent folder and it leaves `Programmate`. Deleting it there

@@ -41,7 +41,7 @@ export class QuokkaWhenPopupView extends AbstractViewPopup {
 	}
 
 	/**
-	 * @param {string} kind 'snooze' | 'send' | 'due'
+	 * @param {string} kind 'send' | 'due'
 	 * @param {Function} done called with the chosen Date; for 'due' with the day ('YYYY-MM-DD', '' = none) and {kooka}
 	 * @param {string} current 'due': the due date it has now
 	 */
@@ -65,7 +65,7 @@ export class QuokkaWhenPopupView extends AbstractViewPopup {
 			this.customDay(current || isoDay(inDays(1)));
 			return;
 		}
-		this.title(i18n(kind === 'send' ? 'QUOKKA/WHEN_SEND_TITLE' : 'QUOKKA/WHEN_SNOOZE_TITLE'));
+		this.title(i18n('QUOKKA/WHEN_SEND_TITLE'));
 		const now = new Date(), day = now.getDay(),
 			list = [];
 		if (now.getHours() < 17) {

@@ -2,9 +2,8 @@
 /**
  * Snooze, scheduled sending and the due dates of "Da fare", without a service of their own.
  *
- * Snooze: emails put away until a time go to the mailbox's "Posticipate" folder ("Snoozed" in English; made the first
- * time); at that time they come back to INBOX unread, so they are new again. One taken out of that folder before then
- * simply stays where it was put.
+ * Snooze is plugins/snooze's (upstream): the email gets Snoozed_<time> and goes to its folder ("Posticipate" here,
+ * see SnoozeFolder in index.php); it comes back when a message list loads. Here: also with Quokka closed (the timer).
  *
  * Scheduled sending: Quokka saves the email (as a draft: Bcc and attachments included) in "Programmate" ("Scheduled")
  * and says when, and from which of the person's mailboxes. At that time it is sent through that mailbox's SMTP server,
@@ -55,7 +54,7 @@ class QuokkaLater
 		\flock($rFile, LOCK_EX);
 		try {
 			$aData = \json_decode((string) \stream_get_contents($rFile), true);
-			$aData = (\is_array($aData) ? $aData : array()) + array('email' => $sEmail, 'snoozed' => array(),
+			$aData = (\is_array($aData) ? $aData : array()) + array('email' => $sEmail, 'snoozed' => array(), 'snooze' => array(),
 				'scheduled' => array(), 'tasks' => array(), 'at' => 0);
 			$mResult = $fChange($aData);
 			\ftruncate($rFile, 0);
@@ -73,8 +72,8 @@ class QuokkaLater
 	{
 		$sData = \is_file(self::file($sEmail)) ? (string) \file_get_contents(self::file($sEmail)) : '';
 		$aData = $sData ? \json_decode($sData, true) : null;
-		return (\is_array($aData) ? $aData : array()) + array('email' => $sEmail, 'snoozed' => array(), 'scheduled' => array(),
-			'tasks' => array(), 'at' => 0);
+		return (\is_array($aData) ? $aData : array()) + array('email' => $sEmail, 'snoozed' => array(), 'snooze' => array(),
+			'scheduled' => array(), 'tasks' => array(), 'at' => 0);
 	}
 
 	/** An ISO time with its zone → unix time, 0 when it is not one */
@@ -161,71 +160,101 @@ class QuokkaLater
 	}
 
 	// ---------- snooze ----------
+	// plugins/snooze (upstream) puts Snoozed_<unix time> on an email and moves it to its folder; it brings it back when a
+	// message list loads. Here it comes back with Quokka closed too: the timer, through the master user, does the same.
 
-	/** These emails of $sFolder until $iUntil: {ok, folder, count} or {error} */
-	public static function snooze(\MailSo\Imap\ImapClient $oImap, string $sEmail, string $sFolder, array $aUids, int $iUntil, string $sLang) : array
+	/** plugins/snooze put something in $sFolder until $iUntil: that folder is looked at then */
+	public static function noteSnooze(string $sEmail, string $sFolder, int $iUntil) : void
 	{
-		$aUids = \array_slice(\array_values(\array_unique(\array_filter(\array_map('intval', $aUids), fn($i) => $i > 0))), 0, self::MAX_UIDS);
-		if (!$aUids || '' === $sFolder || $iUntil <= \time()) {
-			return array('error' => 'invalid');
-		}
-		$sTarget = self::folder($oImap, 'snooze', $sLang);
-		$oImap->FolderSelect($sFolder);
-		$aIds = self::messageIds($oImap, $aUids);
-		$aMovable = \array_values(\array_filter($aUids, fn($u) => isset($aIds[$u])));
-		if (!$aMovable) {
-			return array('error' => 'no_message_id');
-		}
-		$oImap->MessageMove($sFolder, $sTarget, new \MailSo\Imap\SequenceSet($aMovable));
-		self::change($sEmail, function (array &$aData) use ($aMovable, $aIds, $sTarget, $iUntil) {
-			foreach ($aMovable as $iUid) {
-				$aData['snoozed'][$aIds[$iUid]] = array('folder' => $sTarget, 'until' => $iUntil);
-			}
+		'' === $sFolder || self::change($sEmail, function (array &$aData) use ($sFolder, $iUntil) {
+			$iNext = (int) ($aData['snooze'][$sFolder] ?? 0);
+			$aData['snooze'][$sFolder] = $iNext ? \min($iNext, $iUntil) : $iUntil;
 		});
-		return array('ok' => true, 'folder' => $sTarget, 'count' => \count($aMovable));
 	}
 
-	/** {emails [{message_id, folder, until}]}: what comes back when (for the email's banner) */
-	public static function snoozed(string $sEmail) : array
+	/** Something to bring back now (or a snooze from before plugins/snooze, to turn into one) */
+	public static function snoozeDue(array $aData) : bool
 	{
-		$aOut = array();
-		foreach (self::read($sEmail)['snoozed'] as $sId => $aRow) {
-			$aOut[] = array('message_id' => (string) $sId, 'folder' => $aRow['folder'], 'until' => self::iso((int) $aRow['until']));
-		}
-		\usort($aOut, fn($a, $b) => \strcmp($a['until'], $b['until']));
-		return array('emails' => $aOut);
+		return !empty($aData['snoozed']) || (bool) \array_filter((array) ($aData['snooze'] ?? array()), fn($i) => (int) $i <= \time());
 	}
 
-	/** Back to INBOX now */
-	public static function unsnooze(\MailSo\Imap\ImapClient $oImap, string $sEmail, string $sId) : array
-	{
-		self::change($sEmail, function (array &$aData) use ($sId) {
-			isset($aData['snoozed'][$sId]) && $aData['snoozed'][$sId]['until'] = 0;
-		});
-		self::wake($oImap, $sEmail);
-		return array('ok' => true);
-	}
-
-	/** The snoozed emails whose time came: back to INBOX, unread. Returns how many */
+	/** As plugins/snooze does: the due emails back to INBOX, unread, with "Snoozed" (came back). Returns how many */
 	public static function wake(\MailSo\Imap\ImapClient $oImap, string $sEmail) : int
 	{
-		$aDue = \array_filter(self::read($sEmail)['snoozed'], fn($a) => (int) $a['until'] <= \time());
-		$aDone = array();
+		self::fromBefore($oImap, $sEmail);
+		$aRead = (array) (self::read($sEmail)['snooze'] ?? array());
+		$aNext = array();
 		$iBack = 0;
-		foreach ($aDue as $sId => $aRow) {
+		foreach ($aRead as $sFolder => $iNext) {
+			$sFolder = (string) $sFolder;
+			if ((int) $iNext > \time()) {
+				continue;
+			}
+			$aNext[$sFolder] = 0;
+			try {
+				$oInfo = $oImap->FolderSelect($sFolder);
+				$aDue = array();
+				if ($oInfo->MESSAGES) {
+					foreach ($oImap->Fetch(array('UID', 'FLAGS'), '1:*', false) as $oResponse) {
+						foreach ((array) ($oResponse->GetFetchValue('FLAGS') ?: array()) as $sFlag) {
+							if (\preg_match('/^snoozed_(\d+)$/i', $sFlag, $m)) {
+								if ((int) $m[1] <= \time()) {
+									$aDue[$sFlag][] = (int) $oResponse->GetFetchValue('UID');
+								} else {
+									$aNext[$sFolder] = $aNext[$sFolder] ? \min($aNext[$sFolder], (int) $m[1]) : (int) $m[1];
+								}
+							}
+						}
+					}
+				}
+				foreach ($aDue as $sFlag => $aUids) {
+					$oUids = new \MailSo\Imap\SequenceSet($aUids);
+					$oImap->MessageStoreFlag($oUids, array($sFlag, '\\Seen'), \MailSo\Imap\Enumerations\StoreAction::REMOVE_FLAGS_SILENT);
+					$oImap->MessageStoreFlag($oUids, array('Snoozed'), \MailSo\Imap\Enumerations\StoreAction::ADD_FLAGS_SILENT);
+					$oImap->MessageMove($sFolder, 'INBOX', $oUids);
+					$iBack += \count($aUids);
+				}
+			} catch (\Throwable $oException) {
+				\error_log("Quokka: snoozed emails of {$sEmail} in {$sFolder} could not come back (tried again): " . $oException->getMessage());
+				$aNext[$sFolder] = \time() + 300;
+			}
+		}
+		$aNext && self::change($sEmail, function (array &$aData) use ($aRead, $aNext) {
+			foreach ($aNext as $sFolder => $iNext) {
+				$iNow = (int) ($aData['snooze'][$sFolder] ?? 0);
+				if ($iNow && $iNow !== (int) $aRead[$sFolder]) {
+					$iNext = $iNext ? \min($iNext, $iNow) : $iNow;          // snoozed again meanwhile
+				}
+				if ($iNext) {
+					$aData['snooze'][$sFolder] = $iNext;
+				} else {
+					unset($aData['snooze'][$sFolder]);
+				}
+			}
+		});
+		return $iBack;
+	}
+
+	/** Emails snoozed before plugins/snooze (kept by Message-ID): given its keyword, so from now on they are its */
+	private static function fromBefore(\MailSo\Imap\ImapClient $oImap, string $sEmail) : void
+	{
+		$aOld = self::read($sEmail)['snoozed'];
+		if (!$aOld) {
+			return;
+		}
+		$aDone = array();
+		foreach ($aOld as $sId => $aRow) {
 			$sId = (string) $sId;
+			$iUntil = \max(\time(), (int) $aRow['until']);
 			try {
 				$oImap->FolderSelect($aRow['folder']);
 				$iUid = self::find($oImap, $sId);
-				if ($iUid) {
-					$oUids = new \MailSo\Imap\SequenceSet(array($iUid));
-					$oImap->MessageStoreFlag($oUids, array('\\Seen'), \MailSo\Imap\Enumerations\StoreAction::REMOVE_FLAGS_SILENT);
-					$oImap->MessageMove($aRow['folder'], 'INBOX', $oUids);
-					$iBack++;
-				}
-				$aDone[] = $sId;                    // back, or taken out of the folder by hand: nothing to do
+				$iUid && $oImap->MessageStoreFlag(new \MailSo\Imap\SequenceSet(array($iUid)), array('Snoozed_' . $iUntil),
+					\MailSo\Imap\Enumerations\StoreAction::ADD_FLAGS_SILENT);
+				$iUid && self::noteSnooze($sEmail, $aRow['folder'], $iUntil);
+				$aDone[] = $sId;                    // or taken out of the folder by hand: nothing to do
 			} catch (\Throwable $oException) {
-				\error_log("Quokka: a snoozed email of {$sEmail} could not come back (tried again): " . $oException->getMessage());
+				\error_log("Quokka: a snoozed email of {$sEmail} could not be handed to plugins/snooze: " . $oException->getMessage());
 				(int) $aRow['until'] < \time() - self::GIVE_UP_DAYS * 86400 && $aDone[] = $sId;
 			}
 		}
@@ -234,7 +263,6 @@ class QuokkaLater
 				unset($aData['snoozed'][$sId]);
 			}
 		});
-		return $iBack;
 	}
 
 	// ---------- scheduled sending ----------
@@ -651,7 +679,7 @@ class QuokkaLater
 				continue;
 			}
 			$aDone['reminded'] += self::remind($sEmail, $sLang);
-			$bWake = (bool) \array_filter((array) ($aData['snoozed'] ?? array()), fn($a) => (int) $a['until'] <= \time());
+			$bWake = self::snoozeDue((array) $aData);
 			$bSend = (bool) \array_filter((array) ($aData['scheduled'] ?? array()),
 				fn($a) => !empty($a['sent']) || (empty($a['failed']) && (int) $a['at'] <= \time()));
 			if ((!$bWake && !$bSend) || !\QuokkaBoxes::master()) {
@@ -687,7 +715,7 @@ class QuokkaLater
 			return;
 		}
 		self::change($sEmail, function (array &$aData) { $aData['at'] = \time(); });
-		$bWake = (bool) \array_filter($aData['snoozed'], fn($a) => (int) $a['until'] <= \time());
+		$bWake = self::snoozeDue($aData);
 		$bSend = (bool) \array_filter($aData['scheduled'], fn($a) => !empty($a['sent']) || (empty($a['failed']) && (int) $a['at'] <= \time()));
 		if (!$bWake && !$bSend) {
 			return;

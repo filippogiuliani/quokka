@@ -7,7 +7,6 @@
 	</div>
 	<div class="btn-group">
 		<a class="btn fontastic" data-bind="visible: archiveAllowed, command: archiveCommand" data-i18n="[title]GLOBAL/TO_ARCHIVE">🗄</a>
-		<a class="btn quokka-snooze-btn" href="#" data-bind="visible: canSnooze, click: snoozeClick" data-i18n="[title]QUOKKA/SNOOZE"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"></path></svg></a>
 		<a class="btn fontastic" data-bind="visible: canMarkAsSpam , command: spamCommand" data-i18n="[title]GLOBAL/TO_SPAM">⚠</a>
 		<a class="btn" data-bind="visible: isSpamFolder, command: notSpamCommand" data-i18n="[title]GLOBAL/NOT_SPAM">
 			<i class="icon-check-mark-circle-two"></i>
@@ -177,11 +176,10 @@
 				<a href="#" class="quokka-task-done" data-bind="click: $root.taskDoneClick.bind($root), text: $root.tr('QUOKKA/TASK_MARK_DONE')"></a>
 			</div>
 			<!-- /ko -->
-			<!-- Quokka: snoozed (back on …) or scheduled (leaves on …) -->
+			<!-- Quokka: scheduled (leaves on …) -->
 			<!-- ko with: $root.laterNote -->
 			<div class="quokka-later-note" data-bind="css: {failed: failed}">
 				<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"></path></svg><span data-bind="text: text"></span>
-				<a href="#" data-bind="visible: action, text: action, click: $root.unsnoozeNow.bind($root)"></a>
 			</div>
 			<!-- /ko -->
 			<!-- Quokka: signs of a scam -->

@@ -1572,9 +1572,9 @@ a.quokka-box-item:hover { color: var(--fm-primary) !important; }
 #V-SettingsMenu nav a[data-route="push-notifications"]::before, #V-SettingsMenu nav a[data-route="notifications"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* ---------- Snooze and send later (Common/QuokkaLater.js, View/Popup/QuokkaWhen.js) ---------- */
-.quokka-snooze-btn svg, .quokka-schedule-btn svg, .quokka-selbar a svg.snooze, .quokka-later-note svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.quokka-snooze-btn:not([style*="none"]), .quokka-schedule-btn { display: inline-flex; align-items: center; gap: 6px; }
-.quokka-snooze-btn svg, .quokka-schedule-btn svg { width: 18px; height: 18px; }
+.quokka-schedule-btn svg, .quokka-later-note svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quokka-schedule-btn { display: inline-flex; align-items: center; gap: 6px; }
+.quokka-schedule-btn svg { width: 18px; height: 18px; }
 #V-PopupsQuokkaWhen { max-width: 380px; width: calc(100% - 32px); background: var(--fm-surface); border-radius: var(--dialog-border-radius); overflow: hidden; }
 #V-PopupsQuokkaWhen .quokka-when-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
 #V-PopupsQuokkaWhen .quokka-when-head h3 { margin: 0; font-size: 17px; font-weight: 650; color: var(--fm-ink); }

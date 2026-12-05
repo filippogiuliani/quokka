@@ -118,9 +118,8 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		// snooze and scheduled sending (Later.php)
 		$this->addJsonHook('QuokkaMerge', 'JsonMerge');
 		$this->addHook('json.before-MessageList', 'BeforeMessageList');
-		$this->addJsonHook('QuokkaSnooze', 'JsonSnooze');
-		$this->addJsonHook('QuokkaSnoozed', 'JsonSnoozed');
-		$this->addJsonHook('QuokkaUnsnooze', 'JsonUnsnooze');
+		$this->addHook('json.before-PluginSnoozeMessage', 'BeforeSnooze');
+		$this->addHook('json.after-PluginSnoozeMessage', 'AfterSnooze');
 		$this->addJsonHook('QuokkaScheduleFolder', 'JsonScheduleFolder');
 		$this->addJsonHook('QuokkaSchedule', 'JsonSchedule');
 		$this->addJsonHook('QuokkaScheduled', 'JsonScheduled');
@@ -843,26 +842,36 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 	}
 
-	/** {account?, folder, uids, until (ISO with its zone), lang} → {ok, folder, count} */
-	public function JsonSnooze()
+	/**
+	 * Before plugins/snooze snoozes: its folder, when the person has none yet, is the one Quokka always used
+	 * ("Posticipate", or "Snoozed" in English: Later.php, made when missing), not a new English "Snoozed"
+	 */
+	public function BeforeSnooze() : void
 	{
-		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::snooze($oImap, $sEmail,
-			\mb_substr((string) $this->jsonParam('folder', 'INBOX'), 0, 300), (array) $this->jsonParam('uids', array()),
-			\QuokkaLater::when((string) $this->jsonParam('until', '')), \substr((string) $this->jsonParam('lang', 'it'), 0, 2)));
+		try {
+			$oManager = $this->Manager();
+			$aSnooze = $oManager->GetUserPluginSettings('snooze');
+			if ('' !== \trim((string) ($aSnooze['SnoozeFolder'] ?? ''))) {
+				return;
+			}
+			$oAccount = \RainLoop\Api::Actions()->getAccountFromToken(false);
+			if ($oAccount) {
+				[$oImap] = \QuokkaBoxes::imap($oAccount);
+				$aSnooze['SnoozeFolder'] = \QuokkaLater::folder($oImap, 'snooze', \substr((string) (\getenv('QUOKKA_LANGUAGE') ?: 'it'), 0, 2));
+				$oManager->SaveUserPluginSettings('snooze', $aSnooze);
+			}
+		} catch (\Throwable $oException) {
+			\error_log('Quokka: the snooze folder: ' . $oException->getMessage());
+		}
 	}
 
-	/** {account?} → {emails [{message_id, folder, until}]} */
-	public function JsonSnoozed()
+	/** plugins/snooze snoozed an email: the timer brings it back at that time even with Quokka closed (Later.php) */
+	public function AfterSnooze(&$aResponse) : void
 	{
-		$sEmail = $this->ownMailbox();
-		return $this->jsonResponse(__FUNCTION__, '' === $sEmail ? array('error' => 'not_yours') : \QuokkaLater::snoozed($sEmail));
-	}
-
-	/** {account?, message_id}: back to the inbox now */
-	public function JsonUnsnooze()
-	{
-		return $this->withMailbox(__FUNCTION__, fn($sEmail, $oImap) => \QuokkaLater::unsnooze($oImap, $sEmail,
-			\mb_substr((string) $this->jsonParam('message_id', ''), 0, 500)));
+		$oAccount = \RainLoop\Api::Actions()->getAccountFromToken(false);
+		$sFolder = (string) ($aResponse['Result']['folder'] ?? '');
+		$iUntil = (int) $this->jsonParam('until', 0);
+		$oAccount && '' !== $sFolder && $iUntil > 0 && \QuokkaLater::noteSnooze($oAccount->Email(), $sFolder, $iUntil);
 	}
 
 	/** {lang} → {folder}: where the open mailbox keeps the emails to send later (made when missing) */
