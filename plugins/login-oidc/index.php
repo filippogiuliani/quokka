@@ -96,6 +96,8 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 			$P('token_domains')->SetLabel('Domains signing in with the token')->SetType($T::STRING)
 				->SetPlaceholder('example.com example.org')
 				->SetDescription('Mailboxes of these domains (space separated, * for all) open with the provider\'s token (OAUTHBEARER/XOAUTH2), no password: their IMAP and SMTP servers must accept it (Dovecot, Stalwart…). Their address is the email the provider gives; no additional accounts with them. The others keep the password, given once per device.'),
+			$P('mailbox_claim')->SetLabel('Mailbox claim')->SetType($T::STRING)->SetPlaceholder('email')
+				->SetDescription('The claim with the person\'s mailbox address, when it is not their email at the provider (e.g. a custom claim "mailbox" in Pocket ID, released with the profile scope; for the token, the mail server must read the same claim). Empty: email. A person without it: their email.'),
 			$P('secret')->SetLabel('Server secret')->SetType($T::PASSWORD)
 				->SetDescription('At least 32 random characters (openssl rand -hex 32). Better: leave empty and set the environment variable LOGIN_OIDC_SECRET, so a copy of the data folder alone does not have it.')
 		);
@@ -115,6 +117,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 				'public_url' => \trim((string) $oConfig->Get('plugin', 'public_url', '')),
 				'secret' => \trim((string) \getenv('LOGIN_OIDC_SECRET')) ?: \trim((string) $oConfig->Get('plugin', 'secret', '')),
 				'token_domains' => \strtolower(\trim((string) $oConfig->Get('plugin', 'token_domains', ''))),
+				'mailbox_claim' => \trim((string) $oConfig->Get('plugin', 'mailbox_claim', '')),
 				'redirect_uri' => ''
 			);
 			$this->Manager()->RunHook('login-oidc.settings', array(&$aSettings));
@@ -406,18 +409,19 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aIdentity = array('iss' => (string) ($aDiscovery['issuer'] ?? \rtrim($this->settings()['issuer'], '/')), 'sub' => $sSub,
 			'email' => (string) ($aUser['email'] ?? ''), 'email_verified' => !empty($aUser['email_verified']),
 			'name' => (string) ($aUser['name'] ?? ''));
+		$sMailbox = $this->mailboxOf($aUser);
 
 		// mode A: the mail server takes the provider's token; nothing to ask, on any device
-		if ($aIdentity['email'] && $this->tokenMode($aIdentity['email'])) {
+		if ($sMailbox && $this->tokenMode($sMailbox)) {
 			if (empty($aToken['refresh_token'])) {
 				\SnappyMail\Log::warning('LoginOidc', 'no refresh token from the provider: mode A needs one (offline_access)');
 				return $this->page($this->t('PAGE_FAILED'), '<p>' . $this->t('PAGE_NO_REFRESH') . '</p><p><a class="btn" href="./">' . $this->t('BACK_TO_SIGN_IN') . '</a></p>');
 			}
 			$aDevice = self::device() ?: $this->newDevice();
 			$this->giveDevice($aDevice);
-			$this->save($sSub, $aIdentity['email'], $this->accountSecret($sSub), $aDevice, null, self::tokenOf($aToken));
-			$this->Manager()->RunHook('login-oidc.signed-in', array($aIdentity['email'], $aIdentity));
-			return $this->enter($aIdentity['email'], $this->accountSecret($sSub));
+			$this->save($sSub, $sMailbox, $this->accountSecret($sSub), $aDevice, null, self::tokenOf($aToken));
+			$this->Manager()->RunHook('login-oidc.signed-in', array($sMailbox, $aIdentity));
+			return $this->enter($sMailbox, $this->accountSecret($sSub));
 		}
 
 		$aDevice = self::device();
@@ -438,7 +442,7 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 			// the mailbox password was changed at the provider: the new one, kept again for this device
 			return $this->linkForm($sTicket, $aLinked['email'], $aIdentity['name'], '', null, true, false, true);
 		}
-		return $this->linkForm($sTicket, $aIdentity['email'], $aIdentity['name'], '', null, $aStored && !empty($aStored['devices']),
+		return $this->linkForm($sTicket, $sMailbox, $aIdentity['name'], '', null, $aStored && !empty($aStored['devices']),
 			$aStored && !empty($aStored['devices']) && !empty($aStored['pairing']));
 	}
 
@@ -523,6 +527,15 @@ class LoginOidcPlugin extends \RainLoop\Plugins\AbstractPlugin
 			$bRefused && \SnappyMail\Log::notice('LoginOidc', 'the copy kept for this device of ' . $sEmail . ' is refused: password changed?');
 			return $bRefused;
 		}
+	}
+
+	/** The person's mailbox address: the claim set in "mailbox_claim" (set by the provider's admin), else their email.
+	 *  The identity keeps the email: other plugins (login-oidc.signed-in) know the person by it */
+	private function mailboxOf(array $aUser) : string
+	{
+		$sClaim = $this->settings()['mailbox_claim'];
+		$sMailbox = ('' !== $sClaim && 'email' !== $sClaim && \is_string($aUser[$sClaim] ?? null)) ? \trim($aUser[$sClaim]) : '';
+		return \str_contains($sMailbox, '@') ? $sMailbox : (string) ($aUser['email'] ?? '');
 	}
 
 	// ---------- mode A: the provider's token as the mailbox's credential ----------

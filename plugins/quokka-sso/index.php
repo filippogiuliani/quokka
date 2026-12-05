@@ -55,6 +55,7 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 			'public_url' => $sPublic,
 			'secret' => self::env('QUOKKA_SECRET'),
 			'token_domains' => \strtolower(self::env('QUOKKA_OIDC_TOKEN_DOMAINS')),
+			'mailbox_claim' => self::env('QUOKKA_OIDC_MAILBOX_CLAIM'),
 			// the redirect URI registered in Pocket ID before login-oidc: it keeps working (HttpPaths)
 			'redirect_uri' => $sPublic . '?QuokkaSsoCallback'
 		));

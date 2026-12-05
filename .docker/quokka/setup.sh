@@ -17,6 +17,8 @@
 #                       unread counts; without, those happen only while the mailbox is open in Quokka
 #   QUOKKA_OIDC_TOKEN_DOMAINS   domains whose mailboxes open with the Pocket ID token, no password (their IMAP and
 #                       SMTP servers must accept it, e.g. your own Dovecot); space separated, * for all
+#   QUOKKA_OIDC_MAILBOX_CLAIM   the Pocket ID claim with the person's mailbox, when it is not their email there (a
+#                       custom claim, e.g. "mailbox"; Dovecot's username_attribute the same); empty: email
 set -eu
 DATA=/var/lib/snappymail/_data_/_default_
 INI=$DATA/configs/application.ini
@@ -147,7 +149,7 @@ FPM=/usr/local/etc/php-fpm.d/php-fpm.conf
 sed -i '/^env\[QUOKKA_/d; /^env\[TZ\]/d; /^env\[IMAP_MASTER_/d; /^env\[PUSH_NOTIFICATIONS_/d' "$FPM"
 # (the Pocket ID settings and QUOKKA_SECRET too: they stay in the container, never in the data volume;
 #  TZ: the times of the invitations in emails, as people read them)
-for name in QUOKKA_KOOKA_URL QUOKKA_HUB_URL QUOKKA_HUB_KEY QUOKKA_OIDC_ISSUER QUOKKA_OIDC_CLIENT_ID QUOKKA_OIDC_CLIENT_SECRET QUOKKA_OIDC_TOKEN_DOMAINS PUSH_NOTIFICATIONS_SECRET \
+for name in QUOKKA_KOOKA_URL QUOKKA_HUB_URL QUOKKA_HUB_KEY QUOKKA_OIDC_ISSUER QUOKKA_OIDC_CLIENT_ID QUOKKA_OIDC_CLIENT_SECRET QUOKKA_OIDC_TOKEN_DOMAINS QUOKKA_OIDC_MAILBOX_CLAIM PUSH_NOTIFICATIONS_SECRET \
             QUOKKA_PUBLIC_URL QUOKKA_SECRET QUOKKA_LANGUAGE IMAP_MASTER_USER IMAP_MASTER_PASSWORD TZ; do
     value=$(printenv "$name" | tr -d '"' || true)
     [ -z "$value" ] || printf 'env[%s] = "%s"\n' "$name" "$value" >> "$FPM"

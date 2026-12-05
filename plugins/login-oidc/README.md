@@ -75,6 +75,9 @@ have it), else the plugin setting. At least 32 random characters, e.g. `openssl 
 2. Admin panel → Extensions → Login OpenID Connect: issuer (e.g. `https://id.example.com`), client id and secret,
    the provider's name for the button, the webmail's address as people open it; for mode A, the domains whose mail
    server takes the token.
+   When people's email at the provider is not their mailbox (a personal address), "Mailbox claim": a claim the
+   provider's admin sets per person (Pocket ID: a custom claim, e.g. `mailbox`, released with `profile`). For mode A
+   the mail server must read the same claim (Dovecot: `username_attribute`). Who has no such claim uses their email.
 3. `LOGIN_OIDC_SECRET` in the environment of PHP. With PHP-FPM (the official Docker image) the environment is not
    passed on by default (`clear_env`): add `env[LOGIN_OIDC_SECRET] = "…"` to the pool's configuration, or use the
    plugin setting.
