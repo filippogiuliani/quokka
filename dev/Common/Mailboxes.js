@@ -1,5 +1,5 @@
 // Quokka: a person's mailboxes in the column, each with its folders (as Outlook). The folders and unread counts of the
-// mailboxes not shown come from the worker's index (worker/inbox.py, through plugins/quokka-extras: QuokkaBoxes).
+// mailboxes not shown are read from their servers by plugins/quokka-extras (QuokkaBoxes, Boxes.php).
 import ko from 'ko';
 
 import { AccountUserStore } from 'Stores/User/Account';
@@ -55,7 +55,7 @@ const ROLE_ICONS = { inbox: '📥', sent: '📧', drafts: '🗎', junk: '⚠', t
 		return name && UNUSED_OPTION_VALUE !== name && getFolderFromCacheList(name) ? name : '';
 	};
 
-/** The folders of a mailbox that is not the one shown, as the worker saw them: a tree, its system folders first */
+/** The folders of a mailbox that is not the one shown, as its server says: a tree, its system folders first */
 const remoteFolders = email => ko.computed(() => {
 	translateTrigger();
 	const list = boxFolders()[lower(email)] || [{ name: 'INBOX', delim: '', role: 'inbox', unseen: null, selectable: true }];
@@ -110,7 +110,7 @@ export const loadBoxes = () => {
 	timer = setTimeout(() => loadBoxes(), REFRESH);
 	rl.pluginRemoteRequest((iError, oData) => {
 		const r = oData?.Result;
-		if (iError || !r?.available) return;           // the worker does not answer: the column as it was
+		if (iError || !r?.available) return;           // not available: the column as it was
 		boxUnread(Object.fromEntries(Object.entries(r.unread || {}).map(([k, v]) => [lower(k), v])));
 		boxFolders(Object.fromEntries(Object.entries(r.folders || {}).map(([k, v]) => [lower(k), v])));
 	}, 'QuokkaBoxes');

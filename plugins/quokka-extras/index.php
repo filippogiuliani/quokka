@@ -11,6 +11,7 @@
  * Also: which categories each person sees (Settings → Categories), and "Unsubscribe" on newsletters, from their List-Unsubscribe header (RFC 2369, one-click RFC 8058).
  */
 require_once __DIR__ . '/../quokka-sso/Hub.php';
+require_once __DIR__ . '/Boxes.php';
 
 class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 {
@@ -115,7 +116,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaOpenAccount', 'JsonOpenAccount');
 		$this->addJsonHook('QuokkaBoxInfo', 'JsonBoxInfo');
 		$this->addJsonHook('QuokkaBoxRefresh', 'JsonBoxRefresh');
-		// the column: every mailbox of the person with its folders and unread counts (the worker's index, worker/inbox.py)
+		// the column: every mailbox of the person with its folders and unread counts (Boxes.php)
 		$this->addJsonHook('QuokkaBoxes', 'JsonBoxes');
 		// invitations in emails (.ics): what is on in Kooka at that time, saved there, answered to the organiser
 		$this->addJsonHook('QuokkaInvite', 'JsonInvite');
@@ -126,6 +127,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addHook('main.fabrica', 'MainFabrica');
 		// rules, automatic reply, snooze and scheduled sending: done by the worker (worker/rules.py, worker/later.py)
 		$this->addJsonHook('QuokkaMerge', 'JsonMerge');
+		$this->addHook('json.before-MessageList', 'BeforeMessageList');
 		$this->addJsonHook('QuokkaSnooze', 'JsonSnooze');
 		$this->addJsonHook('QuokkaSnoozed', 'JsonSnoozed');
 		$this->addJsonHook('QuokkaUnsnooze', 'JsonUnsnooze');
@@ -216,7 +218,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	 * ?QuokkaHubSummary/<family>&user=<hub id>: Wombat's home asks for the unread emails of that person
 	 * → {linked: false} (never opened Quokka after a Pocket ID sign-in, or not for 90 days)
 	 * | {linked: true, unread: n, mailboxes: [{address, unread}], url}
-	 * Only the counts of the INBOX, as the worker last saw them (it reads every mailbox each minute): no email, no
+	 * Only the counts of the INBOX, read now through the mail server's master user (IMAP_MASTER_USER): no email, no
 	 * subject. Wombat asks only for the person viewing its home, and only when they may use Quokka in that family.
 	 */
 	public function HubSummary(string $sName = '', string $sFamily = '') : bool
@@ -233,25 +235,14 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			echo \json_encode(array('linked' => false));
 			return true;
 		}
-		[$iStatus, $aOut] = self::worker('/inbox', array('accounts' => $aBoxes, 'limit' => 1, 'folders' => true), 3);
-		if (200 !== $iStatus) {
+		if (!\QuokkaBoxes::master()) {
 			\MailSo\Base\Http::StatusHeader(502);
-			echo \json_encode(array('error' => 'The worker does not answer'));
+			echo \json_encode(array('error' => 'IMAP_MASTER_USER is not set'));
 			return true;
 		}
 		$aList = array();
-		foreach ($aBoxes as $sBox) {
-			// INBOX's count from the mail server (STATUS), else the worker's index (the last INDEX_DAYS days)
-			$iUnread = null;
-			foreach ($aOut['folders'][$sBox] ?? array() as $aFolder) {
-				if ('inbox' === ($aFolder['role'] ?? '') && null !== ($aFolder['unseen'] ?? null)) {
-					$iUnread = (int) $aFolder['unseen'];
-				}
-			}
-			$iUnread = $iUnread ?? (isset($aOut['unread'][$sBox]) ? (int) $aOut['unread'][$sBox] : null);
-			if (null !== $iUnread) {
-				$aList[] = array('address' => $sBox, 'unread' => $iUnread);
-			}
+		foreach (\QuokkaBoxes::unread($aBoxes) as $sBox => $iUnread) {
+			$aList[] = array('address' => $sBox, 'unread' => $iUnread);
 		}
 		$sUrl = \rtrim(\trim((string) \getenv('QUOKKA_PUBLIC_URL')), '/');
 		echo \json_encode(array('linked' => true, 'unread' => \array_sum(\array_column($aList, 'unread')), 'mailboxes' => $aList,
@@ -883,41 +874,34 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $this->jsonResponse(__FUNCTION__, $aOut);
 	}
 
-	/** Its folders changed: the worker reads them again now, for the column (else at its next round) */
+	/** Its folders changed: the column reads them from the server each time, nothing to refresh (kept for the page) */
 	public function JsonBoxRefresh()
 	{
-		$oAccount = \RainLoop\Api::Actions()->getAccountFromToken();
-		[$iStatus, $aOut] = self::worker('/folders', array('account' => $oAccount->Email()), 30);
-		return $this->jsonResponse(__FUNCTION__, array('ok' => 200 === $iStatus));
+		return $this->jsonResponse(__FUNCTION__, array('ok' => true));
 	}
 
 	// ---------- the column: every mailbox of the person ----------
 
 	/**
-	 * → {available, unread: {mailbox: unread in INBOX}, folders: {mailbox: [folders]}}, for the column.
-	 * Only the mailboxes of the person signed in (main and added) are ever asked for.
+	 * → {available, unread: {mailbox: unread in INBOX}, folders: {mailbox: [folders]}}, for the column, read from each
+	 * mailbox's server now (Boxes.php). Only the mailboxes of the person signed in (main and added) are ever read.
 	 */
 	public function JsonBoxes()
 	{
-		$aBoxes = self::mailboxes();
-		if (!$aBoxes) {
+		if (!self::mailboxes()) {
 			return $this->jsonResponse(__FUNCTION__, array('available' => false));
 		}
-		$aParams = array('accounts' => $aBoxes, 'limit' => 1, 'folders' => true);
-		[$iStatus, $aOut] = self::worker('/inbox', $aParams, 10);
-		if (200 === $iStatus && !empty($aOut['missing'])) {
-			// mailboxes the worker does not read yet (added before Quokka passed them on): pass them on now
-			$this->RegisterMailboxes();
-			[$iStatus, $aOut] = self::worker('/inbox', $aParams, 10);
+		return $this->jsonResponse(__FUNCTION__, array('available' => true) + \QuokkaBoxes::column());
+	}
+
+	/** Merged mailboxes: their new emails into the main INBOX before the list is read (Boxes.php) */
+	public function BeforeMessageList() : void
+	{
+		try {
+			\QuokkaBoxes::mergeAll();
+		} catch (\Throwable $oException) {
+			\error_log('Quokka: merge: ' . $oException->getMessage());
 		}
-		if (200 !== $iStatus) {
-			return $this->jsonResponse(__FUNCTION__, array('available' => false));
-		}
-		return $this->jsonResponse(__FUNCTION__, array(
-			'available' => true,
-			'unread' => $aOut['unread'] ?? array(),
-			'folders' => $aOut['folders'] ?? array()
-		));
 	}
 
 	// ---------- rules, automatic reply, snooze, scheduled sending (the worker does them) ----------
@@ -952,26 +936,40 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	/**
 	 * {account[, merge: 0|1, old: 0|1 | moveOld: 1]} → {into, old, old_left, moved, error, started, main}: an added
-	 * mailbox kept apart or merged into the main one (the worker moves its emails there, merge.py)
+	 * mailbox kept apart or merged into the main one (its emails moved there while the main one is open, Boxes.php)
 	 */
 	public function JsonMerge()
 	{
 		$sAccount = $this->ownMailbox();
-		$sMain = self::mailboxes()[0] ?? '';
+		$oMain = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
+		$sMain = $oMain ? $oMain->Email() : '';
 		if ('' === $sAccount || 0 === \strcasecmp($sAccount, $sMain)) {
 			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
 		}
-		$aData = array('account' => $sAccount);
-		$sPath = '/merge';
+		$aData = \QuokkaBoxes::mergeLoad($oMain);
 		$mMerge = $this->jsonParam('merge', null);
 		if (null !== $mMerge) {
-			$sPath = '/merge-set';
-			$aData['into'] = $mMerge ? $sMain : '';
-			$aData['old'] = (bool) $this->jsonParam('old', 0);
+			if (!$mMerge) {
+				unset($aData[$sAccount]);
+			} else {
+				$aData[$sAccount] = array('into' => $sMain, 'moved' => 0, 'old' => false, 'old_left' => 0, 'error' => '')
+					+ (array) ($aData[$sAccount] ?? array());
+				$aData[$sAccount]['into'] = $sMain;
+				$this->jsonParam('old', 0) && $aData[$sAccount]['old'] = true;
+			}
 		} else if ($this->jsonParam('moveOld', 0)) {
-			$sPath = '/merge-old';
+			if (!isset($aData[$sAccount])) {
+				return $this->jsonResponse(__FUNCTION__, array('error' => 'not_merged'));
+			}
+			$aData[$sAccount]['old'] = true;
 		}
-		return $this->workerJson(__FUNCTION__, $sPath, $aData, 20, array('main' => $sMain));
+		if (null !== $mMerge || $this->jsonParam('moveOld', 0)) {
+			unset($aData['_at']);                       // the first round now
+			\QuokkaBoxes::mergeSave($oMain, $aData);
+			\QuokkaBoxes::mergeAll(true);
+			$aData = \QuokkaBoxes::mergeLoad($oMain);
+		}
+		return $this->jsonResponse(__FUNCTION__, \QuokkaBoxes::mergeStatus($aData[$sAccount] ?? null) + array('main' => $sMain));
 	}
 
 	/** {account?, folder, uids, until (ISO with its zone), lang} → {ok, folder, count} */

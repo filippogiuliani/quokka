@@ -47,7 +47,7 @@ export const boxOf = account => {
 		newName: ko.observable(''),
 		newParent: ko.observable(''),
 		system: Object.fromEntries(ROLES.map(role => [role, ko.observable('')])),
-		// kept apart, or merged into the main mailbox (the worker moves its emails there)
+		// kept apart, or merged into the main mailbox (its emails moved there while the main one is open)
 		merge: {
 			loaded: ko.observable(false),
 			busy: ko.observable(false),
@@ -159,7 +159,7 @@ const mergeError = (box, iError, result) => {
 const loadMerge = async box => {
 	const [iError, result] = await plugin('QuokkaMerge', box.email);
 	if (iError || result?.error) {
-		box.merge.loaded(false);           // the worker not there: nothing to choose
+		box.merge.loaded(false);           // not available: nothing to choose
 		return;
 	}
 	showMerge(box, result);
@@ -196,7 +196,7 @@ export const toggleBox = box => {
 	box.open() && !box.loaded && loadBox(box);
 };
 
-/** After a change of its folders: here, in the column (the worker reads them again) and, for the open mailbox, its tree */
+/** After a change of its folders: here, in the column and, for the open mailbox, its tree */
 const foldersChanged = async box => {
 	await loadFoldersOf(box);
 	isOpen(box.email) && loadFolders();
