@@ -93,8 +93,9 @@
 		}
 		if (compose.emptyToError() || compose.attachmentsInProcessError() || compose.attachmentsInErrorError()) return;
 		SendLaterPopupView.showModal([date => {
-			// an identity of another of the person's mailboxes (a plugin or theme may offer them) leaves from there
-			const from = compose.currentIdentity()?.quokkaAccount || '';
+			// an identity of another of the person's mailboxes leaves from there: another plugin may set
+			// rl.sendLaterFrom(identity) → that mailbox's address ('' the open one)
+			const from = rl.sendLaterFrom?.(compose.currentIdentity()) || '';
 			compose.sendError(false);
 			compose.sending(true);
 			request('SendLaterFolder', { name: t('FOLDER') })

@@ -8,7 +8,7 @@
  * sends it is left there, starred. Once the server took it, it is never sent again.
  *
  * Who sends it: the session of that mailbox (each message list, at most every RUN_EVERY seconds), or anything else
- * that calls due() with its own SMTP and IMAP clients (Quokka: a timer, through the mail server's master user).
+ * that calls due() with its own SMTP and IMAP clients (e.g. a timer, through the mail server's master user).
  *
  * Kept per mailbox in APP_PRIVATE_DATA/send-later/<sha1 of the address>.json; emails are found again by their
  * Message-ID (uids change when an email moves).

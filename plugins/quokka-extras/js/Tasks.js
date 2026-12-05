@@ -7,6 +7,9 @@
  */
 (rl => { if (rl) {
 
+	// plugins/send-later: an identity of another mailbox leaves from that mailbox
+	rl.sendLaterFrom = identity => identity?.quokkaAccount || '';
+
 	const Q = new Proxy({}, { get: (o, key) => rl.quokka?.[key] }),   // set by the core (View/User/MailBox/FolderList.js)
 		t = (key, params) => rl.i18n('QUOKKA_TASKS/' + key, params),
 		lower = s => String(s || '').toLowerCase(),

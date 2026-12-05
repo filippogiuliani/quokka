@@ -14,14 +14,15 @@ took it, it is never sent again. An open scheduled email says when it leaves.
 ## Who sends it
 
 The webmail session of that mailbox: before each message list, at most every 30 seconds. So with the webmail closed
-nothing leaves, unless something else calls `SendLater::due($imap, $email, $smtpOf, $imapOf)` (Quokka does it from a
+nothing leaves, unless something else calls `SendLater::due($imap, $email, $smtpOf, $imapOf)` (e.g. a
 timer, signed in as the mail server's master user).
 
 ## Other mailboxes
 
-An identity whose object has `quokkaAccount` set leaves from that mailbox: the hook `send-later.account (string $from,
-?Account &$account)` must give its account (checked when the email is scheduled, and when it is sent). Without it,
-only the open mailbox's own emails are scheduled.
+Another plugin may set `rl.sendLaterFrom = identity => address` in the browser: an identity it gives an address for
+leaves from that mailbox. The PHP hook `send-later.account (string $from, ?Account &$account)` must then give
+its account (checked when the email is scheduled, and when it is sent). Without them, only the open mailbox's own
+emails are scheduled.
 
 ## What it keeps
 
