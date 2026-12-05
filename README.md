@@ -8,18 +8,20 @@ sent upstream.
 
 ## What it adds
 
-- **Every mailbox in one place**: all of them in the column with their folders, "All mailboxes" (inboxes, Sent,
-  Trash… of every mailbox in one list), switching mailbox without reloading, search across every mailbox and
-  folder; manage the folders and identities of any mailbox, and write from any of them.
-- **Categories**: a small service (the *worker*) tags new emails as bills, school, bank, shipping, account, social,
-  promotions, and learns when someone moves an email to another category. Its word lists are Italian.
+- **Every mailbox in one place**: all of them in the column with their folders and unread counts, switching mailbox
+  without reloading, an added mailbox merged into the main one; manage the folders and identities of any mailbox,
+  and write from any of them.
+- **Categories** (plugin `auto-categories`): new emails are tagged as bills, school, bank, shipping, account, social,
+  promotions when the webmail opens, and it learns when someone moves an email to another category. Its word lists
+  are Italian.
 - **Bills, scams, newsletters**: amount and due date read from a bill; a warning on emails that look like a scam;
   one-click unsubscribe (RFC 8058).
-- **Notifications** of new emails also with the app closed (Web Push, sent by the worker).
-- **Rules, automatic reply, snooze, send later**, done by the worker, so they work with any provider (also one
-  without Sieve) and with the app closed: rules on new emails (move, mark read, star, category), a holiday reply
-  (RFC 3834: never to lists or automatic emails), snoozed emails back in the inbox at a chosen time, emails sent at
-  a chosen time.
+- **Notifications** of new emails also with the app closed (Web Push, plugin `push-notifications`), the moment your
+  own Dovecot delivers them.
+- **Rules and automatic reply** (plugin `simple-rules`): rules anyone can write (move, mark read, star, category) and
+  a holiday reply, saved as the mailbox's Sieve script.
+- **Snooze, send later**: snoozed emails back in the inbox at a chosen time, emails sent at a chosen time, also with
+  the app closed (a timer inside the container).
 - **To do**, as Outlook's flagged emails: the starred emails of every mailbox and folder in one list, with due dates,
   a notification on the day and «Done»; optionally the deadline in Kooka too.
 - **Contacts**: an address book with suggestions while writing (whoever you write to is added), vCard/CSV import
@@ -40,8 +42,8 @@ sent upstream.
 
 ## Running it
 
-Two Docker images, `quokka` and `quokka-worker`: see [deploy/README.md](deploy/README.md) for the stack, the
-settings and the steps. [QUOKKA.md](QUOKKA.md) explains how the code is organised, what changed from SnappyMail and
+One Docker image, `quokka`: see [deploy/README.md](deploy/README.md) for the stack, the settings and the steps;
+[deploy/home-mail](deploy/home-mail/README.md) for the family's own Dovecot next to it. [QUOKKA.md](QUOKKA.md) explains how the code is organised, what changed from SnappyMail and
 how each feature works.
 
 ## Branches

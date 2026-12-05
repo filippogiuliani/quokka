@@ -104,17 +104,9 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaExtrasToPelican', 'JsonToPelican');
 		$this->addJsonHook('QuokkaExtrasToKooka', 'JsonToKooka');
 		$this->addJsonHook('QuokkaExtrasUnsubscribe', 'JsonUnsubscribe');
-		// the worker reads every mailbox people sign in to (categories, notifications): Quokka passes them on
-		$this->addHook('login.success', 'RegisterMailboxes');
-		$this->addHook('json.after-AccountSetup', 'RegisterMailboxes');
-		$this->addJsonHook('QuokkaPushStatus', 'JsonPushStatus');
 		$this->addHook('push-notifications.payload', 'PushPayload');
 		// Settings → Rules (plugins/simple-rules): a rule can give one of the categories
 		$this->addHook('simple-rules.labels', 'RuleLabels');
-		$this->addJsonHook('QuokkaPushSubscribe', 'JsonPushSubscribe');
-		$this->addJsonHook('QuokkaPushUnsubscribe', 'JsonPushUnsubscribe');
-		$this->addJsonHook('QuokkaPushEvery', 'JsonPushEvery');
-		$this->addJsonHook('QuokkaPushTest', 'JsonPushTest');
 		$this->addJsonHook('QuokkaOpenAccount', 'JsonOpenAccount');
 		$this->addJsonHook('QuokkaBoxInfo', 'JsonBoxInfo');
 		$this->addJsonHook('QuokkaBoxRefresh', 'JsonBoxRefresh');
@@ -123,7 +115,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		// invitations in emails (.ics): what is on in Kooka at that time, saved there, answered to the organiser
 		$this->addJsonHook('QuokkaInvite', 'JsonInvite');
 		$this->addJsonHook('QuokkaInviteAnswer', 'JsonInviteAnswer');
-		$this->addTemplate('templates/QuokkaPushSettingsTab.html');
 		// Wombat's home: the unread emails of a person (asked by Wombat with QUOKKA_HUB_KEY, server to server)
 		$this->addPartHook('QuokkaHubSummary', 'HubSummary');
 		$this->addPartHook('QuokkaTimer', 'Timer');
@@ -651,35 +642,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$oActions->SendBuiltMessage($oAccount, $oMessage);
 	}
 
-	// ---------- notifications with Quokka closed: the worker sends them (worker/push.py) ----------
-
-	/** A signed call to the worker's notifications service, on the internal network. [status, data] */
-	private static function worker(string $sPath, array $aData = array(), int $iTimeout = 15) : array
-	{
-		$sSecret = \trim((string) \getenv('QUOKKA_SECRET'));
-		// QUOKKA_SORTER_URL: the name before (the service was called "sorter")
-		$sBase = \rtrim(\trim((string) \getenv('QUOKKA_WORKER_URL')) ?: \trim((string) \getenv('QUOKKA_SORTER_URL'))
-			?: 'http://quokka-worker:8025', '/');
-		if (32 > \strlen($sSecret)) {
-			return array(0, array());
-		}
-		$sBody = $aData ? \json_encode($aData) : '';
-		$sTime = (string) \time();
-		$sSign = \hash_hmac('sha256', "{$sTime}\n{$sPath}\n{$sBody}", \hash('sha256', 'quokka-push|' . $sSecret, true));
-		try {
-			$oRequest = \SnappyMail\HTTP\Request::factory();
-			$oRequest->timeout = $iTimeout;
-			$oRequest->block_private_ips = false;   // the worker is on the stack's own network
-			$oResponse = $oRequest->doRequest($aData ? 'POST' : 'GET', $sBase . $sPath, $sBody, array(
-				'Content-Type: application/json', 'X-Quokka-Time: ' . $sTime, 'X-Quokka-Sign: ' . $sSign
-			));
-		} catch (\Throwable $oException) {
-			\error_log('Quokka notifications: the worker does not answer: ' . $oException->getMessage());
-			return array(0, array());
-		}
-		$aOut = \json_decode((string) ($oResponse->body ?? ''), true);
-		return array($oResponse ? (int) $oResponse->status : 0, \is_array($aOut) ? $aOut : array());
-	}
+	// ---------- the person's mailboxes ----------
 
 	/** The person's mailboxes: the main one, then the added ones */
 	private static function mailboxes() : array
@@ -699,40 +662,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $oAccount ? $oAccount->Email() : '';
 	}
 
-	/**
-	 * The person's mailboxes (the main one and the added ones, with their passwords) to the worker, which keeps them
-	 * sealed with QUOKKA_SECRET and reads them from then on: categories and notifications with nothing to set up.
-	 * At every sign-in and after an account is added or changed; a worker that does not answer never stops a sign-in.
-	 */
-	public function RegisterMailboxes() : void
-	{
-		if (32 > \strlen(\trim((string) \getenv('QUOKKA_SECRET')))) {
-			return;
-		}
-		try {
-			$oActions = \RainLoop\Api::Actions();
-			$oMain = $oActions->getMainAccountFromToken(false);
-			if (!$oMain) {
-				return;
-			}
-			$aBoxes = array($oMain->Email() => $oMain->ImapPass());
-			foreach ($oActions->GetAccounts($oMain) as $aAccount) {
-				$oAccount = \RainLoop\Model\AdditionalAccount::NewInstanceFromTokenArray($oActions, $aAccount);
-				if ($oAccount && \strlen($oAccount->ImapPass())) {
-					$aBoxes[$oAccount->Email()] = $oAccount->ImapPass();
-				}
-			}
-			foreach ($aBoxes as $sEmail => $sPassword) {
-				[$iStatus] = self::worker('/register', array('account' => $sEmail, 'password' => $sPassword), 3);
-				if (0 === $iStatus) {
-					break;   // not there: no point waiting for each mailbox
-				}
-			}
-		} catch (\Throwable $oException) {
-			\error_log('Quokka: mailboxes not passed on to the worker: ' . $oException->getMessage());
-		}
-	}
-
 	/** The categories as labels a rule can give (plugins/simple-rules), named as Quokka names them */
 	public function RuleLabels(array &$aLabels) : void
 	{
@@ -743,14 +672,14 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	}
 
 	/**
-	 * The notifications Dovecot triggers (plugins/push-notifications) as the worker's were: the sender's picture, the
+	 * The notifications Dovecot triggers (plugins/push-notifications): the sender's picture, the
 	 * quokka badge, a tap that opens that email in that mailbox (Quokka switches to it)
 	 */
 	public function PushPayload(array &$aPayload, string $sEmail, array $aEvent) : void
 	{
 		$sBase = (string) \preg_replace('/[?#].*$/', '', (string) \strstr($aPayload['url'] . '#', '#', true));
 		if ('messagenew' !== \strtolower((string) ($aEvent['event'] ?? ''))) {
-			$aPayload['badge'] = $sBase . 'quokka-badge.png';           // another message (the worker's reminders): as it is
+			$aPayload['badge'] = $sBase . 'quokka-badge.png';           // another message (the to-do reminders): as it is
 			return;
 		}
 		$sAddress = '';
@@ -764,60 +693,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aPayload['badge'] = $sBase . 'quokka-badge.png';
 		$iUid = (int) ($aEvent['imap-uid'] ?? 0);
 		$aPayload['url'] = $sBase . '?quokka-account=' . \rawurlencode($sEmail) . '#/mailbox/INBOX' . ($iUid ? '/m' . $iUid : '');
-	}
-
-	/** {endpoint} → {available, watched, every, subscribed, key, mailbox} */
-	public function JsonPushStatus()
-	{
-		[$iKey, $aKey] = self::worker('/key');
-		if (200 !== $iKey || empty($aKey['key'])) {
-			return $this->jsonResponse(__FUNCTION__, array('available' => false));
-		}
-		$aParams = array('account' => self::mailbox(), 'endpoint' => (string) $this->jsonParam('endpoint', ''));
-		[, $aStatus] = self::worker('/status', $aParams);
-		if (empty($aStatus['watched'])) {
-			// signed in before Quokka passed mailboxes on (kept signed in): pass them on now
-			$this->RegisterMailboxes();
-			[, $aStatus] = self::worker('/status', $aParams);
-		}
-		return $this->jsonResponse(__FUNCTION__, array('available' => true, 'key' => $aKey['key'], 'mailbox' => self::mailbox()) + $aStatus);
-	}
-
-	/** {subscription, lang}: this device gets the notifications of this mailbox */
-	public function JsonPushSubscribe()
-	{
-		$aSub = $this->jsonParam('subscription', array());
-		$sUrl = \rtrim(\trim((string) \getenv('QUOKKA_PUBLIC_URL')), '/');
-		if (!$sUrl) {
-			$sUrl = (($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https' ? 'https' : 'http')
-				. '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-		}
-		// every mailbox of the person (main and added) on this device, one test notification at the end naming them
-		$this->RegisterMailboxes();
-		$aBoxes = self::mailboxes();
-		$sCurrent = self::mailbox();
-		$aBase = array('subscription' => \is_array($aSub) ? $aSub : array(), 'url' => $sUrl . '/', 'lang' => (string) $this->jsonParam('lang', 'it'));
-		foreach ($aBoxes as $sEmail) {
-			if ($sEmail !== $sCurrent) {
-				self::worker('/subscribe', array('account' => $sEmail, 'test' => false) + $aBase);
-			}
-		}
-		[$iStatus, $aOut] = self::worker('/subscribe', array('account' => $sCurrent, 'label' => \implode(', ', $aBoxes)) + $aBase);
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => $aOut['error'] ?? 'unavailable'));
-	}
-
-	public function JsonPushUnsubscribe()
-	{
-		// every mailbox on this device, as they were turned on together
-		[$iStatus] = self::worker('/unsubscribe', array('endpoint' => (string) $this->jsonParam('endpoint', '')));
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus);
-	}
-
-	/** {every}: minutes between two notifications of this mailbox (0 = as soon as an email arrives) */
-	public function JsonPushEvery()
-	{
-		[$iStatus, $aOut] = self::worker('/every', array('account' => self::mailbox(), 'every' => (int) $this->jsonParam('every', 5)));
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => $aOut['error'] ?? 'unavailable'));
 	}
 
 	/** {email}: a tap on a notification of another of the person's mailboxes: switch to it ({switched}) */
@@ -1107,9 +982,5 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return true;
 	}
 
-	public function JsonPushTest()
-	{
-		[$iStatus, $aOut] = self::worker('/test', array('account' => self::mailbox(), 'endpoint' => (string) $this->jsonParam('endpoint', '')));
-		return $this->jsonResponse(__FUNCTION__, 200 === $iStatus ? $aOut : array('error' => $aOut['error'] ?? 'unavailable'));
-	}
+
 }

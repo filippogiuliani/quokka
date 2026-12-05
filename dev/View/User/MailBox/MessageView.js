@@ -170,7 +170,7 @@ export class MailMessageView extends AbstractViewRight {
 		// viewer
 		this.viewHash = '';
 
-		// Quokka: the email's category, to change in one step (the worker learns from it)
+		// Quokka: the email's category, to change in one step (plugins/auto-categories learns from it)
 		this.categoryChoices = ko.computed(() => [{ key: '', label: i18n('QUOKKA/CATEGORY_NONE') }].concat(CATEGORIES().map(([key, label]) => ({ key, label }))));
 		// Quokka: a bill's amount, due date and period, and the way to Pelican and Kooka
 		this.billStatus = ko.observable('');
@@ -235,7 +235,7 @@ export class MailMessageView extends AbstractViewRight {
 		this.invite = inviteCard(currentMessage);
 
 		// Quokka: an email in "Posticipate" says when it comes back (and can come back now); one in "Programmate"
-		// when it leaves (worker/later.py)
+		// when it leaves (quokka-extras/Later.php)
 		this.laterNote = ko.observable(null);
 		currentMessage.subscribe(message => this.loadLaterNote(message));
 		// Quokka: a starred email is something to do (as Outlook's flag): its due date, "Fatto" (Common/TasksPanel.js)

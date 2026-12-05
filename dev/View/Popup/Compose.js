@@ -622,7 +622,7 @@ export class ComposePopupView extends AbstractViewPopup {
 	}
 
 	// Quokka: send later. Saved (as a draft: Bcc and attachments too) in the open mailbox's "Programmate" folder;
-	// at that time the worker sends it from the chosen identity's mailbox and puts it in its Sent (worker/later.py)
+	// at that time it is sent from the chosen identity's mailbox and put in its Sent (quokka-extras/Later.php)
 	scheduleClick() {
 		if (this.saving() || this.sending()) return;
 		this.emptyToError(!this.to().trim() && !this.cc().trim() && !this.bcc().trim());

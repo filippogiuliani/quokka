@@ -1,4 +1,4 @@
-// Quokka: the categories the worker puts on the emails, as IMAP keywords (see worker/classify.py)
+// Quokka: the categories plugins/auto-categories puts on the emails, as IMAP keywords (see its Classifier.php)
 import ko from 'ko';
 import { SettingsGet } from 'Common/Globals';
 import { i18n, translateTrigger } from 'Common/Translator';

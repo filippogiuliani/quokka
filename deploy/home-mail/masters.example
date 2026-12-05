@@ -1,4 +1,5 @@
-# The worker's master user: it opens every mailbox as "address*worker". Its password is hashed here
-# (docker exec quokka-dovecot doveadm pw -s ARGON2ID) and encrypted in Quokka's stack (WORKER_MASTER_PASSWORD).
+# Quokka's master user: it opens every mailbox as "address*quokka" (snooze, send later, Wombat's unread counts, the
+# imapsync of the history). Its password is hashed here (docker exec quokka-dovecot doveadm pw -s ARGON2ID) and given
+# to Quokka's stack as it is (IMAP_MASTER_PASSWORD).
 # allow_real_nets: only from the Docker networks (docker network inspect quokka → Subnet, to narrow it down).
-worker:{ARGON2ID}$argon2id$v=19$m=65536,t=3,p=1$…::::::allow_real_nets=172.16.0.0/12
+quokka:{ARGON2ID}$argon2id$v=19$m=65536,t=3,p=1$…::::::allow_real_nets=172.16.0.0/12

@@ -6,7 +6,7 @@ import { SettingsGet } from 'Common/Globals';
 /**
  * Quokka: "when?" for snoozing emails and for sending one later. A few usual times with one tap (later today,
  * tomorrow morning, the weekend, next week), or a day and time of one's choice. The chosen time goes to the
- * callback as a Date; the worker does the rest (worker/later.py).
+ * callback as a Date; quokka-extras/Later.php does the rest.
  */
 const at = (date, hour) => {
 	const d = new Date(date);

@@ -455,7 +455,7 @@ export class MailMessageList extends AbstractViewRight {
 		moveMessagesToFolderType(FolderType.Archive);
 	}
 
-	// Quokka: put the selected emails away until a time (the worker brings them back to the inbox, unread)
+	// Quokka: put the selected emails away until a time (they come back to the inbox, unread: quokka-extras/Later.php)
 	snoozeClick() {
 		const folder = FolderUserStore.currentFolderFullName(),
 			uids = [...MessagelistUserStore.listCheckedOrSelectedUidsWithSubMails()];

@@ -234,7 +234,8 @@ class AutoCategoriesPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	private function load(\RainLoop\Model\Account $oAccount, string $sKey) : array
 	{
-		$sData = \RainLoop\Api::Actions()->StorageProvider()->Get($oAccount,
+		// by address: an added mailbox has its own folder (an account object would put it in the main one's)
+		$sData = \RainLoop\Api::Actions()->StorageProvider()->Get($oAccount->Email(),
 			\RainLoop\Providers\Storage\Enumerations\StorageType::CONFIG, $sKey);
 		$aData = $sData ? \json_decode($sData, true) : null;
 		return \is_array($aData) ? $aData : array();
@@ -242,7 +243,7 @@ class AutoCategoriesPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	private function save(\RainLoop\Model\Account $oAccount, string $sKey, array $aData) : void
 	{
-		\RainLoop\Api::Actions()->StorageProvider()->Put($oAccount,
+		\RainLoop\Api::Actions()->StorageProvider()->Put($oAccount->Email(),
 			\RainLoop\Providers\Storage\Enumerations\StorageType::CONFIG, $sKey, \json_encode($aData));
 	}
 }

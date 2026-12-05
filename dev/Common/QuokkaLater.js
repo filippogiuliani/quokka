@@ -3,7 +3,7 @@ import { showScreenPopup } from 'Knoin/Knoin';
 import { QuokkaWhenPopupView } from 'View/Popup/QuokkaWhen';
 
 /**
- * Quokka: snooze emails and send one later. The worker does both (worker/later.py), also with Quokka closed:
+ * Quokka: snooze emails and send one later. plugins/quokka-extras (Later.php) does both, also with Quokka closed:
  * the snoozed emails wait in the mailbox's "Posticipate" folder and come back to the inbox unread at that time;
  * an email to send later waits in "Programmate" (deleting it there cancels it).
  */
@@ -34,7 +34,7 @@ export const snoozeEmails = (groups, done) => {
 	}]);
 };
 
-/** "when?", then save the email in "Programmate" and tell the worker (dev/View/Popup/Compose.js gives the rest) */
+/** "when?", then save the email in "Programmate" and say when (dev/View/Popup/Compose.js gives the rest) */
 export const chooseSendTime = then => showScreenPopup(QuokkaWhenPopupView, ['send', then]);
 
 export const scheduleFolder = () => new Promise((resolve, reject) => rl.pluginRemoteRequest((iError, oData) => {

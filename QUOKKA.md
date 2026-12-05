@@ -31,59 +31,50 @@ Our changes are small and kept apart, so merges stay easy:
 | The image | `Dockerfile` (upstream's release image, fewer PHP extensions) |
 | Settings at start | `.docker/quokka/setup.sh` |
 
-## The worker
+## Categories
 
-`worker/` is a small Python service (its own image, `quokka-worker`). Every minute it puts a category on the
-new emails of each mailbox in `accounts.json`, as an IMAP keyword: `bills`, `school`, `bank`, `shipping`,
-`account` (sign-ups, password resets, codes, new sign-ins), `social`, `promotions`. Quokka shows them in the left column
-and on the rows, named in the person's language. When someone changes a category in Quokka (the "Category" menu of an
-email), the worker notices at the next round: it remembers the sender (and the whole domain
-after two addresses) and learns the words. Nothing leaves the server. Its rules read Italian mail (the words in `classify.py`); for another language, add words. The passwords in `accounts.json` are encrypted
-with `QUOKKA_SECRET` (`worker/secret.py`; `docker run … quokka-worker encrypt` makes an entry), plain ones are
-refused. With `WORKER_TANG_URL` (a Tang server on another machine, `worker/tang.py`, the McCallum-Relyea exchange
-written in Python) the passwords Quokka passes on are sealed `enc:v2:` with a main key too, which only Tang helps to
-rebuild at each start; until it answers the worker waits and reads nothing (deploy/README.md, "The worker's key").
-Tests: `python -m pytest worker`.
+`plugins/auto-categories` puts a category on the new emails of INBOX, as an IMAP keyword: `bills`, `school`, `bank`,
+`shipping`, `account` (sign-ups, password resets, codes, new sign-ins), `social`, `promotions`. It runs before a
+message list is read (at most every 30 seconds, 50 emails at a time; the first time the last 30 days). Quokka shows
+them in the left column and on the rows, named in the person's language. When someone changes a category (the
+"Category" menu of an email, or any client that sets keywords), it notices at the next look: it remembers the sender
+(and the whole domain after two addresses) and learns the words. Nothing leaves the server; what it learned is in the
+mailbox's storage. Its rules read Italian mail (the words in `Classifier.php`); for another language, add words.
+Tests: `php plugins/auto-categories/tests/classifier_test.php`.
 
 Each person chooses which categories to see in Settings → Categories (`plugins/quokka-extras`, kept in their
 settings and sent with the page as `QuokkaHiddenCategories`). A category turned off disappears from the column, the
-filters, the rows and the «Category» menu; the worker still tags the emails, so turning it back on shows them again.
+filters, the rows and the «Category» menu; the emails keep it, so turning it back on shows them again.
 
 ## Rules, automatic reply, snooze, send later
 
-Done by the worker, not by the mail server: the provider may have no Sieve, and the worker reads
-every mailbox each round anyway, also with Quokka closed. Quokka asks it through `plugins/quokka-extras` (JSON
-`QuokkaRules`, `QuokkaVacation`, `QuokkaSnooze*`, `QuokkaSchedule*`), only for the person's own mailboxes.
-- **Rules** (`worker/rules.py`, Settings → Rules, per mailbox): on each new email of INBOX, every condition given
-  must match (sender, recipients, subject contain a text; case and accents do not count); then move to a folder,
-  mark read, star, give a category. The first rule that moves wins. A moved or read email gives no notification.
-  At the worker's first start nothing old is touched.
-- **Automatic reply** (same page): between two dates, one reply per sender every 7 days, with `Auto-Submitted:
-  auto-replied`; never to lists, bulk, automatic emails, `noreply` addresses, promotions/social, nor when the mailbox
-  is not in To/Cc (RFC 3834). Sent through `SMTP_HOST` with the mailbox's own sign-in.
-- **Snooze** (`worker/later.py`, the alarm clock on a selection or an open email): the emails move to the mailbox's
-  `Posticipate` folder (`Snoozed` in English, made the first time) and come back to INBOX unread at that time, so
-  they notify again. An open snoozed email says when it comes back and can come back now. One that cannot move yet
-  is tried again each round (forgotten after a week); the round does not run the mailbox's rules and the automatic
-  reply again on an email back from snooze (the `woken` table).
+- **Rules and automatic reply**: `plugins/simple-rules` (Settings → Rules, per mailbox) writes them as the mailbox's
+  Sieve script; the mail server applies them as each email arrives (its README).
+- **Snooze** (`plugins/quokka-extras/Later.php`, the alarm clock on a selection or an open email): the emails move to
+  the mailbox's `Posticipate` folder (`Snoozed` in English, made the first time) and come back to INBOX unread at that
+  time. An open snoozed email says when it comes back and can come back now. One that cannot move yet is tried again
+  (forgotten after a week).
 - **Send later** (the «Later» button next to «Send»): the email is saved as a draft (Bcc and attachments included)
-  in the open mailbox's `Programmate` folder (`Scheduled`); at that time the worker sends it from the chosen
-  identity's mailbox (Bcc taken out of the headers), puts a copy in its Sent folder and deletes it from
-  `Programmate`. Deleting it there before then cancels it; after 5 failed tries it stays there, starred. Once the
-  SMTP server took it, it is marked sent at once: if deleting it from `Programmate` fails, only that is tried again.
-Both find emails again by their Message-ID. The time choice is `dev/View/Popup/QuokkaWhen.js`.
+  in the open mailbox's `Programmate` folder (`Scheduled`); at that time it is sent from the chosen identity's
+  mailbox (Bcc taken out of the headers), a copy goes to its Sent folder and it leaves `Programmate`. Deleting it there
+  before then cancels it; after 5 failed tries it stays there, starred. Once the SMTP server took it, it is marked
+  sent at once: if deleting it from `Programmate` fails, only that is tried again.
+Both find emails again by their Message-ID and are kept in `APP_PRIVATE_DATA/quokka-later/`. What is due is done in
+the mailbox's session (before a message list) and by the container's timer (`.docker/quokka/timer.sh`, every minute,
+`?QuokkaTimer` with a key `setup.sh` makes at each start), which signs in as Dovecot's master user
+(`IMAP_MASTER_USER`). The time choice is `dev/View/Popup/QuokkaWhen.js`.
 
 ## To do
 
 As Outlook's flag: a starred email (IMAP `\Flagged`, which Outlook shows as its flag) is something to do.
 «Da fare» in the column (`dev/Common/TasksPanel.js`, a panel over the mail like the calendar) lists the starred
-emails of every folder of every mailbox (not Trash and Spam), read on the mail servers by the worker
-(`worker/tasks.py`, the search of «search everywhere» with `FLAGGED`), grouped by due date. A due date (the panel, or
-the bar an open starred email shows) is kept by the worker by Message-ID (folder and uid when there is none), since IMAP
-has none: Outlook and phones show the flag, not the date. «Fatto» takes the star off and puts `$Completed` (hidden in
-Quokka). A star taken off anywhere drops the due date the next time the list is read. On the due day at 9 (the
-worker's `TZ`) the devices with the notifications on get one (one per device, for all its mailboxes), opening «Da fare». After a Pocket ID sign-in with Kooka,
-«anche in Kooka» puts the deadline there too (`QuokkaExtrasToKooka`, one way: done in Kooka does not take the star off).
+emails of every folder of every mailbox (not Trash and Spam), read on the mail servers (`Later.php`, `FLAGGED`),
+grouped by due date. A due date (the panel, or the bar an open starred email shows) is kept by Message-ID (folder and
+uid when there is none), since IMAP has none: Outlook and phones show the flag, not the date. «Fatto» takes the star
+off and puts `$Completed` (hidden in Quokka). A star taken off anywhere drops the due date the next time the list is
+read. On the due day at 9 (the container's `TZ`) the devices with the notifications on get one, through
+plugins/push-notifications, opening «Da fare». After a Pocket ID sign-in with Kooka, «anche in Kooka» puts the
+deadline there too (`QuokkaExtrasToKooka`, one way: done in Kooka does not take the star off).
 
 ## Contacts
 
@@ -108,7 +99,7 @@ server reads the header again from the mailbox (the page never chooses where to 
 Quokka reads the amount, the due date and the period (`dev/Common/Bill.js`) and offers:
 - **Archive in Pelican**: the PDF attached (or the whole email as .eml) goes to Pelican's import queue, category home;
 - **Reminder in Kooka**: a deadline (category money) on the due date, reminded 3 days before;
-- **Not a bill**: takes the category off (the worker learns from it).
+- **Not a bill**: takes the category off (plugins/auto-categories learns from it).
 
 Quokka is an app of Wombat, like Kooka and Pelican, but it only asks (`plugins/quokka-sso/Hub.php`). After a sign-in
 with Pocket ID it asks Wombat who the person is (`/api/service/whoami`, with the Pocket ID identity) and calls Kooka and
@@ -121,8 +112,8 @@ the link and, for whoever is in more than one family, which one to use.
 
 With the link, the top bar has the family apps' switcher, the same as in the other apps (Wombat's home and the apps the
 person uses in that family). And Quokka answers Wombat once: its home shows the unread emails of the person's
-mailboxes (`?QuokkaHubSummary/<family>&user=<id>`, with the same key; only the counts of the inbox, as the worker last
-saw them). Quokka knows which mailboxes are whose from the last time that person opened it after a Pocket ID sign-in
+mailboxes (`?QuokkaHubSummary/<family>&user=<id>`, with the same key; only the counts of the inbox, read as Dovecot's
+master user, `IMAP_MASTER_USER`). Quokka knows which mailboxes are whose from the last time that person opened it after a Pocket ID sign-in
 (`_data_/_default_/quokka-hub/`, forgotten after 90 days).
 
 ## Sign in with Pocket ID
@@ -134,7 +125,7 @@ a new device gives the password once or, if the person turned it on in Settings 
 QR code scanned by a linked phone (nothing secret stays on the server meanwhile); Settings → Accesso lists the devices. `plugins/quokka-sso/` is only what
 Quokka adds around it (its README): settings from `QUOKKA_*`, the old `?QuokkaSso…` addresses (Pocket ID's redirect
 URI is still `?QuokkaSsoCallback`), the links made before (deleted at the container's start: the password once more per device), Wombat (`Hub.php`), the main
-account changing. The worker keeps its own copy of the passwords to read the mailboxes at night ("The worker": Tang).
+account changing.
 
 ## Under a finger (phone, tablet)
 
@@ -165,7 +156,7 @@ A red box lists the reasons, with «Move to spam» and «I trust this sender» (
 ## Running it
 
 `deploy/docker-compose.yml` is the stack for Portainer, `deploy/.env.example` its settings, `deploy/README.md` the
-steps (images, folders, the worker's mailboxes, NPM, Pocket ID). The settings:
+steps (image, folder, NPM, Pocket ID). The settings:
 
 | Variable | Default | |
 |---|---|---|
@@ -178,6 +169,10 @@ steps (images, folders, the worker's mailboxes, NPM, Pocket ID). The settings:
 | `QUOKKA_OIDC_ISSUER` / `QUOKKA_OIDC_CLIENT_ID` / `QUOKKA_OIDC_CLIENT_SECRET` | — | Pocket ID (callback: `<QUOKKA_PUBLIC_URL>/?QuokkaSsoCallback`) |
 | `QUOKKA_PUBLIC_URL` | — | Quokka's address, e.g. `https://mail.example.it` |
 | `QUOKKA_SECRET` | — | at least 32 random characters (`openssl rand -hex 32`); changing it forgets the Pocket ID links |
+| `SIEVE_HOST` / `SIEVE_PORT` / `SIEVE_SECURITY` | — / `4190` / `starttls` | ManageSieve, for Settings → Rules (plugins/simple-rules) |
+| `PUSH_NOTIFICATIONS_SECRET` | — | your own Dovecot's push to Quokka (plugins/push-notifications), 24+ characters |
+| `QUOKKA_OIDC_TOKEN_DOMAINS` | — | domains whose mailboxes open with the Pocket ID token, no password |
+| `IMAP_MASTER_USER` / `IMAP_MASTER_PASSWORD` | — | Dovecot's master user: snooze and send later with Quokka closed, Wombat's unread counts |
 | `QUOKKA_APP_PATH` | `./` | addresses relative to the page: works at a domain's root and behind a proxy with a prefix (`/proxy/8890/`) |
 | `QUOKKA_TITLE` | `Quokka` | the name on the page |
 | `QUOKKA_LANGUAGE` | `it` | |

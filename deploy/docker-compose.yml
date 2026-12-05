@@ -18,7 +18,7 @@ services:
       SMTP_SECURITY: ${SMTP_SECURITY:-ssl}
       # Quokka's own address, e.g. https://mail.example.it (Pocket ID's callback is <this>/?QuokkaSsoCallback)
       QUOKKA_PUBLIC_URL: ${QUOKKA_PUBLIC_URL:?the https address of Quokka}
-      # the key of what is kept encrypted (Pocket ID links, two-step secrets, the worker's passwords):
+      # the key of what is kept encrypted (Pocket ID links, two-step secrets):
       # at least 32 random characters (openssl rand -hex 32). Only here, never in the data folder; changing it
       # forgets the Pocket ID links and the two-step verification
       QUOKKA_SECRET: ${QUOKKA_SECRET:?at least 32 random characters}
@@ -32,15 +32,16 @@ services:
       QUOKKA_HUB_KEY: ${QUOKKA_HUB_KEY:-}
       # optional: Kooka's calendar inside Quokka for everyone, also without Pocket ID
       QUOKKA_KOOKA_URL: ${QUOKKA_KOOKA_URL:-}
-      # notifications with Quokka closed: the worker sends them (its service on the "quokka" network)
-      QUOKKA_WORKER_URL: ${QUOKKA_WORKER_URL:-http://quokka-worker:8025}
       # with your own Dovecot (home-mail/README.md): the rules and the automatic reply as its Sieve script, the new
-      # emails notified the moment it delivers them, the mailboxes opened with the Pocket ID token (no password)
+      # emails notified the moment it delivers them, the mailboxes opened with the Pocket ID token (no password);
+      # its master user: snoozed emails back and scheduled ones sent also with Quokka closed, Wombat's unread counts
       SIEVE_HOST: ${SIEVE_HOST:-}
       SIEVE_PORT: ${SIEVE_PORT:-4190}
       SIEVE_SECURITY: ${SIEVE_SECURITY:-}
       PUSH_NOTIFICATIONS_SECRET: ${PUSH_NOTIFICATIONS_SECRET:-}
       QUOKKA_OIDC_TOKEN_DOMAINS: ${QUOKKA_OIDC_TOKEN_DOMAINS:-}
+      IMAP_MASTER_USER: ${IMAP_MASTER_USER:-}
+      IMAP_MASTER_PASSWORD: ${IMAP_MASTER_PASSWORD:-}
       QUOKKA_TITLE: ${QUOKKA_TITLE:-Quokka}
       QUOKKA_LANGUAGE: ${QUOKKA_LANGUAGE:-it}
       QUOKKA_ENCRYPTION: ${QUOKKA_ENCRYPTION:-Off}
@@ -50,46 +51,6 @@ services:
       TZ: ${TZ:?your time zone, e.g. Europe/Berlin}
     volumes:
       - ${QUOKKA_DATA:?folder for settings, contacts and caches}:/var/lib/snappymail
-    networks:
-      - quokka
-
-  # Puts a category on the new emails and learns from the changes made in Quokka; applies the rules, sends the
-  # automatic reply and the scheduled emails, brings snoozed emails back. It signs in to each mailbox of
-  # the mailboxes people sign in to in Quokka (Quokka passes them on), and optionally accounts.json (README.md).
-  # It runs as user 1000: on the host, chown 1000:1000 accounts.json and its data folder, chmod 600 the file.
-  worker:
-    image: ${QUOKKA_REGISTRY:?the registry with the images, e.g. registry.example.com}/quokka-worker:${QUOKKA_TAG:-latest}
-    container_name: quokka-worker
-    restart: unless-stopped
-    environment:
-      IMAP_HOST: ${IMAP_HOST:?your mail provider's IMAP server, e.g. imap.example.com}
-      IMAP_PORT: ${IMAP_PORT:-993}
-      IMAP_SECURITY: ${IMAP_SECURITY:-ssl}
-      # the automatic reply (holidays) and the emails scheduled to leave later go out from here, through the
-      # provider's SMTP server with the mailbox's own sign-in
-      SMTP_HOST: ${SMTP_HOST:?your mail provider's SMTP server, e.g. smtp.example.com}
-      SMTP_PORT: ${SMTP_PORT:-465}
-      SMTP_SECURITY: ${SMTP_SECURITY:-ssl}
-      QUOKKA_SECRET: ${QUOKKA_SECRET:?at least 32 random characters}
-      FIRST_DAYS: ${WORKER_FIRST_DAYS:-${SORTER_FIRST_DAYS:-30}}
-      # optional, recommended: a Tang server on ANOTHER machine of the house (README.md, "The worker's key"). The
-      # mailbox passwords then open only with its help: not from a backup, a stolen disk or a stolen machine
-      WORKER_TANG_URL: ${WORKER_TANG_URL:-}
-      # optional: the thumbprint `tang-show-keys` prints on the Tang machine (else the first answer is trusted)
-      WORKER_TANG_THP: ${WORKER_TANG_THP:-}
-      # with your own Dovecot (home-mail/README.md): it opens the mailboxes as its master user (people signing in
-      # with the Pocket ID token have no password), and Quokka notifies through its plugin (the to-do reminders too)
-      IMAP_MASTER_USER: ${WORKER_MASTER_USER:-}
-      IMAP_MASTER_PASSWORD: ${WORKER_MASTER_PASSWORD:-}
-      QUOKKA_PUSH_URL: ${QUOKKA_PUSH_URL:-}
-      PUSH_NOTIFICATIONS_SECRET: ${PUSH_NOTIFICATIONS_SECRET:-}
-      QUOKKA_LANGUAGE: ${QUOKKA_LANGUAGE:-it}
-      TZ: ${TZ:?your time zone, e.g. Europe/Berlin}
-    volumes:
-      # optional: mailboxes nobody opens in Quokka (the others Quokka passes on by itself)
-      # (SORTER_ACCOUNTS, SORTER_DATA: the names before, when the service was called "sorter")
-      - ${WORKER_ACCOUNTS:-${SORTER_ACCOUNTS:-/dev/null}}:/config/accounts.json:ro
-      - ${WORKER_DATA:-${SORTER_DATA:?folder for what it learns}}:/data
     networks:
       - quokka
 

@@ -5,12 +5,13 @@ what arrives is brought home and kept here, on the same machine as Quokka. Then:
 
 - people sign in to Quokka with Pocket ID and **no mailbox password** at all (Dovecot accepts the Pocket ID token);
 - the rules and the automatic reply are the server's (Sieve): applied the moment an email arrives;
-- the notifications leave the moment Dovecot delivers an email (Quokka's push-notifications plugin), not at the
-  worker's next round;
+- the notifications leave the moment Dovecot delivers an email (Quokka's push-notifications plugin);
+- snoozed emails come back and scheduled ones leave also with Quokka closed (Quokka signs in as Dovecot's master
+  user);
 - the provider keeps only what is still on its way.
 
 ```
-provider ──fetchmail (every minute, then removed there)──▶ Dovecot ◀── Quokka, worker, Pelican
+provider ──fetchmail (every minute, then removed there)──▶ Dovecot ◀── Quokka, Pelican
     ▲                                                          │
     └──────── Postfix (signed in as the sender's mailbox) ◀────┘ (what people send, automatic replies)
 ```
@@ -29,7 +30,7 @@ builds the images, two more entries (`folder:image`, as the others):
 
     quokka/deploy/home-mail/postfix:quokka-postfix quokka/deploy/home-mail/fetchmail:quokka-fetchmail
 
-then, with everything committed: `sh ~/push-images.sh quokka quokka-worker quokka-postfix quokka-fetchmail`.
+then, with everything committed: `sh ~/push-images.sh quokka quokka-postfix quokka-fetchmail`.
 
 ## 2. Folders and files on the server
 
@@ -46,7 +47,7 @@ token opens that mailbox. A mailbox read by something else (Pelican) or by a mai
 
     docker run --rm --entrypoint /dovecot/bin/doveadm dovecot/dovecot:2.4.5 pw -s ARGON2ID
 
-**masters**: the worker's master user, with a long random password (`openssl rand -hex 24`), hashed the same way.
+**masters**: Quokka's master user (`quokka`), with a long random password (`openssl rand -hex 24`), hashed the same way.
 `allow_real_nets` keeps it to the Docker networks (`docker network inspect quokka` shows the exact subnet, if you
 want it narrower).
 
@@ -89,20 +90,20 @@ a connection error otherwise; then an `extra_hosts` line in the stack pointing t
 ## 5. The history (once)
 
 Every folder of every mailbox, with its flags and dates, from the provider to Dovecot, with imapsync. It reads the
-provider with each mailbox's password and writes home as the worker's master user; it can be run again (what is
+provider with each mailbox's password and writes home as the master user; it can be run again (what is
 already there is skipped).
 
     docker run --rm --network quokka gilleslamiral/imapsync imapsync \
       --host1 imaps.example.com --ssl1 --user1 casa@example.it --password1 '…' \
-      --host2 dovecot --port2 31143 --user2 'casa@example.it*worker' --password2 '<master password>' \
+      --host2 dovecot --port2 31143 --user2 'casa@example.it*quokka' --password2 '<master password>' \
       --automap --f1f2 'Spam=Junk' --nofoldersizes
 
 For a merged mailbox, two runs into casa's: its INBOX into casa's INBOX with its label (the `\@` is needed), then
 its other folders under a folder with its name:
 
-    … --user1 mario@example.it … --user2 'casa@example.it*worker' … \
+    … --user1 mario@example.it … --user2 'casa@example.it*quokka' … \
       --folder INBOX --regexflag 's/$/ mailbox:mario\@example.it/'
-    … --user1 mario@example.it … --user2 'casa@example.it*worker' … \
+    … --user1 mario@example.it … --user2 'casa@example.it*quokka' … \
       --exclude '^INBOX$' --subfolder2 mario
 
 The switch, when the history is home: run imapsync **once more** for INBOX and Spam of each mailbox with
@@ -124,24 +125,19 @@ In Quokka's variables (`../.env.example`, "your own Dovecot"), then Update the s
     SIEVE_PORT=34190
     SIEVE_SECURITY=none
     PUSH_NOTIFICATIONS_SECRET=<the same as in dovecot.conf>
-    QUOKKA_PUSH_URL=http://quokka:8888/index.php?PushNotificationsNotify
     QUOKKA_OIDC_TOKEN_DOMAINS=example.it
-    WORKER_MASTER_USER=worker
-    WORKER_MASTER_PASSWORD=<encrypted: see below>
-
-The master password encrypted for the worker (address: `worker`, password: the master's):
-
-    docker run --rm -it -e QUOKKA_SECRET=<Quokka's> -e WORKER_TANG_URL=<if you use Tang> registry.example.com/quokka-worker encrypt
+    IMAP_MASTER_USER=quokka
+    IMAP_MASTER_PASSWORD=<the master's password, as in masters before hashing>
 
 What changes for people:
 
 - **Sign-in**: Pocket ID, no password asked any more; the devices that remembered one simply stop using it.
 - **Added mailboxes** (Settings → Accounts) are not available with the token (there would be no password to keep
   them with): what was an added mailbox becomes a merged one (fetchmailrc) or its own Quokka account.
-- **Notifications**: everyone turns them on again in Settings → Notifiche, once per device (the old ones were the
-  worker's). The worker's to-do reminders go to the same devices.
-- **Rules and automatic reply**: as they were, in Settings → Regole. Opening that page once per mailbox (or saving)
-  writes them as Dovecot's Sieve script; from then on Dovecot applies them, the worker no longer does.
+- **Notifications**: everyone turns them on again in Settings → Notifiche, once per device. The to-do reminders go
+  to the same devices.
+- **Rules and automatic reply**: Settings → Regole, written as Dovecot's Sieve script and applied as each email
+  arrives.
 
 ## 7. Pelican
 

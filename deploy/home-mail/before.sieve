@@ -9,7 +9,7 @@ if envelope :detail "to" "junk" {
 }
 
 # a mailbox merged into another (fetchmail delivers it as main+name): the label Quokka shows as a chip, the same
-# keyword the worker's merge uses. One block per merged mailbox, e.g.:
+# keyword Quokka's merge uses. One block per merged mailbox, e.g.:
 #if envelope :detail "to" "mario" {
 #  addflag "mailbox:mario@example.it";
 #}

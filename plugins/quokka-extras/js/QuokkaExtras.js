@@ -16,7 +16,7 @@
 	document.addEventListener('load', e => e.target.matches?.('#V-MailMessageView img.fromPic') && senderPic(e.target, true), true);
 	document.addEventListener('error', e => e.target.matches?.('#V-MailMessageView img.fromPic') && senderPic(e.target, false), true);
 
-	// A tap on a notification of new email: ?quokka-account=<mailbox>#/mailbox/INBOX/m<uid> (worker/push.py).
+	// A tap on a notification of new email: ?quokka-account=<mailbox>#/mailbox/INBOX/m<uid> (plugins/push-notifications).
 	// In another of the person's mailboxes: switch to it, then the same address without the parameter opens the email.
 	const openAccount = new URLSearchParams(location.search).get('quokka-account');
 	if (openAccount) {
@@ -57,11 +57,11 @@
 				const reg = await navigator.serviceWorker.getRegistration('./');
 				const sub = reg && await reg.pushManager.getSubscription();
 				if (!sub) return pushFlag(false, rl.settings.get('Email'));
-				// with your own Dovecot the push-notifications plugin sends them (Settings → Notifications is its own)
-				rl.pluginRemoteRequest((iError, oData) => {
+				// the push-notifications plugin sends them (Settings → Notifications is its own)
+				rl.settings.get('PushNotifications') && rl.pluginRemoteRequest((iError, oData) => {
 					const r = oData?.Result;
 					!iError && r?.available && pushFlag(!!r.subscribed, r.mailbox);
-				}, rl.settings.get('PushNotifications') ? 'PushNotificationsStatus' : 'QuokkaPushStatus', { endpoint: sub.endpoint });
+				}, 'PushNotificationsStatus', { endpoint: sub.endpoint });
 			} catch (e) { /* no service worker yet: nothing to check */ }
 		}, 300);
 		setTimeout(() => clearInterval(wait), 30000);
@@ -133,125 +133,7 @@
 		}
 	}
 
-	// Settings → Notifications: one switch per mailbox and device; every new email of the inbox, at once, also with
-	// Quokka closed (the worker reads the mailboxes and sends them). Turning it on sends a first one: proof it works.
-	class QuokkaPushSettings
-	{
-		constructor()
-		{
-			this.state = ko.observable('loading');     // loading | unsupported | ios | off | not_watched | ready
-			this.on = ko.observable(false);
-			this.busy = ko.observable(false);
-			this.notBusy = ko.computed(() => !this.busy());
-			this.message = ko.observable('');
-			this.error = ko.observable(false);
-			this.checkedAt = ko.observable(null);
-			this.checkedText = ko.computed(() => {
-				const at = this.checkedAt();
-				if (!at) return rl.i18n('QUOKKA_EXTRAS/PUSH_NOT_CHECKED');
-				const s = Math.max(0, Math.round((Date.now() - new Date(at)) / 1000));
-				const ago = s < 90 ? rl.i18n('QUOKKA_EXTRAS/PUSH_SECONDS', { N: s }) : rl.i18n('QUOKKA_EXTRAS/PUSH_MINUTES', { N: Math.round(s / 60) });
-				return rl.i18n('QUOKKA_EXTRAS/PUSH_CHECKED', { AGO: ago });
-			});
-			this.on.subscribe(value => this.loaded && !this.busy() && (value ? this.enable() : this.disable()));
-		}
-
-		say(key, error) { this.error(!!error); this.message(key ? rl.i18n('QUOKKA_EXTRAS/' + key) : ''); }
-
-		call(action, params, done)
-		{
-			rl.pluginRemoteRequest((iError, oData) => {
-				const r = oData?.Result;
-				if (iError || !r || r.error) {
-					this.busy(false);
-					this.say(r?.error === 'not_watched' ? 'PUSH_NOT_WATCHED' : 'PUSH_FAILED', true);
-					this.loaded = false; this.on(!this.on()); this.loaded = true;     // back as it was
-				} else {
-					done(r);
-				}
-			}, action, params);
-		}
-
-		async onShow()
-		{
-			this.loaded = false;
-			this.say('');
-			const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-			if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-				// on iPhone the notifications work only from the app on the home screen
-				this.state(ios && !navigator.standalone ? 'ios' : 'unsupported');
-				return;
-			}
-			let endpoint = '';
-			try {
-				this.reg = await navigator.serviceWorker.register('./quokka-sw.js', { scope: './' });
-				await navigator.serviceWorker.ready;
-				this.sub = await this.reg.pushManager.getSubscription();
-				endpoint = this.sub?.endpoint || '';
-			} catch (e) {
-				console.log('Quokka notifications:', e);
-				this.state('unsupported');
-				return;
-			}
-			rl.pluginRemoteRequest((iError, oData) => {
-				const r = oData?.Result || {};
-				this.mailbox = r.mailbox || '';
-				this.key = r.key;
-				this.state(iError || !r.available ? 'off' : r.watched ? 'ready' : 'not_watched');
-				this.on(!!r.subscribed);
-				this.checkedAt(r.checked_at || null);
-				r.available && pushFlag(!!r.subscribed, r.mailbox);
-				this.loaded = true;
-			}, 'QuokkaPushStatus', { endpoint });
-		}
-
-		static urlKey(b64)
-		{
-			const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
-			return Uint8Array.from(s, c => c.charCodeAt(0));
-		}
-
-		async enable()
-		{
-			this.busy(true);
-			this.say('');
-			try {
-				if (await Notification.requestPermission() !== 'granted') {
-					this.busy(false);
-					this.say('PUSH_DENIED', true);
-					this.loaded = false; this.on(false); this.loaded = true;
-					return;
-				}
-				this.sub = await this.reg.pushManager.getSubscription()
-					|| await this.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: QuokkaPushSettings.urlKey(this.key) });
-			} catch (e) {
-				console.log('Quokka notifications:', e);
-				this.busy(false);
-				this.say('PUSH_FAILED', true);
-				this.loaded = false; this.on(false); this.loaded = true;
-				return;
-			}
-			this.call('QuokkaPushSubscribe', { subscription: this.sub.toJSON(), lang: document.documentElement.lang || 'it' }, r => {
-				this.busy(false);
-				pushFlag(true, this.mailbox);
-				this.say(r.test_sent ? 'PUSH_ON' : 'PUSH_ON_NO_TEST', !r.test_sent);
-				r.test_error && this.message(this.message() + ' (' + r.test_error + ')');   // what the push service said
-			});
-		}
-
-		disable()
-		{
-			this.busy(true);
-			// the browser's subscription stays: it may serve the other mailboxes of this device
-			this.call('QuokkaPushUnsubscribe', { endpoint: this.sub?.endpoint || '' }, () => {
-				this.busy(false);
-				pushFlag(false, this.mailbox);
-				this.say('PUSH_OFF');
-			});
-		}
-	}
-
-	// Settings → Categories: which of the worker's categories this person sees
+	// Settings → Categories: which of the categories (plugins/auto-categories) this person sees
 	class QuokkaCategoriesSettings
 	{
 		constructor()
@@ -290,9 +172,6 @@
 	}
 
 	rl.addSettingsViewModel(QuokkaCategoriesSettings, 'QuokkaCategoriesSettingsTab', 'QUOKKA_EXTRAS/TAB_CATEGORIES', 'categories');
-	// the worker's notifications; with your own Dovecot the push-notifications plugin's tab takes its place
-	rl.settings.get('PushNotifications')
-		|| rl.addSettingsViewModel(QuokkaPushSettings, 'QuokkaPushSettingsTab', 'QUOKKA_EXTRAS/TAB_PUSH', 'notifications');
 	rl.addSettingsViewModel(QuokkaAppsSettings, 'QuokkaAppsSettingsTab', 'QUOKKA_EXTRAS/TAB_APPS', 'family-apps');
 
 }})(window.rl);

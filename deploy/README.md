@@ -1,8 +1,7 @@
 # Putting Quokka on the server
 
-Two containers: **quokka** (the webmail) and **quokka-worker** (the categories). Both images are built from the
-`quokka` branch and pushed to your registry (`QUOKKA_REGISTRY`); the server runs them with `docker-compose.yml` as a
-Portainer stack, behind Nginx Proxy Manager.
+One container, **quokka** (the webmail). Its image is built from the `quokka` branch and pushed to your registry
+(`QUOKKA_REGISTRY`); the server runs it with `docker-compose.yml` as a Portainer stack, behind Nginx Proxy Manager.
 
 Optionally the emails can move home too: a Dovecot next to Quokka keeps them, the provider stays the address and the
 way out, people sign in with Pocket ID and no password, rules and notifications act the moment an email arrives.
@@ -12,68 +11,33 @@ That is a second stack: [home-mail/README.md](home-mail/README.md).
 
 From the development machine, with everything committed:
 
-    sh ~/push-images.sh quokka quokka-worker
+    sh ~/push-images.sh quokka
 
-Each image gets two tags, the commit (e.g. `3a4568e`) and `latest`. To pin a version, set `QUOKKA_TAG` to the commit.
+The image gets two tags, the commit (e.g. `3a4568e`) and `latest`. To pin a version, set `QUOKKA_TAG` to the commit.
 
 ## 2. On the server
 
-    sudo mkdir -p /srv/quokka/data /srv/quokka/worker
-    sudo chown 1000:1000 /srv/quokka/worker        # the worker runs as user 1000
+    sudo mkdir -p /srv/quokka/data
     openssl rand -hex 32                               # → QUOKKA_SECRET: keep a copy in the password manager
 
 `/srv/quokka/data` needs nothing: Quokka's container gives it to its own user at every start.
 
-## 3. The worker's mailboxes
+## 3. What works by itself
 
-Nothing to do: every time someone signs in to Quokka, Quokka passes the mailboxes in their **Settings → Accounts**
-(the main one and the added ones) to the worker, which keeps the passwords encrypted with `QUOKKA_SECRET` in its data
-folder and reads those mailboxes from then on (categories, notifications). A changed password reaches it at the next
-sign-in.
-
-Optionally, for a mailbox nobody opens in Quokka, an `accounts.json` with the passwords **encrypted** (plain ones are
-refused), set as `WORKER_ACCOUNTS`:
-
-    docker run --rm -it -e QUOKKA_SECRET=<the same value> <your registry>/quokka-worker encrypt
-
-    [
-      {"user": "mario@example.it", "password": "enc:v1:…"}
-    ]
-
-    sudo chown 1000:1000 /srv/quokka/accounts.json && sudo chmod 600 /srv/quokka/accounts.json
-
-### The worker's key (Tang, optional and recommended)
-
-The worker signs in to the mailboxes by itself, also at night, so it keeps their passwords. Without Tang they are
-encrypted with `QUOKKA_SECRET`: a backup of `WORKER_DATA` alone gives nothing away, but the server (data and stack
-together) does. With a [Tang](https://github.com/latchset/tang) server on **another** machine of the house they are
-encrypted with a main key too, which no disk keeps: at each start the worker rebuilds it with Tang's help
-(worker/tang.py). A backup, the stolen disk or the stolen server, away from the house's network, open nothing.
-Tang itself keeps nothing about the worker: that machine alone opens nothing either. (Whoever controls the running
-server can still read the passwords from memory: so can any service that signs in to mailboxes by itself.)
-
-On the other machine, e.g. a Debian LXC container on Proxmox (Tang needs very little):
-
-    apt update && apt install -y tang
-    systemctl edit tangd.socket        # in the editor:  [Socket]  ListenStream=  ListenStream=7500
-    systemctl enable --now tangd.socket
-    tang-show-keys 7500                # the thumbprint for WORKER_TANG_THP
-
-Keep port 7500 reachable from the Quokka server only (the house's network, never published to the internet). Then
-set `WORKER_TANG_URL=http://<that machine>:7500` and `WORKER_TANG_THP` in the stack. At the next start
-`docker logs quokka-worker` says `main key made and bound to Tang …`: the passwords already kept are sealed again
-with it, and `WORKER_DATA/tang.json` keeps the binding (useless without Tang; back it up with the rest).
-When Tang does not answer, the worker waits and reads no mailbox (`Tang … does not answer: waiting for it`) and
-goes on by itself as soon as it does; the container shows unhealthy after 10 minutes. Losing the Tang machine
-loses only the kept passwords: delete `tang.json`, and they come back as people sign in to Quokka again.
+Nothing runs next to Quokka: what it does in the background happens in its own container.
+- **Categories** (plugins/auto-categories): the new emails of INBOX get one when the webmail loads a list (the first
+  time, those of the last 30 days); a category changed by hand teaches the next emails from that sender.
+- **Snooze, send later, to do** (plugins/quokka-extras, Later.php): a timer in the container looks every minute. To
+  do it with Quokka closed it signs in as your own Dovecot's master user (`IMAP_MASTER_USER`,
+  [home-mail](home-mail/README.md)); without one, snoozed emails come back and scheduled ones leave while their
+  mailbox is open in Quokka.
 
 ## 4. The stack
 
 Portainer → Stacks → Add stack → name `quokka`, paste `docker-compose.yml`, then in "Environment variables" →
 "Advanced mode" paste `.env.example` filled in. Deploy.
 
-Check: `docker logs quokka` ends with nginx/php started and `[INFO] Quokka: …` lines; `docker logs quokka-worker`
-says `worker: categories …` and, within a minute, `N sorted` for each mailbox.
+Check: `docker logs quokka` ends with nginx/php started and `[INFO] Quokka: …` lines.
 
 ## 5. Nginx Proxy Manager
 
@@ -103,28 +67,19 @@ there. The password is kept encrypted for that device only: the key needs a rand
 
 ## 8. Notifications with Quokka closed
 
-With your own Dovecot ([home-mail](home-mail/README.md)) Quokka sends them itself, the moment Dovecot delivers an
-email (plugins/push-notifications), and the worker's reminders go the same way. Otherwise the worker sends them (worker/push.py): every person turns them on in **Settings → Notifiche**, mailbox by mailbox and
-device by device, and chooses how often (as soon as an email arrives, or every 5, 10, 15, 30, 60 minutes; always one
-notification per email, like Gmail). Nothing else to set up, as long as:
-
-- the worker and Quokka are on the same Docker network (`quokka` in this compose: Quokka reaches it at
-  `QUOKKA_WORKER_URL`, by default `http://quokka-worker:8025`; that port is never published) and share `QUOKKA_SECRET`;
-- the person signed in to that mailbox in Quokka at least once since this version (that is how the worker learns it);
-- Quokka is opened over **https** (browsers allow notifications only there);
-- on iPhone and iPad, Quokka is added to the Home Screen (iOS 16.4 or later) and opened from there.
-
-The worker makes its notification key once and keeps it in `WORKER_DATA` (`vapid_private.pem`): keep it with the
-backups, or every device has to turn the notifications on again.
+They need your own Dovecot ([home-mail](home-mail/README.md)): it tells Quokka of each email the moment it delivers it,
+and Quokka sends the notification (plugins/push-notifications); the due-day reminders of «Da fare» go the same way.
+Each person turns them on in **Settings → Notifiche**, device by device. Quokka must be opened over **https**
+(browsers allow notifications only there); on iPhone and iPad, added to the Home Screen (iOS 16.4 or later) and
+opened from there. While Quokka is open in a tab, its own notifications work with any provider.
 
 ## 9. Every mailbox in the column
 
 With more than one mailbox (Settings → Accounts), the column shows each of them with its folders, as Outlook does,
 each one closed or open. Choosing a folder of another mailbox switches to that mailbox. The folders and unread counts
-of the mailboxes not shown come from the worker, which keeps an index of each INBOX and system folder
-(worker/inbox.py, in `WORKER_DATA`; the system folders are found by their special-use flag or the usual names, and
-only read): the same network and `QUOKKA_SECRET` as the notifications, nothing else to set up. `INDEX_DAYS` on the
-worker (default 60) says how far back it goes.
+of the mailboxes not shown are read from their servers every minute while Quokka is open (the system folders are
+found by their special-use flag or the usual names). An added mailbox can be **merged** into the main one: its new
+emails (and, if asked, the old ones) move to the main INBOX while that is open, each with the mailbox's label.
 
 ## 10. Calendar and invitations (Kooka)
 
@@ -150,20 +105,20 @@ family: each person signs in there once with Pocket ID.
 
 Wombat's home also shows the unread emails: Wombat asks Quokka at `WOMBAT_APP_QUOKKA_URL` (or
 `WOMBAT_APP_QUOKKA_INTERNAL_URL`, when Wombat reaches Quokka by another address), so Wombat's container must reach it.
+Quokka reads the counts as your Dovecot's master user (`IMAP_MASTER_USER`): without it Wombat shows none.
 
 ## 12. Rules, automatic reply, snooze, send later
 
-The worker does them (the mail provider may have no filters of its own; with your own Dovecot, rules and automatic
-reply are its Sieve script instead, applied as each email arrives: [home-mail](home-mail/README.md)): **Settings → Regole** for the rules and the
-automatic reply of each mailbox, the alarm clock on emails to snooze them, **Più tardi** next to «Invia» to send one
-later. The automatic reply and the scheduled emails leave from the worker: it needs `SMTP_HOST` (and `SMTP_PORT`,
-`SMTP_SECURITY`, as Quokka's), and signs in with each mailbox's own password. The first time, each mailbox gets the
-folders `Posticipate` and `Programmate`.
+**Settings → Regole** (plugins/simple-rules) writes the rules and the automatic reply of each mailbox as its Sieve
+script, applied by the mail server as each email arrives: it needs ManageSieve (`SIEVE_HOST`, e.g. your own Dovecot).
+The alarm clock on emails snoozes them, **Più tardi** next to «Invia» sends one later (section 3); the first time,
+each mailbox gets the folders `Posticipate` and `Programmate`. Scheduled emails leave through the mailbox's SMTP server
+(`SMTP_HOST`).
 
 ## 13. To do
 
-**Da fare** in the column: the starred emails of all the mailboxes, with due dates and a notification at 9 on the due
-day (to the devices with the notifications on). The worker does it: nothing to set up.
+**Da fare** in the column: the starred emails of all the mailboxes, with due dates and a notification at 9 (`TZ`) on
+the due day (to the devices with the notifications on). Nothing to set up.
 
 ## 14. Contacts
 
@@ -173,10 +128,10 @@ the family who use Quokka are suggested in «A» too.
 
 ## Updating
 
-`sh ~/push-images.sh quokka quokka-worker`, then Portainer → the stack → Update, with "Re-pull image". Settings,
-contacts, what the worker learned and the encrypted links are in the data folders and stay.
+`sh ~/push-images.sh quokka`, then Portainer → the stack → Update, with "Re-pull image". Settings, contacts, what
+the categories learned, snoozed and scheduled emails and the encrypted links are in the data folder and stay.
 
 ## Backups
 
-`/srv/quokka/data`, `/srv/quokka/worker`, `/srv/quokka/accounts.json`. The mail itself stays at your mail provider. Without
+`/srv/quokka/data`. The mail itself stays at your mail provider. Without
 `QUOKKA_SECRET` the encrypted parts of a backup can't be read: that is the point, so keep the key apart.

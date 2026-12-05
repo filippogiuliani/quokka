@@ -210,10 +210,10 @@ export class MessageModel extends AbstractModel {
 				return this.threadsLen() + (unseenLen > 0 ? '/' + unseenLen : '');
 			},
 
-			// Quokka: the category the worker (or a person) put on it
+			// Quokka: the category plugins/auto-categories (or a person) put on it
 			categoryKey: () => categoryOf(this.flags())?.[0] || '',
 			categoryLabel: () => categoryOf(this.flags())?.[1] || '',
-			// Quokka: moved here from another mailbox merged into this one (worker/merge.py): which one
+			// Quokka: moved here from another mailbox merged into this one (quokka-extras/Boxes.php): which one
 			mergedFrom: () => {
 				const key = this.flags().find(f => f.startsWith('mailbox:'));
 				return key ? boxLook(key.slice(8)) || { name: key.slice(8), color: '' } : null;
