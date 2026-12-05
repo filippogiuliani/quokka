@@ -7,8 +7,8 @@
 #   SMTP_HOST / SMTP_PORT   its SMTP server (required with MAIL_DOMAINS) / default 465 (SSL)
 #   IMAP_SECURITY / SMTP_SECURITY   ssl | starttls | none (default: ssl on 993 and 465, starttls otherwise)
 #   SIEVE_HOST / SIEVE_PORT / SIEVE_SECURITY   the mail server's ManageSieve, e.g. your own Dovecot: Settings → Rules
-#                       (rules and automatic reply) become its Sieve script, applied as the emails arrive; empty = off,
-#                       the worker applies them (default port 4190, starttls)
+#                       (rules and automatic reply, plugins/simple-rules) are its Sieve script, applied as the emails
+#                       arrive; empty = no rules (default port 4190, starttls)
 #   PUSH_NOTIFICATIONS_SECRET   with your own Dovecot: it posts each new email to Quokka (push_notification, OX
 #                       driver, ox_url = http://dovecot:<this>@quokka:8888/index.php?PushNotificationsNotify) and Quokka notifies
 #                       the devices at once (plugins/push-notifications), instead of the worker; 24+ characters
@@ -127,13 +127,13 @@ if [ -d "$DATA/quokka-sso" ]; then
     rm -rf "$DATA/quokka-sso"
     echo "[INFO] Quokka: the old Pocket ID links were deleted: the mailbox password is asked once more on each device"
 fi
-for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars push-notifications; do
+for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars push-notifications simple-rules; do
     rm -rf "$DATA/plugins/$plugin"
     cp -r "/quokka/plugins/$plugin" "$DATA/plugins/$plugin"
 done
 chown -R www-data:www-data "$DATA/plugins"
 set_ini plugins enable 'On'
-set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars,push-notifications"'
+set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars,push-notifications,simple-rules"'
 # the senders' pictures (list, email, notifications): the contact's photo, the brand's logo (BIMI) and the site's
 # icon, only for emails whose domain signed them (DKIM); not Gravatar (it would tell a third party who writes to us)
 cat > "$DATA/configs/plugin-avatars.json" <<'JSON'

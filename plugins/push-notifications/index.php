@@ -255,8 +255,9 @@ class PushNotificationsPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$sEmail = \is_array($aEvent) ? \trim((string) ($aEvent['user'] ?? '')) : '';
 		$aDevices = $sEmail ? self::devicesOf($sEmail) : array();
 		$sKind = \strtolower((string) ($aEvent['event'] ?? ''));
-		// an email already read (a Sieve rule marked it) is no news; "notify": another service's message (a reminder)
-		if ($aDevices && (('messagenew' === $sKind && 0 !== ($aEvent['unseen'] ?? 1)) || 'notify' === $sKind)) {
+		// "notify": another service's message (a reminder). Dovecot's "unseen" is the mailbox's count, not this email's
+		// state: an email a Sieve rule marks as read but leaves in INBOX still notifies
+		if ($aDevices && ('messagenew' === $sKind || 'notify' === $sKind)) {
 			$aKept = array();
 			foreach ($aDevices as $aDevice) {
 				$iStatus = $this->send($aDevice, 'notify' === $sKind

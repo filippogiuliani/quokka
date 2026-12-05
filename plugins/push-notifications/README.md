@@ -71,8 +71,9 @@ hosting provider's) can't tell SnappyMail that an email arrived.
 - The webmail must be on HTTPS (browsers allow Web Push only there).
 - iPhone and iPad: only once the webmail is added to the Home Screen (iOS 16.4 or later); the tab says so.
 - A device offline for more than a day misses the notification (the email is there all the same).
-- Only new unread emails delivered into INBOX notify: an email moved or copied there by a client does not, and
-  neither do those that a Sieve rule files elsewhere or marks as read.
+- Only new emails delivered into INBOX notify: an email moved or copied there by a client does not, and neither do
+  those that a Sieve rule files elsewhere. One a rule marks as read but leaves in INBOX still does (Dovecot's
+  notification doesn't say how the email is flagged).
 - What the notification contains goes, encrypted, through the browser's push service (Google, Mozilla, Apple): only
   the device can read it.
 

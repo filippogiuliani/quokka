@@ -1,0 +1,29 @@
+/* Simple rules: Settings → Rules. The colours follow the theme when it defines them (--fm-*). */
+.simple-rules-settings .simple-rules-intro { margin: 0 0 12px; opacity: .85; line-height: 1.5; }
+.simple-rules-settings { max-width: 760px; }
+.simple-rules-settings label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-weight: 400; min-width: 0; }
+.simple-rules-settings label > span { font-size: 12.5px; font-weight: 600; color: var(--fm-muted, #6b7280); }
+.simple-rules-settings input[type=text], .simple-rules-settings input[type=date], .simple-rules-settings select, .simple-rules-settings textarea { width: 100%; max-width: none; box-sizing: border-box; height: auto; margin: 0; padding: 8px 10px; border: 1px solid var(--fm-line-strong, rgba(128,128,128,.45)); border-radius: var(--input-border-radius, 6px); background: var(--fm-surface, transparent); color: var(--fm-ink, inherit); font: inherit; }
+.simple-rules-settings textarea { resize: vertical; }
+.simple-rules-settings .simple-rules-box { max-width: 360px; margin-bottom: 16px; }
+.simple-rules-settings .simple-rule { background: var(--fm-surface, transparent); border: 1px solid var(--fm-line, rgba(128,128,128,.3)); border-radius: var(--border-radius, 6px); padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 12px; }
+.simple-rules-settings .simple-rule-when, .simple-rules-settings .simple-rule-then { display: grid; grid-template-columns: 52px repeat(3, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
+.simple-rules-settings .simple-rule-then { grid-template-columns: 52px repeat(2, minmax(0, 1fr)); }
+.simple-rules-settings .simple-rule b { align-self: center; color: var(--fm-ink, inherit); font-size: 13px; }
+.simple-rules-settings label.simple-rule-check { flex-direction: row; align-items: center; gap: 8px; }
+.simple-rules-settings label.simple-rule-check > span { font-size: 13.5px; font-weight: 400; color: var(--fm-ink, inherit); }
+.simple-rules-settings .simple-rule-then .simple-rule-check:nth-of-type(3) { grid-column: 2; }
+.simple-rules-settings .simple-rule-remove { grid-column: 1 / -1; justify-self: end; color: var(--fm-danger, #c0392b); font-size: 13px; }
+.simple-rules-settings .simple-rules-save { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0 8px; font-size: 13px; color: var(--fm-muted, #6b7280); }
+.simple-rules-settings .simple-rules-save .btn { height: 38px; padding: 0 18px; }
+.simple-rules-settings .simple-rules-save .btn-primary { background: var(--fm-primary, #2b6cb0); color: var(--fm-primary-ink, #fff); border: 0; }
+.simple-rules-settings .simple-rules-save .simple-rules-error { color: var(--fm-danger, #c0392b); }
+.simple-rules-settings .simple-rules-note { color: var(--fm-muted, #6b7280); font-size: 13px; }
+.simple-rules-settings .simple-rules-vacation-legend { margin-top: 32px; }
+.simple-rules-settings .simple-rules-vacation { display: flex; flex-direction: column; gap: 12px; background: var(--fm-surface, transparent); border: 1px solid var(--fm-line, rgba(128,128,128,.3)); border-radius: var(--border-radius, 6px); padding: 16px; }
+.simple-rules-settings .simple-rules-vacation-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 420px; }
+@media (max-width: 640px) {
+	.simple-rules-settings .simple-rule-when, .simple-rules-settings .simple-rule-then { grid-template-columns: 1fr; }
+	.simple-rules-settings .simple-rule-then .simple-rule-check:nth-of-type(3), .simple-rules-settings .simple-rule-remove { grid-column: auto; grid-row: auto; justify-self: start; }
+	.simple-rules-settings input[type=text], .simple-rules-settings input[type=date], .simple-rules-settings select, .simple-rules-settings textarea { font-size: 16px; }
+}

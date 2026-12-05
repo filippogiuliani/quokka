@@ -1002,7 +1002,7 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 #V-SettingsPane .btn-primary:disabled, #V-SettingsPane .btn-primary.disabled { opacity: .45; background: var(--fm-primary) !important; color: var(--fm-primary-ink) !important; }
 
 /* notes: plain text under a title, or a muted line inside a card, never indented */
-#V-SettingsPane .quokka-intro { margin: 0 0 12px; color: var(--fm-muted); font-size: 13.5px; line-height: 1.5; }
+#V-SettingsPane .quokka-intro, #V-SettingsPane .simple-rules-intro { margin: 0 0 12px; color: var(--fm-muted); font-size: 13.5px; line-height: 1.5; }
 #V-SettingsPane .control-group.quokka-note { font-size: 13px; line-height: 1.5; color: var(--fm-muted); }
 #V-SettingsPane .control-group.quokka-note > * { margin: 0 !important; padding: 0 !important; }
 #V-SettingsPane .control-group.quokka-note > span { flex: 1 1 260px; }
@@ -1619,33 +1619,6 @@ a.quokka-box-item:hover { color: var(--fm-primary) !important; }
 /* ---------- Settings → Rules (plugins/quokka-extras/templates/QuokkaRulesSettingsTab.html) ---------- */
 #V-SettingsMenu nav a[data-route="rules"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; }
 #V-SettingsMenu nav a[data-route="push-notifications"]::before, #V-SettingsMenu nav a[data-route="notifications"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; }
-.quokka-rules-settings { max-width: 760px; }
-.quokka-rules-settings label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-weight: 400; min-width: 0; }
-.quokka-rules-settings label > span { font-size: 12.5px; font-weight: 600; color: var(--fm-muted); }
-.quokka-rules-settings input[type=text], .quokka-rules-settings input[type=date], .quokka-rules-settings select, .quokka-rules-settings textarea { width: 100%; max-width: none; box-sizing: border-box; height: auto; margin: 0; padding: 8px 10px; border: 1px solid var(--fm-line-strong); border-radius: var(--input-border-radius); background: var(--fm-surface); color: var(--fm-ink); font: inherit; }
-.quokka-rules-settings textarea { resize: vertical; }
-.quokka-rules-settings .quokka-rules-box { max-width: 360px; margin-bottom: 16px; }
-.quokka-rules-settings .quokka-rule { background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: var(--border-radius); padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 12px; }
-.quokka-rules-settings .quokka-rule-when, .quokka-rules-settings .quokka-rule-then { display: grid; grid-template-columns: 52px repeat(3, minmax(0, 1fr)); gap: 10px 12px; align-items: end; }
-.quokka-rules-settings .quokka-rule-then { grid-template-columns: 52px repeat(2, minmax(0, 1fr)); }
-.quokka-rules-settings .quokka-rule b { align-self: center; color: var(--fm-ink); font-size: 13px; }
-.quokka-rules-settings label.quokka-rule-check { flex-direction: row; align-items: center; gap: 8px; }
-.quokka-rules-settings label.quokka-rule-check > span { font-size: 13.5px; font-weight: 400; color: var(--fm-ink); }
-.quokka-rules-settings .quokka-rule-then .quokka-rule-check:nth-of-type(3) { grid-column: 2; }
-.quokka-rules-settings .quokka-rule-remove { grid-column: 1 / -1; justify-self: end; color: var(--fm-danger); font-size: 13px; }
-.quokka-rules-settings .quokka-save { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 12px 0 8px; font-size: 13px; color: var(--fm-muted); }
-.quokka-rules-settings .quokka-save .btn { height: 38px; padding: 0 18px; }
-.quokka-rules-settings .quokka-save .btn-primary { background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; }
-.quokka-rules-settings .quokka-save .quokka-error { color: var(--fm-danger); }
-.quokka-rules-settings .quokka-note { color: var(--fm-muted); font-size: 13px; }
-.quokka-rules-settings .quokka-vacation-legend { margin-top: 32px; }
-.quokka-rules-settings .quokka-vacation { display: flex; flex-direction: column; gap: 12px; background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: var(--border-radius); padding: 16px; }
-.quokka-rules-settings .quokka-vacation-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 420px; }
-@media (max-width: 640px) {
-	.quokka-rules-settings .quokka-rule-when, .quokka-rules-settings .quokka-rule-then { grid-template-columns: 1fr; }
-	.quokka-rules-settings .quokka-rule-then .quokka-rule-check:nth-of-type(3), .quokka-rules-settings .quokka-rule-remove { grid-column: auto; grid-row: auto; justify-self: start; }
-	.quokka-rules-settings input[type=text], .quokka-rules-settings input[type=date], .quokka-rules-settings select, .quokka-rules-settings textarea { font-size: 16px; }
-}
 
 /* ---------- Snooze and send later (Common/QuokkaLater.js, View/Popup/QuokkaWhen.js) ---------- */
 .quokka-snooze-btn svg, .quokka-schedule-btn svg, .quokka-selbar a svg.snooze, .quokka-later-note svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
