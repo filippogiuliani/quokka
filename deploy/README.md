@@ -73,13 +73,11 @@ Each person turns them on in **Settings → Notifiche**, device by device. Quokk
 (browsers allow notifications only there); on iPhone and iPad, added to the Home Screen (iOS 16.4 or later) and
 opened from there. While Quokka is open in a tab, its own notifications work with any provider.
 
-## 9. Every mailbox in the column
+## 9. Other mailboxes, merged into yours
 
-With more than one mailbox (Settings → Accounts), the column shows each of them with its folders, as Outlook does,
-each one closed or open. Choosing a folder of another mailbox switches to that mailbox. The folders and unread counts
-of the mailboxes not shown are read from their servers every minute while Quokka is open (the system folders are
-found by their special-use flag or the usual names). An added mailbox can be **merged** into the main one: its new
-emails (and, if asked, the old ones) move to the main INBOX while that is open, each with the mailbox's label.
+One mailbox per person, opened by Pocket ID. Other addresses (e.g. postmaster@) are fetched into it by the mail stack
+(`home-mail/README.md`: fetchmailrc and before.sieve): each of their emails shows a chip with the address it came
+to. To answer from one of them, an identity with that address (Settings → Accounts).
 
 ## 10. Calendar and invitations (Kooka)
 

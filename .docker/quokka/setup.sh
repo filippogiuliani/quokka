@@ -61,6 +61,7 @@ set_ini webmail allow_user_background 'Off'
 # the check for new emails (Settings → General, per mailbox): from 1 minute, not upstream's 5
 set_ini webmail min_refresh_interval 1
 set_ini webmail allow_themes 'Off'          # one look for everyone: the Quokka theme (no Themes page)
+set_ini webmail allow_additional_accounts 'Off'   # one mailbox per person (others are merged into it: deploy/home-mail)
 set_ini webmail popup_identity 'Off'      # no "set up your identity" window after the first sign-in
 set_ini webmail message_read_delay 0     # an email opened is read at once (upstream waits 5 seconds)
 set_ini login allow_languages_on_login 'Off'
@@ -91,7 +92,7 @@ for domain in ${MAIL_DOMAINS:-}; do
         "shortLogin": false, "lowerLogin": true, "sasl": ["PLAIN", "LOGIN"],
         "ssl": {"verify_peer": true, "verify_peer_name": true, "allow_self_signed": false, "SNI_enabled": true,
                 "disable_compression": true, "security_level": 1},
-        "disabled_capabilities": [$([ -z "${PUSH_NOTIFICATIONS_SECRET:-}" ] && printf '"METADATA", ')"OBJECTID", "PREVIEW", "STATUS=SIZE"],
+        "disabled_capabilities": [$([ -z "${PUSH_NOTIFICATIONS_SECRET:-}" ] && printf '"METADATA", ')"OBJECTID", "STATUS=SIZE"],
         "use_expunge_all_on_delete": false, "fast_simple_search": true, "force_select": false,
         "message_all_headers": false, "message_list_limit": 10000, "search_filter": ""
     },

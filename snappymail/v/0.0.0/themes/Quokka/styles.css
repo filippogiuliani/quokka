@@ -423,7 +423,7 @@ input:focus, select:focus, textarea:focus {
 .messageListItem .attachmentParent { grid-area: attach; margin: 0 !important; color: var(--fm-muted); }
 .messageListItem .previewParent { grid-area: preview; font-size: 13px; }
 .messageListItem .categoryParent { grid-area: chip; justify-self: start; margin-top: 5px; }
-/* moved here from a mailbox merged into this one (worker/merge.py): that mailbox's name, in its color */
+/* arrived at a mailbox merged into this one (the label mailbox:<address>): its name */
 .messageListItem .mergedParent {
 	grid-area: from; justify-self: end; margin-top: 5px; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
 	font-size: 11px; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 999px; white-space: nowrap;
@@ -486,7 +486,7 @@ input:focus, select:focus, textarea:focus {
 }
 .b-folders .b-toolbar { display: flex !important; }
 .b-folders .b-toolbar .buttonCompose { flex: 1 1 auto !important; }
-.b-folders .b-content > .e-checkbox, .b-folders .quokka-box > .e-checkbox { display: none; }        /* "Non letti" filters folders, not emails: the list has its own filter */
+.b-folders .b-content > .e-checkbox { display: none; }        /* "Non letti" filters folders, not emails: the list has its own filter */
 .messageItemHeader .subjectParent { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 #rl-left .b-folders .buttonCompose { max-width: none; max-height: none; width: auto; }
 
@@ -1304,30 +1304,9 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 #V-MailMessageView img.fromPic { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; }
 #V-MailMessageView .quokka-sender-avatar.has-picture { background: var(--fm-surface) center / cover no-repeat; color: transparent; }
 
-/* ---------- the person's mailboxes (Common/Mailboxes.js) ---------- */
-.box-badge {
-	display: inline-grid; place-items: center; flex: none;
-	width: 20px; height: 20px; border-radius: 6px;
-	color: #fff; font-size: 11px; font-weight: 700; font-style: normal; line-height: 1;
-}
-
-/* the heading says which mailbox; on the phone a tap opens the column to choose another */
+/* the heading */
 .quokka-head .quokka-titles { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
 .quokka-head .quokka-titles .quokka-title { flex: none; }
-.quokka-head .quokka-mailbox { font-size: 13px; color: var(--fm-muted); text-decoration: none; pointer-events: none; }
-.quokka-head .quokka-mailbox::before { content: "· "; }
-
-@media screen and (max-width: 1023px) {
-	.quokka-head .quokka-titles { flex-direction: column; align-items: flex-start; }
-	.quokka-head .quokka-mailbox { pointer-events: auto; color: var(--fm-primary); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
-	.quokka-head .quokka-mailbox::before { content: none; }
-	.quokka-head .quokka-mailbox::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); margin-left: 4px; }
-	#rl-left .box-badge { width: 24px; height: 24px; font-size: 12px; }
-}
-/* the mailbox in the heading: on the computer only words (upstream hides every .toggleLeft there) */
-@media screen and (min-width: 1024px) {
-	#rl-right .quokka-head .quokka-mailbox.toggleLeft:not([style*="none"]) { display: inline !important; }
-}
 
 /* ---------- Kooka's calendar: a link in the column and in the phone's bottom menu ---------- */
 .b-folders .quokka-calendar-link {
@@ -1369,33 +1348,11 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 .quokka-invite-status { font-size: 13px; color: var(--fm-ink-2); }
 @media screen and (max-width: 1023px) { .quokka-invite { margin: 12px 14px 4px; } .quokka-invite-actions .btn { flex: 1 1 auto; justify-content: center; } }
 
-/* every mailbox with its folders (as Outlook), each one closed or open */
-.b-folders .quokka-remote-folders a { cursor: pointer; font-style: normal !important; font-weight: 400; color: var(--folders-color); }
-.b-folders .quokka-remote-folders a[data-unread] { font-weight: 600; }
-.b-folders .quokka-remote-folders a:hover { background-color: var(--folders-hover-bg-color); color: var(--fm-ink); }
-.b-folders .quokka-remote-folders a:not([data-icon])::before, .b-folders .quokka-folder-parent::before,
 .b-folders .b-folders-user a:not(.system)::before {
 	content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 10px; flex-shrink: 0; background-color: currentColor; opacity: .7;
 	-webkit-mask: var(--quokka-folder-icon) center / contain no-repeat; mask: var(--quokka-folder-icon) center / contain no-repeat;
 }
 .b-folders { --quokka-folder-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z%22/%3E%3C/svg%3E"); }
-.b-folders .quokka-folder-parent { display: flex; align-items: center; padding: 8px 10px; margin: 1px 6px; color: var(--fm-muted); font-size: 14px; }
-.b-folders .quokka-box { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fm-line); }
-.b-folders .b-content a.quokka-box-head {
-	display: flex; align-items: center; gap: 10px; padding: 8px 10px !important;
-	color: var(--fm-ink); text-decoration: none; font-style: normal; font-weight: 600; cursor: pointer;
-}
-.b-folders .b-content a.quokka-box-head:hover { background: var(--fm-surface-2); }
-.b-folders .quokka-box-head .box-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.b-folders .quokka-box-head .box-unread { font-size: 12px; font-weight: 600; color: var(--fm-primary); }
-.b-folders .quokka-box-head .box-chevron { width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: .55; transition: transform .15s; }
-.b-folders .quokka-box.is-collapsed .box-chevron { transform: rotate(-90deg); }
-.b-folders .quokka-box .b-folders-system, .b-folders .quokka-box .b-folders-user { margin-left: 8px; }
-.b-folders .quokka-box .quokka-folder-actions { border-top: 0; margin-top: 0; }
-@media screen and (max-width: 1023px) {
-	#rl-left .b-folders .b-content a.quokka-box-head { font-size: 16px; padding: 12px 12px !important; }
-	#rl-left .b-folders .quokka-folder-parent { font-size: 16px; padding: 12px; }
-}
 
 /* the list is a flex column: with many emails it squeezed the heading and the quick filters (their pills cut) */
 .messageList > .quokka-head, .messageList > .second-toolbar, .messageList > .quokka-filters, .messageList > .quokka-selbar { flex-shrink: 0; }
@@ -1427,65 +1384,6 @@ dialog .modal-body.form-horizontal .control-group input[type="text"], dialog .mo
 #V-MailMessageList .listEmptyMessage::after { content: ""; position: absolute; top: 98px; left: 50%; width: 28px; height: 28px; margin-left: -14px; background-color: var(--fm-muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 12h-6l-2 3h-4l-2-3H2%22/%3E%3Cpath d=%22M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 12h-6l-2 3h-4l-2-3H2%22/%3E%3Cpath d=%22M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z%22/%3E%3C/svg%3E") center / contain no-repeat; }
 /* the folders of the mailbox shown: the arrow of the subfolders first, then the folder, as in the other mailboxes */
 .b-folders .b-folders-user a > i.e-collapsed-sign { order: -1; flex: 0 0 14px; width: 14px; margin: 0 2px 0 -6px; text-align: center; font-size: 100%; }
-
-/* ---------- Settings → Accounts: each mailbox a card that opens on its identities and folders ---------- */
-#V-SettingsPane .quokka-boxes { display: flex; flex-direction: column; gap: 10px; }
-#V-SettingsPane .quokka-boxes > .legend { margin-bottom: 0 !important; }
-#V-SettingsPane .quokka-boxes > .quokka-intro { margin: 0; color: var(--fm-muted); font-size: 14px; }
-#V-SettingsPane .quokka-boxes > div:has(> .e-checkbox) { padding: 12px 16px; background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: 12px; }
-.quokka-acc { background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: 12px; overflow: hidden; }
-.quokka-acc-head { display: flex; align-items: center; gap: 14px; padding: 0 16px 0 0; min-height: 56px; }
-.quokka-acc-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; align-self: stretch; padding: 0 0 0 14px;
-	color: var(--fm-ink) !important; text-decoration: none !important; font-weight: 600; font-size: 15px; }
-.quokka-acc-toggle:hover { background: var(--fm-surface-2); }
-.quokka-acc-toggle .box-chevron { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--fm-muted); transition: transform .15s; }
-.quokka-acc.is-open .quokka-acc-toggle .box-chevron { transform: rotate(90deg); }
-.quokka-acc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.quokka-acc .quokka-main-tag, .quokka-open-tag { flex-shrink: 0; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--fm-primary-soft); color: var(--fm-primary); }
-.quokka-open-tag { background: var(--fm-surface-2); color: var(--fm-muted); }
-.quokka-acc-link, .quokka-box-act { font-size: 13px; color: var(--fm-muted) !important; text-decoration: none !important; white-space: nowrap; }
-.quokka-acc-link:hover, .quokka-box-act:hover { color: var(--fm-primary) !important; }
-.quokka-acc-delete { color: var(--fm-muted) !important; text-decoration: none !important; font-size: 14px; white-space: nowrap; }
-.quokka-acc-delete:hover, .quokka-acc-delete.is-asking { color: var(--fm-danger) !important; }
-.quokka-acc-delete { display: inline-flex; align-items: center; gap: 6px; }
-.quokka-acc-delete svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.quokka-acc-delete.is-asking { font-size: 13px; font-weight: 600; }
-.quokka-acc-body { border-top: 1px solid var(--fm-line); padding: 6px 18px 18px; display: flex; flex-direction: column; gap: 8px; }
-.quokka-acc-body h4 { margin: 14px 0 0; font-size: 14px; font-weight: 700; color: var(--fm-ink); }
-.quokka-acc-body .quokka-note { margin: 0; color: var(--fm-muted); font-size: 13px; }
-.quokka-box-error { color: var(--fm-danger); font-size: 14px; padding-top: 8px; }
-.quokka-box-loading { padding: 16px 0; color: var(--fm-muted); }
-.quokka-box-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--fm-line); border-radius: 10px; }
-.quokka-box-list:empty { display: none; }
-.quokka-box-list li { display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 0 14px; box-sizing: border-box; }
-.quokka-box-list li + li { border-top: 1px solid var(--fm-line); }
-.quokka-box-item { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fm-ink) !important; text-decoration: none !important; font-size: 14px; }
-a.quokka-box-item:hover { color: var(--fm-primary) !important; }
-.quokka-box-item.is-hidden { color: var(--fm-muted) !important; }
-.quokka-box-input { flex: 1; min-width: 120px; height: 36px; box-sizing: border-box; margin: 0 !important; }
-.quokka-box-list .btn { height: 34px; }
-.quokka-box-add { align-self: flex-start; height: 38px; display: inline-flex !important; align-items: center; }
-.quokka-box-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; }
-.quokka-box-new label { margin: 0; color: var(--fm-muted); font-size: 13px; }
-.quokka-box-new select { min-width: 180px; height: 38px; margin: 0; }
-.quokka-box-new .quokka-box-input { height: 38px; max-width: 280px; }
-.quokka-box-new .btn { height: 38px; }
-.quokka-merge { display: flex; flex-direction: column; gap: 6px; }
-.quokka-merge > label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
-.quokka-merge > label input { margin: 0; }
-.quokka-merge-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 8px;
-	background: var(--fm-surface-2); font-size: 14px; }
-.quokka-merge .quokka-note .btn { margin-left: 8px; }
-.quokka-box-system { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 16px; }
-.quokka-box-system label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: 13px; color: var(--fm-muted); }
-.quokka-box-system select { width: 100%; height: 38px; margin: 0; }
-@media screen and (max-width: 1023px) {
-	.quokka-acc-head { flex-wrap: wrap; gap: 4px 14px; padding-bottom: 8px; }
-	.quokka-acc-toggle { flex-basis: 100%; min-height: 52px; }
-	.quokka-acc-toggle + .quokka-acc-link { margin-left: 42px; }
-	.quokka-acc-body { padding: 4px 14px 16px; }
-	.quokka-box-new .quokka-box-input, .quokka-box-new select { flex: 1 1 100%; max-width: none; }
-}
 
 /* ---------- writing: "Attach files" like the other buttons, the attached files as quiet cards ---------- */
 #V-PopupsCompose #composeUploadButton { background: var(--fm-surface) !important; background-image: none !important; box-shadow: none !important;
@@ -1625,7 +1523,6 @@ a.quokka-box-item:hover { color: var(--fm-primary) !important; }
 #quokka-tasks .qt-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 #quokka-tasks .qt-top b, #quokka-tasks .qt-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #quokka-tasks .qt-top b { font-weight: 600; }
-#quokka-tasks .qt-box { flex: none; width: 8px; height: 8px; border-radius: 50%; }
 #quokka-tasks .qt-main small { color: var(--fm-muted); font-size: 12.5px; }
 #quokka-tasks .qt-due { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px dashed var(--fm-line-strong); border-radius: 15px; background: none; color: var(--fm-muted); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 #quokka-tasks .qt-due svg { width: 14px; height: 14px; }

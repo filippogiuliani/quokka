@@ -35,7 +35,7 @@
 		"TASKS": "Da fare",
 		"TASKS_DOWN": "Il servizio di Quokka non risponde: riprova tra poco.",
 		"TASKS_EMPTY": "Niente da fare. Metti la stella a un'email per ritrovarla qui.",
-		"TASKS_INTRO": "Le email con la stella, di tutte le caselle e cartelle: come la bandierina di Outlook (che le mostra uguali). Dai una scadenza, e il giorno stesso alle 9 arriva una notifica; «Fatto» toglie la stella.",
+		"TASKS_INTRO": "Le email con la stella, di tutte le cartelle: come la bandierina di Outlook (che le mostra uguali). Dai una scadenza, e il giorno stesso alle 9 arriva una notifica; «Fatto» toglie la stella.",
 		"TASKS_LATE": "Scadute",
 		"TASKS_LATER": "Più avanti",
 		"TASKS_NO_DUE": "Senza scadenza",

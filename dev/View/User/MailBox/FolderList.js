@@ -25,10 +25,21 @@ import { setExpandedFolder, foldersFilter } from 'Model/FolderCollection';
 import { i18n, translateTrigger } from 'Common/Translator';
 import { ThemeStore } from '../../../Stores/Theme';
 import { closeCalendar } from 'Common/CalendarPanel';      // Quokka: Kooka's calendar in a panel
-import { mailboxes, hasMailboxes, openBoxFolder, openMessage, loadBoxes } from 'Common/Mailboxes';
+import { getFolderFromCacheList, getFolderInboxName } from 'Common/Cache';
 
-// Quokka: what plugins/quokka-extras («Da fare») needs of the core
-rl.quokka = { mailboxes, openMessage, loadBoxes, closeCalendar, leftPanelDisabled, isMobile: ThemeStore.isMobile };
+// Quokka: what plugins/quokka-extras («Da fare») needs of the core; openMessage({folder, uid}) opens an email
+rl.quokka = {
+	openMessage: msg => {
+		const folder = getFolderFromCacheList('INBOX' === msg.folder.toUpperCase() ? getFolderInboxName() : msg.folder);
+		if (!folder) {
+			alert(i18n('QUOKKA/SEARCH_FOLDER_HIDDEN', { FOLDER: msg.folder }));    // not subscribed: not shown
+			return;
+		}
+		const hash = mailBox(folder.fullNameHash, 1, '', 0, msg.uid), bare = h => String(h).replace(/^[#/]+/, '');
+		bare(location.hash) === bare(hash) ? MessagelistUserStore.reload(true, true) : hasher.setHash(hash);
+	},
+	closeCalendar, leftPanelDisabled, isMobile: ThemeStore.isMobile
+};
 
 export class MailFolderList extends AbstractViewLeft {
 	constructor() {
@@ -53,17 +64,9 @@ export class MailFolderList extends AbstractViewLeft {
 		this.accountInitial = ko.computed(() => (AccountUserStore.email() || '?').charAt(0).toUpperCase());
 		this.settingsHref = settings();
 
-		// Quokka: the person's mailboxes (Common/Mailboxes.js): as Outlook, every mailbox with its folders, each one closes
-		this.mailboxes = mailboxes;
-		this.hasMailboxes = hasMailboxes;
-		this.openBoxFolder = (box, folder) => openBoxFolder(box, folder);
-		this.toggleBox = box => box.collapsed(!box.collapsed());
-		// text inside templates shown later (a data-i18n there stays empty)
-		this.tr = key => (translateTrigger(), i18n(key));
 		// Quokka: Kooka's calendar (when Kooka is there), in a tab of its own
 		this.calendarUrl = SettingsGet('QuokkaCalendarUrl') || '';
 		this.calendarLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/CALENDAR')));
-		this.mailboxesTitle = ko.computed(() => (translateTrigger(), i18n('QUOKKA/MAILBOXES')));
 
 		addComputablesTo(this, {
 			foldersFilterVisible: () => 20 < FolderUserStore.folderList().CountRec,
@@ -83,7 +86,7 @@ export class MailFolderList extends AbstractViewLeft {
 
 		dom.addEventListener('click', event => {
 			// Quokka: on the phone a category (plugins/auto-categories) closes the column and shows its emails (the link does the rest)
-			if (ThemeStore.isMobile() && eqs(event, '.b-categories a, .quokka-remote-folders a')) {
+			if (ThemeStore.isMobile() && eqs(event, '.b-categories a')) {
 				leftPanelDisabled(true);
 				return;
 			}
@@ -225,7 +228,7 @@ export class MailFolderList extends AbstractViewLeft {
 	}
 
 	configureFolders() {
-		hasher.setHash(settings('accounts'));     // Quokka: the folders of each mailbox are there
+		hasher.setHash(settings('folders'));
 	}
 
 	contactsClick() {

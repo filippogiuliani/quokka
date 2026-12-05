@@ -4,7 +4,6 @@ Quokka's data folder, so nothing is lost:
   - what the categories learned (senders and corrections) → storage/<domain>/<user>/auto-categories-brain
   - snoozed emails, due dates of "Da fare"                → quokka-later/<sha1 of the address>.json
   - scheduled emails                                      → send-later/<sha1 of the address>.json
-  - merged mailboxes                                       → storage/<domain>/<main user>/quokka-merge
   - the rules and automatic replies the worker applied: printed, to type again in Settings → Regole (they become
     the mailbox's Sieve script)
 
@@ -72,7 +71,7 @@ def main(db, out, force=False):
     conn = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
     conn.row_factory = sqlite3.Row
     accounts = set()
-    for t in ('sender', 'example', 'snoozed', 'scheduled', 'task', 'merge'):
+    for t in ('sender', 'example', 'snoozed', 'scheduled', 'task'):
         if table(conn, t):
             accounts |= {r[0] for r in conn.execute(f'SELECT DISTINCT account FROM {t}')}
 
@@ -106,16 +105,11 @@ def main(db, out, force=False):
             write(os.path.join(out, 'send-later', name), send, force)
 
     if table(conn, 'merge'):
-        into = {}
-        for r in conn.execute('SELECT * FROM merge'):
-            into.setdefault(r['into_box'], {})[r['account']] = {
-                'into': r['into_box'], 'uidvalidity': r['uidvalidity'], 'since': r['since_uid'], 'old': bool(r['old']),
-                'old_left': r['old_left'], 'moved': r['moved'], 'error': ''}
-            if r['since_uid'] is None:
-                del into[r['into_box']][r['account']]['since']
-        for main_box, rows in into.items():
-            print(f'{main_box}: merged {", ".join(rows)}')
-            write(storage(out, main_box, 'quokka-merge'), rows, force)
+        rows = conn.execute('SELECT account, into_box FROM merge').fetchall()
+        if rows:
+            print('\nThe mailboxes the worker merged: now fetchmail does it (home-mail/README.md, fetchmailrc):')
+            for r in rows:
+                print(f'  {r["account"]} → {r["into_box"]}')
 
     for t, what in (('rule_set', 'rules'), ('vacation', 'automatic reply')):
         if table(conn, t):

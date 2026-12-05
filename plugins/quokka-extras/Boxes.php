@@ -1,11 +1,7 @@
 <?php
 /**
- * Every mailbox of a person, read from their mail servers in the session (no index anywhere):
- *   - the column: each mailbox's folders, as a tree with the system ones first, and their unread counts;
- *   - merge: a mailbox folded into the main one (Settings → Accounts): its new emails copied into the main INBOX with
- *     the keyword "mailbox:<address>", checked there, and only then removed from it; on request the old ones too.
- *     Done while the main mailbox is open (each message list loaded, at most every MERGE_EVERY seconds): the emails
- *     wait in their own INBOX until then.
+ * The person's mailbox, read from the mail server (no index anywhere): its folders as a tree with the system ones
+ * first (Later.php's «Da fare»), and, without a session, through the mail server's master user (the timer, Wombat).
  */
 class QuokkaBoxes
 {
@@ -21,9 +17,6 @@ class QuokkaBoxes
 		'archive' => array('archive', 'archives', 'archivio', 'inbox.archive', 'inbox.archivio')
 	);
 	const FOLDERS_MAX = 300;
-	const MERGE = 'quokka-merge';       // in the main mailbox's storage: {added address: {into, uidvalidity, since, old, …}}
-	const MERGE_EVERY = 30;
-	const MERGE_BATCH = 50;
 
 	// ---------- the person's mailboxes ----------
 
@@ -154,29 +147,6 @@ class QuokkaBoxes
 		return $aOut;
 	}
 
-	/** {unread: {address: n}, folders: {address: [...]}} of every mailbox of the person (one that fails is left out) */
-	public static function column() : array
-	{
-		$aUnread = $aFolders = array();
-		foreach (self::accounts() as $sEmail => $oAccount) {
-			$oClient = null;
-			$bOwn = false;
-			try {
-				[$oClient, $bOwn] = self::imap($oAccount);
-				$aList = self::folders($oClient, self::chosen($oAccount));
-				$aFolders[$sEmail] = $aList;
-				foreach ($aList as $aFolder) {
-					'inbox' === $aFolder['role'] && null !== $aFolder['unseen'] && $aUnread[$sEmail] = $aFolder['unseen'];
-				}
-			} catch (\Throwable $oException) {
-				\error_log('Quokka: the folders of ' . $sEmail . ': ' . $oException->getMessage());
-			} finally {
-				$bOwn && $oClient && $oClient->Disconnect();
-			}
-		}
-		return array('unread' => $aUnread, 'folders' => $aFolders);
-	}
-
 	// ---------- without a session: the mail server's master user ----------
 
 	/** IMAP_MASTER_USER and IMAP_MASTER_PASSWORD: Dovecot's master user ("address*master"), for what runs with nobody signed in */
@@ -227,153 +197,5 @@ class QuokkaBoxes
 			}
 		}
 		return $aOut;
-	}
-
-	// ---------- merge ----------
-
-	/** The keyword of the mailbox an email came from: an IMAP atom (no spaces, brackets, quotes…) */
-	public static function keyword(string $sAccount) : string
-	{
-		return 'mailbox:' . \preg_replace('/[^a-z0-9@._+-]/', '-', \strtolower(\trim($sAccount)));
-	}
-
-	public static function mergeLoad(\RainLoop\Model\Account $oMain) : array
-	{
-		$sData = \RainLoop\Api::Actions()->StorageProvider()->Get($oMain, \RainLoop\Providers\Storage\Enumerations\StorageType::CONFIG, self::MERGE);
-		$aData = $sData ? \json_decode($sData, true) : null;
-		return \is_array($aData) ? $aData : array();
-	}
-
-	public static function mergeSave(\RainLoop\Model\Account $oMain, array $aData) : void
-	{
-		\RainLoop\Api::Actions()->StorageProvider()->Put($oMain, \RainLoop\Providers\Storage\Enumerations\StorageType::CONFIG,
-			self::MERGE, \json_encode($aData));
-	}
-
-	/** {into, old, old_left, moved, error, started} as the page shows it */
-	public static function mergeStatus(?array $aRow) : array
-	{
-		return $aRow ? array('into' => $aRow['into'], 'old' => !empty($aRow['old']), 'old_left' => (int) ($aRow['old_left'] ?? 0),
-				'moved' => (int) ($aRow['moved'] ?? 0), 'error' => (string) ($aRow['error'] ?? ''), 'started' => isset($aRow['since']))
-			: array('into' => '', 'old' => false, 'old_left' => 0, 'moved' => 0, 'error' => '', 'started' => false);
-	}
-
-	/** Each merged mailbox's round, from the main mailbox's session (at most every MERGE_EVERY seconds) */
-	public static function mergeAll(bool $bNow = false) : void
-	{
-		$oActions = \RainLoop\Api::Actions();
-		$oMain = $oActions->getMainAccountFromToken(false);
-		if (!$oMain) {
-			return;
-		}
-		$aData = self::mergeLoad($oMain);
-		if (!$aData || (!$bNow && \time() - (int) ($aData['_at'] ?? 0) < self::MERGE_EVERY)) {
-			return;
-		}
-		$aData['_at'] = \time();
-		self::mergeSave($oMain, $aData);
-		$aAccounts = self::accounts();
-		foreach ($aData as $sAccount => &$aRow) {
-			if ('_at' === $sAccount || !\is_array($aRow)) {
-				continue;
-			}
-			if (!isset($aAccounts[$sAccount]) || \strcasecmp($aRow['into'], $oMain->Email())) {
-				unset($aData[$sAccount]);           // not one of the person's mailboxes any more
-				continue;
-			}
-			try {
-				self::mergeOne($aAccounts[$sAccount], $oMain, $aRow);
-				$aRow['error'] = '';
-			} catch (\Throwable $oException) {
-				$aRow['error'] = \mb_substr($oException->getMessage(), 0, 300);
-				\error_log('Quokka: merging ' . $sAccount . ': ' . $oException->getMessage());
-			}
-		}
-		unset($aRow);
-		self::mergeSave($oMain, $aData);
-	}
-
-	/** One round: up to MERGE_BATCH emails of $oFrom's INBOX into $oInto's, only what is certainly there removed */
-	private static function mergeOne(\RainLoop\Model\Account $oFrom, \RainLoop\Model\Account $oInto, array &$aRow) : void
-	{
-		[$oSrc, $bOwnSrc] = self::imap($oFrom);
-		$oDst = null;
-		$bOwnDst = false;
-		try {
-			$oInfo = $oSrc->FolderSelect('INBOX');
-			$aPresent = \array_map('intval', $oSrc->MessageSearch('ALL', true));
-			\sort($aPresent);
-			if (!isset($aRow['since']) || (int) ($aRow['uidvalidity'] ?? 0) !== (int) $oInfo->UIDVALIDITY) {
-				// just turned on (or the mailbox was rebuilt): what is there now is "old"
-				$aRow['since'] = $aPresent ? \max($aPresent) : 0;
-				$aRow['uidvalidity'] = (int) $oInfo->UIDVALIDITY;
-			}
-			$iSince = (int) $aRow['since'];
-			$aNew = \array_values(\array_filter($aPresent, fn($u) => $u > $iSince));
-			$aOld = \array_values(\array_filter($aPresent, fn($u) => $u <= $iSince));
-			$aTodo = \array_slice($aNew, 0, self::MERGE_BATCH);
-			if (!empty($aRow['old'])) {
-				$aTodo = \array_merge($aTodo, \array_slice($aOld, 0, \max(0, self::MERGE_BATCH - \count($aTodo))));
-			}
-			$aDone = array();
-			if ($aTodo) {
-				[$oDst, $bOwnDst] = self::imap($oInto);
-				$oDst->FolderSelect('INBOX');
-				$sMark = self::keyword($oFrom->Email());
-				foreach ($aTodo as $iUid) {
-					if (self::copyOne($oSrc, $oDst, $iUid, $sMark)) {
-						$aDone[] = $iUid;
-					}
-				}
-				if ($aDone) {
-					$oSrc->FolderSelect('INBOX');
-					$oUids = new \MailSo\Imap\SequenceSet($aDone);
-					$oSrc->MessageStoreFlag($oUids, array('\\Deleted'), \MailSo\Imap\Enumerations\StoreAction::ADD_FLAGS_SILENT);
-					$oSrc->FolderExpunge($oUids);
-				}
-			}
-			$iLeft = \count(\array_diff($aOld, $aDone));
-			$aRow['old'] = $iLeft ? !empty($aRow['old']) : false;
-			$aRow['old_left'] = $iLeft;
-			$aRow['moved'] = (int) ($aRow['moved'] ?? 0) + \count($aDone);
-		} finally {
-			$bOwnSrc && $oSrc->Disconnect();
-			$bOwnDst && $oDst && $oDst->Disconnect();
-		}
-	}
-
-	/** One email of $oSrc's INBOX (selected) into $oDst's INBOX: true when it is there (so it can go from $oSrc) */
-	private static function copyOne(\MailSo\Imap\ImapClient $oSrc, \MailSo\Imap\ImapClient $oDst, int $iUid, string $sMark) : bool
-	{
-		$oSrc->FolderSelect('INBOX');
-		$aResponses = $oSrc->Fetch(array('UID', 'FLAGS', 'INTERNALDATE', 'BODY.PEEK[]'), (string) $iUid, true);
-		if (!$aResponses) {
-			return false;
-		}
-		$oResponse = $aResponses[0];
-		$sRaw = (string) $oResponse->GetFetchValue('BODY[]');
-		$aFlags = (array) ($oResponse->GetFetchValue('FLAGS') ?: array());
-		$sDate = (string) $oResponse->GetFetchValue('INTERNALDATE');
-		$sId = \preg_match('/^Message-ID:\s*(<[^<>\s"\\\\]{1,500}>)/im', (string) \strstr($sRaw . "\r\n\r\n", "\r\n\r\n", true), $m) ? $m[1] : '';
-		$oDst->FolderSelect('INBOX');
-		if ('' !== $sId && $oDst->MessageSearch('HEADER Message-ID ' . $oDst->EscapeString($sId), true)) {
-			return true;                                // already there (sent to both, or a round cut short)
-		}
-		$aKeep = \array_values(\array_filter($aFlags, fn($f) => \in_array(\strtolower($f), array('\\seen', '\\answered', '\\flagged', '\\draft'), true)
-			|| '\\' !== $f[0]));
-		foreach (array(\array_merge($aKeep, array($sMark)), \array_values(\array_filter($aKeep, fn($f) => '\\' === $f[0]))) as $aTry) {
-			// a server that keeps no keywords of its own refuses them: then only the usual flags
-			try {
-				$rStream = \fopen('php://memory', 'r+');
-				\fwrite($rStream, $sRaw);
-				\rewind($rStream);
-				$oDst->MessageAppendStream('INBOX', $rStream, \strlen($sRaw), $aTry, $sDate ? \strtotime($sDate) : 0);
-				\fclose($rStream);
-				return '' === $sId || (bool) $oDst->MessageSearch('HEADER Message-ID ' . $oDst->EscapeString($sId), true);
-			} catch (\Throwable $oException) {
-				\error_log('Quokka: append refused (' . $oException->getMessage() . '), trying with fewer flags');
-			}
-		}
-		return false;
 	}
 }

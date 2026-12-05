@@ -35,7 +35,7 @@
 		"TASKS": "To do",
 		"TASKS_DOWN": "Quokka's worker does not answer: try again shortly.",
 		"TASKS_EMPTY": "Nothing to do. Star an email to find it here.",
-		"TASKS_INTRO": "Starred emails from every mailbox and folder: like Outlook's flag (which shows them the same). Give one a due date and a notification comes at 9 on that day; «Done» takes the star off.",
+		"TASKS_INTRO": "Starred emails from every folder: like Outlook's flag (which shows them the same). Give one a due date and a notification comes at 9 on that day; «Done» takes the star off.",
 		"TASKS_LATE": "Overdue",
 		"TASKS_LATER": "Later",
 		"TASKS_NO_DUE": "No due date",

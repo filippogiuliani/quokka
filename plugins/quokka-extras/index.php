@@ -106,11 +106,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaExtrasToKooka', 'JsonToKooka');
 		$this->addJsonHook('QuokkaExtrasUnsubscribe', 'JsonUnsubscribe');
 		$this->addHook('push-notifications.payload', 'PushPayload');
-		$this->addJsonHook('QuokkaOpenAccount', 'JsonOpenAccount');
-		$this->addJsonHook('QuokkaBoxInfo', 'JsonBoxInfo');
-		$this->addJsonHook('QuokkaBoxRefresh', 'JsonBoxRefresh');
-		// the column: every mailbox of the person with its folders and unread counts (Boxes.php)
-		$this->addJsonHook('QuokkaBoxes', 'JsonBoxes');
 		// invitations in emails (.ics): what is on in Kooka at that time, saved there, answered to the organiser
 		$this->addJsonHook('QuokkaInvite', 'JsonInvite');
 		$this->addJsonHook('QuokkaInviteAnswer', 'JsonInviteAnswer');
@@ -118,12 +113,10 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addPartHook('QuokkaHubSummary', 'HubSummary');
 		$this->addPartHook('QuokkaTimer', 'Timer');
 		$this->addHook('main.fabrica', 'MainFabrica');
-		// merge (Boxes.php); snooze and send later with Quokka closed (Later.php, plugins/snooze, plugins/send-later)
-		$this->addJsonHook('QuokkaMerge', 'JsonMerge');
+		// snooze and send later with Quokka closed (Later.php, plugins/snooze, plugins/send-later)
 		$this->addHook('json.before-MessageList', 'BeforeMessageList');
 		$this->addHook('json.before-PluginSnoozeMessage', 'BeforeSnooze');
 		$this->addHook('json.after-PluginSnoozeMessage', 'AfterSnooze');
-		$this->addHook('send-later.account', 'SendLaterAccount');
 		// to do: the starred emails, with due dates (Later.php)
 		$this->addJsonHook('QuokkaTasks', 'JsonTasks');
 		$this->addJsonHook('QuokkaTaskSet', 'JsonTaskSet');
@@ -646,7 +639,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	/**
 	 * The notifications Dovecot triggers (plugins/push-notifications): the sender's picture, the
-	 * quokka badge, a tap that opens that email in that mailbox (Quokka switches to it)
+	 * quokka badge, a tap that opens that email
 	 */
 	public function PushPayload(array &$aPayload, string $sEmail, array $aEvent) : void
 	{
@@ -665,94 +658,12 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			: $sBase . 'quokka-icon.png';
 		$aPayload['badge'] = $sBase . 'quokka-badge.png';
 		$iUid = (int) ($aEvent['imap-uid'] ?? 0);
-		$aPayload['url'] = $sBase . '?quokka-account=' . \rawurlencode($sEmail) . '#/mailbox/INBOX' . ($iUid ? '/m' . $iUid : '');
+		$aPayload['url'] = $sBase . '#/mailbox/INBOX' . ($iUid ? '/m' . $iUid : '');
 	}
 
-	/** {email}: a tap on a notification of another of the person's mailboxes: switch to it ({switched}) */
-	public function JsonOpenAccount()
-	{
-		$sEmail = \SnappyMail\IDN::emailToAscii(\trim((string) $this->jsonParam('email', '')));
-		$oCurrent = \RainLoop\Api::Actions()->getAccountFromToken(false);
-		if (!$sEmail || !$oCurrent || \strtolower($oCurrent->Email()) === \strtolower($sEmail)) {
-			return $this->jsonResponse(__FUNCTION__, array('switched' => false));
-		}
-		try {
-			$bOk = \RainLoop\Api::Actions()->switchAccount(new \MailSo\Mime\Email($sEmail));
-		} catch (\Throwable $oException) {
-			$bOk = false;   // not one of this person's mailboxes, or it does not open: stay where we are
-		}
-		return $this->jsonResponse(__FUNCTION__, array('switched' => $bOk));
-	}
-
-	// ---------- Settings → Accounts: each mailbox with its own things, without switching to it ----------
-	// The mailbox is the one named in QuokkaAccount (see Actions/UserAuth.php getAccountFromToken), else the open one.
-
-	/** The folders this mailbox uses as Sent, Drafts, Spam, Trash and Archive ('' when not chosen) */
-	public function JsonBoxInfo()
-	{
-		$oAccount = \RainLoop\Api::Actions()->getAccountFromToken();
-		$oSettings = \RainLoop\Api::Actions()->SettingsProvider(true)->Load($oAccount);
-		$aOut = array('email' => $oAccount->Email());
-		foreach (array('sent' => 'SentFolder', 'drafts' => 'DraftsFolder', 'junk' => 'JunkFolder',
-			'trash' => 'TrashFolder', 'archive' => 'ArchiveFolder') as $sKey => $sConf) {
-			$aOut[$sKey] = (string) $oSettings->GetConf($sConf, '');
-		}
-		// detect: 1, for sending from it: where the sent email goes when none was chosen (as the server or the name says)
-		$aOut['sentFolder'] = '__UNUSE__' === $aOut['sent'] ? '' : $aOut['sent'];
-		if ('' === $aOut['sent'] && $this->jsonParam('detect', 0)) {
-			try {
-				$oActions = \RainLoop\Api::Actions();
-				if (!$oActions->ImapClient()->IsLoggined()) {
-					$oAccount->ImapConnectAndLogin($oActions->Plugins(), $oActions->ImapClient(), $oActions->Config());
-				}
-				$aNames = array('sent', 'sent items', 'sent messages', 'sent mail', 'inviata', 'inviate', 'posta inviata',
-					'elementi inviati', 'messaggi inviati', 'inbox.sent', 'inbox.inviata', 'inbox.posta inviata');
-				$sByName = '';
-				foreach ($oActions->ImapClient()->FolderList('', '*') as $oFolder) {
-					if ('sent' === $oFolder->Role()) {
-						$aOut['sentFolder'] = $oFolder->FullName;
-						break;
-					}
-					if (!$sByName && \in_array(\mb_strtolower($oFolder->FullName), $aNames, true)) {
-						$sByName = $oFolder->FullName;
-					}
-				}
-				$aOut['sentFolder'] = $aOut['sentFolder'] ?: $sByName;
-			} catch (\Throwable $oException) {
-				\error_log('Quokka: the Sent folder of ' . $aOut['email'] . ': ' . $oException->getMessage());
-			}
-		}
-		return $this->jsonResponse(__FUNCTION__, $aOut);
-	}
-
-	/** Its folders changed: the column reads them from the server each time, nothing to refresh (kept for the page) */
-	public function JsonBoxRefresh()
-	{
-		return $this->jsonResponse(__FUNCTION__, array('ok' => true));
-	}
-
-	// ---------- the column: every mailbox of the person ----------
-
-	/**
-	 * → {available, unread: {mailbox: unread in INBOX}, folders: {mailbox: [folders]}}, for the column, read from each
-	 * mailbox's server now (Boxes.php). Only the mailboxes of the person signed in (main and added) are ever read.
-	 */
-	public function JsonBoxes()
-	{
-		if (!self::mailboxes()) {
-			return $this->jsonResponse(__FUNCTION__, array('available' => false));
-		}
-		return $this->jsonResponse(__FUNCTION__, array('available' => true) + \QuokkaBoxes::column());
-	}
-
-	/** Before the list is read: merged mailboxes' new emails into the main INBOX (Boxes.php), what is due (Later.php) */
+	/** Before the list is read: what is due (Later.php) */
 	public function BeforeMessageList() : void
 	{
-		try {
-			\QuokkaBoxes::mergeAll();
-		} catch (\Throwable $oException) {
-			\error_log('Quokka: merge: ' . $oException->getMessage());
-		}
 		try {
 			\QuokkaLater::session();
 		} catch (\Throwable $oException) {
@@ -760,7 +671,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 	}
 
-	// ---------- merge, snooze, scheduled sending, to do (Boxes.php, Later.php) ----------
+	// ---------- snooze, scheduled sending, to do (Later.php) ----------
 
 	/** One of the person's mailboxes as written (the open one when none is named), '' when it is not theirs */
 	private function ownMailbox(string $sParam = 'account') : string
@@ -772,44 +683,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aBoxes = self::mailboxes();
 		$iKey = \array_search(\strtolower($sAsked), \array_map('strtolower', $aBoxes), true);
 		return false === $iKey ? '' : $aBoxes[$iKey];
-	}
-
-	/**
-	 * {account[, merge: 0|1, old: 0|1 | moveOld: 1]} → {into, old, old_left, moved, error, started, main}: an added
-	 * mailbox kept apart or merged into the main one (its emails moved there while the main one is open, Boxes.php)
-	 */
-	public function JsonMerge()
-	{
-		$sAccount = $this->ownMailbox();
-		$oMain = \RainLoop\Api::Actions()->getMainAccountFromToken(false);
-		$sMain = $oMain ? $oMain->Email() : '';
-		if ('' === $sAccount || 0 === \strcasecmp($sAccount, $sMain)) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'not_yours'));
-		}
-		$aData = \QuokkaBoxes::mergeLoad($oMain);
-		$mMerge = $this->jsonParam('merge', null);
-		if (null !== $mMerge) {
-			if (!$mMerge) {
-				unset($aData[$sAccount]);
-			} else {
-				$aData[$sAccount] = array('into' => $sMain, 'moved' => 0, 'old' => false, 'old_left' => 0, 'error' => '')
-					+ (array) ($aData[$sAccount] ?? array());
-				$aData[$sAccount]['into'] = $sMain;
-				$this->jsonParam('old', 0) && $aData[$sAccount]['old'] = true;
-			}
-		} else if ($this->jsonParam('moveOld', 0)) {
-			if (!isset($aData[$sAccount])) {
-				return $this->jsonResponse(__FUNCTION__, array('error' => 'not_merged'));
-			}
-			$aData[$sAccount]['old'] = true;
-		}
-		if (null !== $mMerge || $this->jsonParam('moveOld', 0)) {
-			unset($aData['_at']);                       // the first round now
-			\QuokkaBoxes::mergeSave($oMain, $aData);
-			\QuokkaBoxes::mergeAll(true);
-			$aData = \QuokkaBoxes::mergeLoad($oMain);
-		}
-		return $this->jsonResponse(__FUNCTION__, \QuokkaBoxes::mergeStatus($aData[$sAccount] ?? null) + array('main' => $sMain));
 	}
 
 	/** [address, account, IMAP client, close it?] of one of the person's mailboxes ($sParam, else the open one) */
@@ -875,18 +748,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$oAccount && '' !== $sFolder && $iUntil > 0 && \QuokkaLater::noteSnooze($oAccount->Email(), $sFolder, $iUntil);
 	}
 
-	/** plugins/send-later: an email «from» another of the person's mailboxes leaves through that mailbox */
-	public function SendLaterAccount(string $sFrom, &$oAccount) : void
-	{
-		foreach (\QuokkaBoxes::accounts() as $sKey => $oBox) {
-			if (0 === \strcasecmp($sKey, $sFrom)) {
-				$oAccount = $oBox;
-				return;
-			}
-		}
-	}
-
-	/** → {messages [{account, folder, uid, …, due}], failed}: the starred emails of all the person's mailboxes */
+	/** → {messages [{account, folder, uid, …, due}], failed}: the starred emails of the person's mailbox */
 	public function JsonTasks()
 	{
 		$aMessages = $aFailed = array();

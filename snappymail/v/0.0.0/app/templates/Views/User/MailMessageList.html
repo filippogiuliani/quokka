@@ -135,8 +135,6 @@
 		<a class="quokka-menu toggleLeft" href="#" data-i18n="[title]QUOKKA/FOLDERS_AND_CATEGORIES"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></a>
 		<div class="quokka-titles">
 			<h1 class="quokka-title" data-bind="text: listTitle"></h1>
-			<!-- Quokka: which mailbox (only with more than one); on the phone a tap opens the column to choose -->
-			<a class="quokka-mailbox toggleLeft" href="#" data-bind="visible: mailboxTitle, text: mailboxTitle"></a>
 		</div>
 		<span class="quokka-unread" data-bind="text: listUnread"></span>
 	</div>
@@ -183,7 +181,7 @@
 					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}, text: senderEmailsString"></div>
 					<div class="subjectParent" data-bind="text: subject"></div>
 					<div class="previewParent" data-bind="text: preview"></div>
-					<!-- ko with: mergedFrom --><div class="mergedParent" data-bind="text: name, style: {'--box': color || null}, attr: {title: $root.mergedTitle(name)}"></div><!-- /ko -->
+					<!-- ko with: mergedFrom --><div class="mergedParent" data-bind="text: name, attr: {title: $root.mergedTitle(email)}"></div><!-- /ko -->
 					<div class="threads-len" data-bind="visible: 1 < threadsLen(), text: threadsLenText(), attr: {'data-unseen': threadUnseenLen() || null}"></div>
 					<div class="attachmentParent">
 						<i data-bind="css: attachmentIconClass"></i>
@@ -205,7 +203,7 @@
 					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}, text: senderEmailsString"></div>
 					<div class="subjectParent" data-bind="text: subject"></div>
 					<div class="previewParent" data-bind="text: preview"></div>
-					<!-- ko with: mergedFrom --><div class="mergedParent" data-bind="text: name, style: {'--box': color || null}, attr: {title: $root.mergedTitle(name)}"></div><!-- /ko -->
+					<!-- ko with: mergedFrom --><div class="mergedParent" data-bind="text: name, attr: {title: $root.mergedTitle(email)}"></div><!-- /ko -->
 					<div class="threads-len" data-bind="visible: 1 < threadsLen(), text: threadsLenText(), attr: {'data-unseen': threadUnseenLen() || null}"></div>
 					<div class="attachmentParent">
 						<i data-bind="css: attachmentIconClass"></i>

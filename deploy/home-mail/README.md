@@ -132,8 +132,8 @@ In Quokka's variables (`../.env.example`, "your own Dovecot"), then Update the s
 What changes for people:
 
 - **Sign-in**: Pocket ID, no password asked any more; the devices that remembered one simply stop using it.
-- **Added mailboxes** (Settings → Accounts) are not available with the token (there would be no password to keep
-  them with): what was an added mailbox becomes a merged one (fetchmailrc) or its own Quokka account.
+- **Other mailboxes**: no added accounts with the token (there would be no password to keep them with): another
+  mailbox becomes a merged one (fetchmailrc, before.sieve), and an identity with its address to answer from it.
 - **Notifications**: everyone turns them on again in Settings → Notifiche, once per device. The to-do reminders go
   to the same devices.
 - **Rules and automatic reply**: Settings → Regole, written as Dovecot's Sieve script and applied as each email

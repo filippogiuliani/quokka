@@ -31,7 +31,6 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addHook('login-oidc.settings', 'OidcSettings');
 		$this->addHook('login-oidc.signed-in', 'SignedIn');
 		$this->addHook('filter.http-paths', 'HttpPaths');
-		$this->addHook('quokka.main-account', 'MainAccountChanged');
 		$this->addHook('json.before-Logout', 'Logout');
 	}
 
@@ -86,12 +85,4 @@ class QuokkaSsoPlugin extends \RainLoop\Plugins\AbstractPlugin
 		\QuokkaHub::forget();
 	}
 
-	/** Another account became the main one (Settings → Accounts): Pocket ID opens that one now */
-	public function MainAccountChanged(string $sOldEmail, \RainLoop\Model\MainAccount $oNewMain, \SnappyMail\SensitiveString $oPassword) : void
-	{
-		if ($aIdentity = \QuokkaHub::identity($sOldEmail)) {
-			\QuokkaHub::remember($oNewMain->Email(), $aIdentity);   // the family apps stay on with the new main mailbox
-		}
-		$this->Manager()->RunHook('login-oidc.mailbox-changed', array($sOldEmail, $oNewMain->Email(), $oPassword));
-	}
 }

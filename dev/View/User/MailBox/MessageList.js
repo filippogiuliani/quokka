@@ -43,7 +43,6 @@ import { AdvancedSearchPopupView } from 'View/Popup/AdvancedSearch';
 import { ComposePopupView } from 'View/Popup/Compose';
 
 import { MessageModel } from 'Model/Message';
-import { mailboxTitle } from 'Common/Mailboxes';
 
 import { LayoutSideView, ClientSideKeyNameMessageListSize } from 'Common/EnumsUser';
 import { setLayoutResizer } from 'Common/UtilsUser';
@@ -145,8 +144,6 @@ export class MailMessageList extends AbstractViewRight {
 			inboxHref: () => mailBox(getFolderHashFromCacheList('INBOX'))
 		});
 
-		// Quokka: the name of the mailbox shown, in the heading (Common/Mailboxes.js)
-		this.mailboxTitle = mailboxTitle;
 		this.mergedTitle = name => i18n('QUOKKA/MAILBOX_FROM', { NAME: name });
 
 		addComputablesTo(this, {

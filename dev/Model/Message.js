@@ -1,4 +1,3 @@
-import { boxLook } from 'Common/BoxColors';
 import ko from 'ko';
 
 import { i18n } from 'Common/Translator';
@@ -209,10 +208,11 @@ export class MessageModel extends AbstractModel {
 				return this.threadsLen() + (unseenLen > 0 ? '/' + unseenLen : '');
 			},
 
-			// Quokka: moved here from another mailbox merged into this one (quokka-extras/Boxes.php): which one
+			// Quokka: arrived at another mailbox, merged into this one (the label "mailbox:<address>", put by the mail
+			// server's Sieve as fetchmail brings it): which one
 			mergedFrom: () => {
-				const key = this.flags().find(f => f.startsWith('mailbox:'));
-				return key ? boxLook(key.slice(8)) || { name: key.slice(8), color: '' } : null;
+				const email = this.flags().find(f => f.startsWith('mailbox:'))?.slice(8);
+				return email ? { email, name: email.split('@')[0] } : null;
 			},
 
 			isUnseen: () => !this.flags().includes('\\seen'),

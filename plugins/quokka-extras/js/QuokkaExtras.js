@@ -16,25 +16,6 @@
 	document.addEventListener('load', e => e.target.matches?.('#V-MailMessageView img.fromPic') && senderPic(e.target, true), true);
 	document.addEventListener('error', e => e.target.matches?.('#V-MailMessageView img.fromPic') && senderPic(e.target, false), true);
 
-	// A tap on a notification of new email: ?quokka-account=<mailbox>#/mailbox/INBOX/m<uid> (plugins/push-notifications).
-	// In another of the person's mailboxes: switch to it, then the same address without the parameter opens the email.
-	const openAccount = new URLSearchParams(location.search).get('quokka-account');
-	if (openAccount) {
-		const clean = location.pathname + location.hash;
-		const wait = setInterval(() => {
-			if (!rl.settings?.get?.('Auth')) return;          // not signed in yet
-			clearInterval(wait);
-			rl.pluginRemoteRequest((iError, oData) => {
-				if (!iError && oData?.Result?.switched) {
-					location.replace(clean);
-				} else {
-					history.replaceState(null, '', clean);
-				}
-			}, 'QuokkaOpenAccount', { email: openAccount });
-		}, 200);
-		setTimeout(() => clearInterval(wait), 30000);
-	}
-
 	// This device gets the push notifications of a mailbox: remembered, so the page does not show a second one
 	const pushFlag = (on, mailbox) => {
 		try {

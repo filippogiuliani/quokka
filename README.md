@@ -8,9 +8,8 @@ sent upstream.
 
 ## What it adds
 
-- **Every mailbox in one place**: all of them in the column with their folders and unread counts, switching mailbox
-  without reloading, an added mailbox merged into the main one; manage the folders and identities of any mailbox,
-  and write from any of them.
+- **Other mailboxes merged into yours**: fetched by your own Dovecot's stack (`deploy/home-mail`), each email with
+  a chip saying which address it came to; you answer from that address with an identity.
 - **Categories** (plugin `auto-categories`): new emails are tagged as bills, school, bank, shipping, account, social,
   promotions when the webmail opens, and it learns when someone moves an email to another category. Its word lists
   are Italian.

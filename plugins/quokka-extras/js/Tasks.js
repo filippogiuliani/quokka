@@ -1,14 +1,11 @@
 /**
- * Quokka: «Da fare», as Outlook's flagged emails: every starred email of every mailbox and folder (not Trash and
+ * Quokka: «Da fare», as Outlook's flagged emails: every starred email of every folder (not Trash and
  * Spam), the ones with a due date first. A panel over the mail, like the calendar's; «Fatto» takes the star off.
  * The mail servers are read by Later.php, which keeps the due dates; on the due day, at nine, the devices with the
  * notifications on get one. Also: «Da fare» in the column, and the bar an open starred email shows.
- * What it needs of Quokka's core (the mailboxes, the calendar panel, the column): rl.quokka.
+ * What it needs of Quokka's core (opening an email, the calendar panel, the column): rl.quokka.
  */
 (rl => { if (rl) {
-
-	// plugins/send-later: an identity of another mailbox leaves from that mailbox
-	rl.sendLaterFrom = identity => identity?.quokkaAccount || '';
 
 	const Q = new Proxy({}, { get: (o, key) => rl.quokka?.[key] }),   // set by the core (View/User/MailBox/FolderList.js)
 		t = (key, params) => rl.i18n('QUOKKA_TASKS/' + key, params),
@@ -138,13 +135,11 @@
 
 	const items = ko.observableArray([]),
 		loading = ko.observable(false),
-		failed = ko.observable(''),            // '' | 'down' | names of the mailboxes that did not answer
-		mailboxes = () => Q.mailboxes?.() || [],
+		failed = ko.observable(''),            // '' | 'down' | the mailbox, when it did not answer
 		vm = {
 			tr: t,
 			trCore: key => rl.i18n(key),
 			loading, failed,
-			several: ko.computed(() => 1 < mailboxes().length),
 			groups: ko.computed(() => {
 				const now = today(), week = inDays(7), list = items(),
 					g = [['TASKS_LATE', m => m.due() && m.due() < now], ['WHEN_TODAY', m => m.due() === now],
@@ -158,13 +153,12 @@
 			reload: () => load(),
 			open: m => {
 				closeTasks();
-				Q.openMessage?.({ account: m.account, folder: m.folder, uid: m.uid });
+				Q.openMessage?.({ folder: m.folder, uid: m.uid });
 			},
 			done: m => taskDone(m, () => {
 				items.remove(m);
 				notice(t('TASK_DONE'));
 				rl.app.messageList.reload();
-				1 < mailboxes().length && Q.loadBoxes?.();
 			}),
 			due: m => editDue({ ...m, due: m.due() }, day => {
 				m.due(day);
@@ -173,13 +167,10 @@
 		};
 
 	const row = m => {
-		const box = mailboxes().find(b => lower(b.email) === lower(m.account)),
-			due = ko.observable(m.due || '');
+		const due = ko.observable(m.due || '');
 		return {
 			...m, due,
 			sender: m.from || m.address || '',
-			color: box?.color || '#6b7280',
-			boxName: box?.name || m.account,
 			where: 'INBOX' === String(m.folder).toUpperCase() ? '' : m.folder,
 			dueText: ko.computed(() => due() ? dueLabel(due()) : ''),
 			late: ko.computed(() => isLate(due()))
@@ -231,7 +222,7 @@
 <li class="qt-item">
 <button type="button" class="qt-done" data-bind="click: $root.done, attr: {title: $root.tr('TASK_MARK_DONE')}">${check}</button>
 <a href="#" class="qt-main" data-bind="click: $root.open">
-<span class="qt-top"><span class="qt-box" data-bind="visible: $root.several, style: {background: color}, attr: {title: boxName}"></span><b data-bind="text: subject || $root.tr('NO_SUBJECT')"></b></span>
+<span class="qt-top"><b data-bind="text: subject || $root.tr('NO_SUBJECT')"></b></span>
 <small><span data-bind="text: sender"></span><!-- ko if: where --> · <span data-bind="text: where"></span><!-- /ko --></small>
 </a>
 <button type="button" class="qt-due" data-bind="click: $root.due, css: {late: late, set: due}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><span data-bind="text: dueText() || $root.tr('TASK_ADD_DUE')"></span></button>

@@ -9,42 +9,34 @@
 		<a class="btn buttonContacts fontastic" data-bind="visible: allowContacts, click: contactsClick" data-i18n="[title]GLOBAL/CONTACTS">📇</a>
 	</div>
 	<div class="b-content">
-		<!-- Quokka: one mailbox: its folders as ever. More: each mailbox with its folders (as Outlook) -->
-		<!-- ko ifnot: hasMailboxes -->
-		<!-- ko template: { name: 'QuokkaOwnSystem', data: $root } --><!-- /ko -->
+		<ul class="b-folders-system" data-bind="foreach: systemFolders">
+			<li>
+				<a data-bind="dropmessages: $data,
+					css: { 'selected': selected, 'selectable': selectable, 'anim-action-class': actionBlink, 'is-flagged': isFlagged },
+					attr: { 'data-icon': icon, 'data-unread': unreadCount }">
+					<!-- ko text: localName --><!-- /ko -->
+					<!-- ko if: isInbox -->
+					<span class="flag-icon fontastic"></span>
+					<!-- /ko -->
+				</a>
+			</li>
+		</ul>
 		<hr>
-		<!-- ko template: { name: 'QuokkaOwnFolders', data: $root } --><!-- /ko -->
-		<!-- /ko -->
-		<!-- ko if: hasMailboxes -->
-		<!-- ko foreach: mailboxes -->
-		<div class="quokka-box" data-bind="css: {'is-current': current, 'is-collapsed': collapsed}">
-			<a href="#" class="quokka-box-head" data-bind="click: $root.toggleBox, attr: {title: email, 'aria-expanded': collapsed() ? 'false' : 'true'}">
-				<svg class="box-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
-				<span class="box-badge" aria-hidden="true" data-bind="text: letter, style: {backgroundColor: color}"></span>
-				<span class="box-name" data-bind="text: name"></span>
-				<span class="box-unread" data-bind="text: collapsed() && closedUnread() || ''"></span>
-			</a>
-			<!-- ko ifnot: collapsed -->
-			<!-- ko if: current -->
-			<!-- ko template: { name: 'QuokkaOwnSystem', data: $root } --><!-- /ko -->
-			<!-- ko template: { name: 'QuokkaOwnFolders', data: $root } --><!-- /ko -->
-			<!-- /ko -->
-			<!-- ko ifnot: current -->
-			<ul class="b-folders-system quokka-remote-folders" data-bind="foreach: folders">
-				<li>
-					<!-- ko if: selectable -->
-					<a href="#" data-bind="click: () => $root.openBoxFolder($parent, $data), attr: {'data-icon': icon, 'data-unread': unread, title: name}, style: {marginLeft: indent}, text: label"></a>
-					<!-- /ko -->
-					<!-- ko ifnot: selectable -->
-					<span class="quokka-folder-parent" data-bind="style: {marginLeft: indent}, text: label"></span>
-					<!-- /ko -->
-				</li>
-			</ul>
-			<!-- /ko -->
-			<!-- /ko -->
+		<div class="search-input-wrp" data-bind="visible: foldersFilterVisible">
+			<input type="search" id="folderSearchInput" data-bind="textInput: foldersFilter" data-i18n="[placeholder]GLOBAL/SEARCH">
+			<a data-bind="click: clearFolderSearch, visible: foldersFilter">✕</a>
 		</div>
-		<!-- /ko -->
-		<!-- /ko -->
+		<div class="e-checkbox" tabindex="0" data-bind="toggle: filterUnseen">
+			<i role="checkbox" class="fontastic" data-bind="text: filterUnseen() ? '☑' : '☐'"></i>
+			<span data-i18n="SEARCH/UNSEEN"></span>
+		</div>
+		<ul class="b-folders-user" data-bind="css: {unreadOnly: filterUnseen}, template: { name: 'MailFolderListItem', foreach: folderListVisible }"></ul>
+		<div class="move-action-content-wrapper" data-bind="visible: moveAction"></div>
+		<!-- Quokka: folders are made and arranged from here (the footer of upstream is hidden) -->
+		<div class="quokka-folder-actions">
+			<a href="#" data-bind="click: createFolder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span data-i18n="QUOKKA/NEW_FOLDER"></span></a>
+			<a href="#" data-bind="click: configureFolders" data-i18n="[title]QUOKKA/MANAGE_FOLDERS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg><span data-i18n="QUOKKA/MANAGE"></span></a>
+		</div>
 		<!-- Quokka: Kooka's calendar; plugins add their links here (quokka-extras: «Da fare») -->
 		<ul class="b-categories quokka-links">
 			<!-- ko if: calendarUrl -->
