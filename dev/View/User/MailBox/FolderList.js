@@ -22,9 +22,7 @@ import { ContactsPopupView } from 'View/Popup/Contacts';
 import { ComposePopupView } from 'View/Popup/Compose';
 
 import { setExpandedFolder, foldersFilter } from 'Model/FolderCollection';
-import { CATEGORY_KEYS, CATEGORIES, categorySearch } from 'Common/Categories';
 import { i18n, translateTrigger } from 'Common/Translator';
-import { getFolderHashFromCacheList, getFolderInboxName } from 'Common/Cache';
 import { ThemeStore } from '../../../Stores/Theme';
 import 'Common/CalendarPanel';      // Quokka: Kooka's calendar in a panel
 import { tasksDue } from 'Common/TasksPanel';   // Quokka: "Da fare", the starred emails
@@ -67,17 +65,6 @@ export class MailFolderList extends AbstractViewLeft {
 		this.tasksDue = tasksDue;
 		this.mailboxesTitle = ko.computed(() => (translateTrigger(), i18n('QUOKKA/MAILBOXES')));
 
-		// Quokka: the categories, each a search of the inbox
-		const categories = CATEGORY_KEYS.map(key => ({
-			key,
-			label: ko.computed(() => (translateTrigger(), i18n('MESSAGE_TAGS/' + key))),
-			href: ko.computed(() => (FolderUserStore.folderList(),
-				mailBox(getFolderHashFromCacheList(getFolderInboxName()), 1, categorySearch(key)))),
-			selected: ko.computed(() => MessagelistUserStore.listSearch() === categorySearch(key)
-				&& FolderUserStore.currentFolder()?.isInbox())
-		}));
-		this.categories = ko.computed(() => categories.filter(c => CATEGORIES().some(([key]) => key === c.key)));
-
 		addComputablesTo(this, {
 			foldersFilterVisible: () => 20 < FolderUserStore.folderList().CountRec,
 
@@ -95,7 +82,7 @@ export class MailFolderList extends AbstractViewLeft {
 		this.oContentScrollable = qs('.b-content');
 
 		dom.addEventListener('click', event => {
-			// Quokka: on the phone a category closes the column and shows its emails (the link does the rest)
+			// Quokka: on the phone a category (plugins/auto-categories) closes the column and shows its emails (the link does the rest)
 			if (ThemeStore.isMobile() && eqs(event, '.b-categories a, .quokka-remote-folders a')) {
 				leftPanelDisabled(true);
 				return;

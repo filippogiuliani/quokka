@@ -1,4 +1,3 @@
-import { CATEGORY_KEYS, categoryOf } from 'Common/Categories';
 import { boxLook } from 'Common/BoxColors';
 import ko from 'ko';
 
@@ -210,9 +209,6 @@ export class MessageModel extends AbstractModel {
 				return this.threadsLen() + (unseenLen > 0 ? '/' + unseenLen : '');
 			},
 
-			// Quokka: the category plugins/auto-categories (or a person) put on it
-			categoryKey: () => categoryOf(this.flags())?.[0] || '',
-			categoryLabel: () => categoryOf(this.flags())?.[1] || '',
 			// Quokka: moved here from another mailbox merged into this one (quokka-extras/Boxes.php): which one
 			mergedFrom: () => {
 				const key = this.flags().find(f => f.startsWith('mailbox:'));
@@ -287,11 +283,6 @@ export class MessageModel extends AbstractModel {
 			mailRoute.search(),
 			mailRoute.threadUid(),
 			this.uid);
-	}
-
-	/** Quokka: one category instead of the current one ('' = none). plugins/auto-categories learns from this change. */
-	setCategory(key) {
-		CATEGORY_KEYS.forEach(k => (k === key) !== this.flags().includes(k) && toggleTag(this, k));
 	}
 
 	toggleTag(keyword) {

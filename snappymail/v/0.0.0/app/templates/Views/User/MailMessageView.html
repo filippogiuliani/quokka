@@ -314,10 +314,6 @@
 				</div>
 				<div class="hasVirus" data-bind="visible: message().hasVirus" data-i18n="MESSAGE/HAS_VIRUS_WARNING"></div>
 				<!-- ko if: tagsAllowed -->
-				<label class="messageCategory">
-					<span data-i18n="QUOKKA/CATEGORY"></span>
-					<select data-bind="options: categoryChoices, optionsText: 'label', optionsValue: 'key', value: messageCategory"></select>
-				</label>
 				<div class="messageTags">
 					<span data-i18n="MESSAGE/TAGS"></span>:
 					<span class="messageAssignedTags" data-bind="html: tagsToHTML"></span>

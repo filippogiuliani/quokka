@@ -52,7 +52,6 @@ import { PgpUserStore } from 'Stores/User/Pgp';
 import { MimeToMessage } from 'Mime/Utils';
 
 import { MessageModel } from 'Model/Message';
-import { CATEGORIES } from 'Common/Categories';
 import { readBill, euros, dayMonth } from 'Common/Bill';
 import { inviteCard } from 'Common/Invite';
 import { snoozeEmails } from 'Common/QuokkaLater';
@@ -170,14 +169,12 @@ export class MailMessageView extends AbstractViewRight {
 		// viewer
 		this.viewHash = '';
 
-		// Quokka: the email's category, to change in one step (plugins/auto-categories learns from it)
-		this.categoryChoices = ko.computed(() => [{ key: '', label: i18n('QUOKKA/CATEGORY_NONE') }].concat(CATEGORIES().map(([key, label]) => ({ key, label }))));
 		// Quokka: a bill's amount, due date and period, and the way to Pelican and Kooka
 		this.billStatus = ko.observable('');
 		this.billBusy = ko.observable(false);
 		this.bill = ko.computed(() => {
 			const message = currentMessage();
-			if (!message || 'bills' !== message.categoryKey()) {
+			if (!message?.flags().includes('bills')) {    // the keyword plugins/auto-categories gives bills
 				return null;
 			}
 			const text = message.plain() || (message.html() || '').replace(/<(style|script)[\s\S]*?<\/\1>|<[^>]+>/gi, ' ')
@@ -229,7 +226,7 @@ export class MailMessageView extends AbstractViewRight {
 				notes: message.subject()
 			});
 		};
-		this.notABill = () => currentMessage()?.setCategory('');
+		this.notABill = () => currentMessage()?.flags().includes('bills') && currentMessage().toggleTag('bills');
 
 		// Quokka: an invitation (.ics): the event, what is already on then in Kooka, accept / maybe / decline
 		this.invite = inviteCard(currentMessage);
@@ -319,10 +316,6 @@ export class MailMessageView extends AbstractViewRight {
 		this.senderInitial = ko.computed(() => {
 			const from = currentMessage()?.from?.[0];
 			return ((from?.name || from?.email || '?').trim().charAt(0) || '?').toUpperCase();
-		});
-		this.messageCategory = ko.computed({
-			read: () => currentMessage()?.categoryKey() || '',
-			write: key => currentMessage()?.setCategory(key)
 		});
 
 		addComputablesTo(this, {

@@ -150,7 +150,7 @@
 		</div>
 		<a class="btn buttonMoreSearch" data-bind="click: advancedSearchClick">▼</a>
 	</div>
-	<!-- Quokka: quick filters (on the phone also the categories) -->
+	<!-- Quokka: quick filters (and those plugins add: auto-categories, on the phone) -->
 	<nav class="quokka-filters" data-bind="foreach: quickFilters">
 		<a data-bind="attr: {href: href, 'data-category': key || null}, css: {selected: selected, 'phone-only': phoneOnly}">
 			<span class="dot"></span><!-- ko text: label --><!-- /ko -->
@@ -185,7 +185,6 @@
 					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}, text: senderEmailsString"></div>
 					<div class="subjectParent" data-bind="text: subject"></div>
 					<div class="previewParent" data-bind="text: preview"></div>
-					<div class="categoryParent" data-bind="visible: categoryKey, text: categoryLabel, attr: {'data-category': categoryKey}"></div>
 					<!-- ko with: mergedFrom --><div class="mergedParent" data-bind="text: name, style: {'--box': color || null}, attr: {title: $root.mergedTitle(name)}"></div><!-- /ko -->
 					<div class="threads-len" data-bind="visible: 1 < threadsLen(), text: threadsLenText(), attr: {'data-unseen': threadUnseenLen() || null}"></div>
 					<div class="attachmentParent">
@@ -208,7 +207,6 @@
 					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}, text: senderEmailsString"></div>
 					<div class="subjectParent" data-bind="text: subject"></div>
 					<div class="previewParent" data-bind="text: preview"></div>
-					<div class="categoryParent" data-bind="visible: categoryKey, text: categoryLabel, attr: {'data-category': categoryKey}"></div>
 					<!-- ko with: mergedFrom --><div class="mergedParent" data-bind="text: name, style: {'--box': color || null}, attr: {title: $root.mergedTitle(name)}"></div><!-- /ko -->
 					<div class="threads-len" data-bind="visible: 1 < threadsLen(), text: threadsLenText(), attr: {'data-unseen': threadUnseenLen() || null}"></div>
 					<div class="attachmentParent">

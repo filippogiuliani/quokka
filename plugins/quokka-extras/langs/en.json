@@ -1,7 +1,6 @@
 {
 	"QUOKKA_EXTRAS": {
 		"TAB_APPS": "Family apps",
-		"TAB_CATEGORIES": "Categories",
 		"APPS_INTRO": "From an email you can archive a document in Pelican, put a deadline in Kooka and save invitations in the calendar. It works when you sign in to Quokka with Pocket ID: Wombat knows who you are and which apps you use in your family, nothing to paste.",
 		"APPS_HELLO": "Linked to Wombat as %NAME%.",
 		"FAMILY": "Family",
@@ -16,7 +15,6 @@
 		"STATE_DOWN": "Wombat doesn't answer: try again shortly.",
 		"SAVED": "Saved",
 		"NOT_SAVED": "Not saved",
-		"CATEGORIES_INTRO": "Incoming emails are sorted into these categories. Choose which to see: the ones turned off disappear from the column, the filters and the rows. The emails stay where they are, and turning a category back on shows them again.",
 		"ERR_MESSAGE_NOT_FOUND": "Email not found",
 		"ERR_ATTACHMENT_NOT_FOUND": "Attachment not found",
 		"ERR_FILE_TOO_BIG": "File too big",
@@ -30,8 +28,6 @@
 		"ERR_NOT_LINKED": "%APP% works when you sign in with Pocket ID: Settings → Family apps",
 		"ERR_APP_ACCESS": "You don't use %APP% in the family %FAMILY%: ask for access in Wombat",
 		"ERR_APP_REFUSED": "%APP% doesn't allow it: %MESSAGE%",
-		"ERR_APP_FAMILY": "%APP% doesn't know the family yet: sign in to %APP% once with Pocket ID",
-		"RULE_CATEGORY": "Category",
-		"RULE_NO_CATEGORY": "— as Quokka decides —"
+		"ERR_APP_FAMILY": "%APP% doesn't know the family yet: sign in to %APP% once with Pocket ID"
 	}
 }

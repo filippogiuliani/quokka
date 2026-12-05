@@ -25,8 +25,8 @@ An email that already has one of the categories (put by a Sieve rule, by another
   shows them sorted.
 - The first time: the emails of the last 30 days (setting "first_days"; 0: only the new ones).
 - Corrections: the emails sorted in the last 30 days are watched; a category changed in any client that sets IMAP
-  keywords (or taken off: "none") is learned at the next look. The JSON action `AutoCategoriesSet {uid, category}`
-  sets the category of an email in INBOX and learns it at once.
+  keywords (or taken off: "none") is learned at the next look. The JSON action `AutoCategoriesSet {folder, uid,
+  category}` sets the category of an email and learns it at once (the menu in an open email uses it).
 
 ## What it keeps
 
@@ -37,8 +37,19 @@ leaves the server.
 ## Needs
 
 A server that keeps custom keywords in INBOX (`\*` in `PERMANENTFLAGS`: Dovecot, Cyrus, most do); without, nothing is
-tagged. Showing the categories is up to the client: Quokka shows them as a column, filters and a menu; other
-SnappyMail themes show the keywords as tags.
+tagged.
+
+## In the webmail
+
+`js/AutoCategories.js` adds to SnappyMail's views, without changes to the core:
+- the folder list: the categories, each a search of INBOX (`keyword=<category>`);
+- the message list: each email's category as a coloured label (`css/`); with a theme that has quick filters
+  (`quickFilters` on the view), the categories among them;
+- an open email: a «Category» menu next to the tags;
+- Settings → Categories: which ones to see (the plugin's user settings; the others are hidden, the emails keep them);
+- Settings → Rules (plugin simple-rules, hook `simple-rules.labels`): a rule can give a category.
+
+The names are in `langs/` under `MESSAGE_TAGS`, so SnappyMail's tags and other plugins name them the same.
 
 ## Tests
 

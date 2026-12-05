@@ -35,8 +35,55 @@ class AutoCategoriesPlugin extends \RainLoop\Plugins\AbstractPlugin
 	public function Init() : void
 	{
 		require_once __DIR__ . '/Classifier.php';
+		$this->UseLangs(true);                  // langs/: its texts, and the categories' names in MESSAGE_TAGS
+		$this->addJs('js/AutoCategories.js');
+		$this->addCss('css/AutoCategories.css');
+		$this->addTemplate('templates/AutoCategoriesSettingsTab.html');
+		$this->addHook('filter.app-data', 'FilterAppData');
 		$this->addHook('json.before-MessageList', 'BeforeMessageList');
 		$this->addJsonHook('AutoCategoriesSet', 'JsonSet');
+		$this->addJsonHook('AutoCategoriesHide', 'JsonHide');
+		// Settings → Rules (plugins/simple-rules): a rule can give one of the categories
+		$this->addHook('simple-rules.labels', 'RuleLabels');
+	}
+
+	/** The categories this person turned off (Settings → Categories), for the page from the start */
+	public function FilterAppData($bAdmin, &$aResult) : void
+	{
+		if (!$bAdmin && \is_array($aResult) && !empty($aResult['Auth'])) {
+			try {
+				$aResult['AutoCategoriesHidden'] = $this->hidden();
+			} catch (\Throwable $oException) {
+			}
+		}
+	}
+
+	/** {hidden: ["social", …]}: the categories not to show */
+	public function JsonHide()
+	{
+		$aHidden = \array_values(\array_intersect(\AutoCategoriesClassifier::CATEGORIES, (array) $this->jsonParam('hidden', array())));
+		$aSettings = $this->getUserSettings();
+		$aSettings['hidden'] = $aHidden;
+		return $this->jsonResponse(__FUNCTION__, $this->saveUserSettings($aSettings));
+	}
+
+	/** The categories as labels a rule can give (plugins/simple-rules); names from MESSAGE_TAGS */
+	public function RuleLabels(array &$aLabels) : void
+	{
+		$aLabels['keys'] = \AutoCategoriesClassifier::CATEGORIES;
+		$aLabels['noReply'] = array('promotions', 'social');          // never answered automatically
+		$aLabels['title'] = 'AUTO_CATEGORIES/RULE_CATEGORY';
+		$aLabels['none'] = 'AUTO_CATEGORIES/RULE_NONE';
+	}
+
+	private function hidden() : array
+	{
+		$aSettings = $this->getUserSettings();
+		if (!isset($aSettings['hidden'])) {
+			// where Quokka kept them before this plugin had its own settings
+			$aSettings['hidden'] = $this->Manager()->GetUserPluginSettings('quokka-extras')['hiddenCategories'] ?? array();
+		}
+		return \array_values(\array_intersect(\AutoCategoriesClassifier::CATEGORIES, (array) $aSettings['hidden']));
 	}
 
 	protected function configMapping() : array
@@ -67,9 +114,10 @@ class AutoCategoriesPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 	}
 
-	/** {uid, category ('' none)}: the category of an email in INBOX set now, and learned (no need to wait the next look) */
+	/** {folder (INBOX), uid, category ('' none)}: an email's category set now, and learned (no need to wait the next look) */
 	public function JsonSet()
 	{
+		$sFolder = (string) $this->jsonParam('folder', 'INBOX') ?: 'INBOX';
 		$iUid = (int) $this->jsonParam('uid', 0);
 		$sCategory = (string) $this->jsonParam('category', '');
 		$oAccount = \RainLoop\Api::Actions()->getAccountFromToken(false);
@@ -78,7 +126,7 @@ class AutoCategoriesPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 		try {
 			$oImap = $this->imap($oAccount);
-			$oInfo = $oImap->FolderSelect('INBOX');
+			$oInfo = $oImap->FolderSelect($sFolder);
 			$this->tag($oImap, array($iUid), $sCategory, \AutoCategoriesClassifier::CATEGORIES);
 			$aMails = $this->fetch($oImap, array($iUid));
 			if (isset($aMails[$iUid])) {
@@ -86,7 +134,7 @@ class AutoCategoriesPlugin extends \RainLoop\Plugins\AbstractPlugin
 				\AutoCategoriesClassifier::teach($aBrain, $aMails[$iUid]['mail'], $sCategory);
 				$this->save($oAccount, self::BRAIN, $aBrain);
 				$aState = $this->load($oAccount, self::STATE);
-				if ((int) ($aState['uidvalidity'] ?? 0) === (int) $oInfo->UIDVALIDITY) {
+				if ('INBOX' === \strtoupper($sFolder) && (int) ($aState['uidvalidity'] ?? 0) === (int) $oInfo->UIDVALIDITY) {
 					unset($aState['watch'][$iUid]);         // learned: not a correction to find later
 					$this->save($oAccount, self::STATE, $aState);
 				}

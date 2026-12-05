@@ -8,7 +8,7 @@
  * Kooka's calendar inside Quokka: its address from Wombat, or QUOKKA_KOOKA_URL (that one for everybody, also without
  * Pocket ID: the calendar has its own sign-in). Kooka allows it with KOOKA_EMBED_FROM=<Quokka's address>.
  *
- * Also: which categories each person sees (Settings → Categories), and "Unsubscribe" on newsletters, from their List-Unsubscribe header (RFC 2369, one-click RFC 8058).
+ * Also: "Unsubscribe" on newsletters, from their List-Unsubscribe header (RFC 2369, one-click RFC 8058).
  */
 require_once __DIR__ . '/../quokka-sso/Hub.php';
 require_once __DIR__ . '/Boxes.php';
@@ -25,7 +25,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		REQUIRED = '2.36.0',
 		CATEGORY = 'General',
 		LICENSE  = 'AGPL-3.0',
-		DESCRIPTION = 'Categories settings, one-click unsubscribe, an email to Pelican and its deadline to Kooka.';
+		DESCRIPTION = 'One-click unsubscribe, an email to Pelican and its deadline to Kooka.';
 
 	// a file goes through Wombat as base64 (a third more), and Wombat passes on at most 30 MB
 	const MAX_FILE = 20 * 1024 * 1024;
@@ -95,18 +95,14 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->UseLangs(true);      // langs/*.json: the texts, QUOKKA_EXTRAS/…; errors go to the page as ERR_… keys
 		$this->addJs('js/QuokkaExtras.js');
 		$this->addTemplate('templates/QuokkaAppsSettingsTab.html');
-		$this->addTemplate('templates/QuokkaCategoriesSettingsTab.html');
 		$this->addHook('filter.app-data', 'FilterAppData');
 		$this->addHook('main.content-security-policy', 'ContentSecurityPolicy');
-		$this->addJsonHook('QuokkaCategoriesSave', 'JsonCategorieSave');
 		$this->addJsonHook('QuokkaExtrasGet', 'JsonGet');
 		$this->addJsonHook('QuokkaExtrasSave', 'JsonSave');
 		$this->addJsonHook('QuokkaExtrasToPelican', 'JsonToPelican');
 		$this->addJsonHook('QuokkaExtrasToKooka', 'JsonToKooka');
 		$this->addJsonHook('QuokkaExtrasUnsubscribe', 'JsonUnsubscribe');
 		$this->addHook('push-notifications.payload', 'PushPayload');
-		// Settings → Rules (plugins/simple-rules): a rule can give one of the categories
-		$this->addHook('simple-rules.labels', 'RuleLabels');
 		$this->addJsonHook('QuokkaOpenAccount', 'JsonOpenAccount');
 		$this->addJsonHook('QuokkaBoxInfo', 'JsonBoxInfo');
 		$this->addJsonHook('QuokkaBoxRefresh', 'JsonBoxRefresh');
@@ -151,17 +147,13 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		}
 	}
 
-	/** The categories this person turned off, and Kooka's calendar (when Kooka is there), for the page from the start */
+	/** Kooka's calendar (when Kooka is there) and the family apps, for the page from the start */
 	public function FilterAppData($bAdmin, &$aResult) : void
 	{
 		if (!$bAdmin && \is_array($aResult) && !empty($aResult['Auth'])) {
 			$sKooka = $this->calendarBase();
 			$aResult['QuokkaCalendarUrl'] = $sKooka ? $sKooka . '/#/calendar' : '';
 			$aResult['QuokkaFamilyApps'] = $this->familyApps();
-			try {
-				$aResult['QuokkaHiddenCategories'] = \array_values($this->settings()['hiddenCategories'] ?? array());
-			} catch (\Throwable $oException) {
-			}
 		}
 	}
 
@@ -242,16 +234,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		echo \json_encode(array('linked' => true, 'unread' => \array_sum(\array_column($aList, 'unread')), 'mailboxes' => $aList,
 			'url' => \preg_match('#^https?://#i', $sUrl) ? $sUrl : null));
 		return true;
-	}
-
-	/** {hidden: ["social", …]}: the category keys not to show */
-	public function JsonCategorieSave()
-	{
-		$aHidden = \array_values(\array_unique(\array_filter((array) $this->jsonParam('hidden', array()),
-			fn($s) => \is_string($s) && \preg_match('/^[a-z]{1,30}$/D', $s))));
-		$aSettings = $this->settings();
-		$aSettings['hiddenCategories'] = \array_slice($aHidden, 0, 30);
-		return $this->jsonResponse(__FUNCTION__, $this->saveUserSettings($aSettings));
 	}
 
 	/**
@@ -660,15 +642,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 	{
 		$oAccount = \RainLoop\Api::Actions()->getAccountFromToken(false);
 		return $oAccount ? $oAccount->Email() : '';
-	}
-
-	/** The categories as labels a rule can give (plugins/simple-rules), named as Quokka names them */
-	public function RuleLabels(array &$aLabels) : void
-	{
-		$aLabels['keys'] = array('bills', 'school', 'bank', 'shipping', 'account', 'social', 'promotions');
-		$aLabels['noReply'] = array('promotions', 'social');          // never answered automatically
-		$aLabels['title'] = 'QUOKKA_EXTRAS/RULE_CATEGORY';
-		$aLabels['none'] = 'QUOKKA_EXTRAS/RULE_NO_CATEGORY';
 	}
 
 	/**

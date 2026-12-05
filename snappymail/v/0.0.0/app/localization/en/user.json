@@ -191,14 +191,7 @@
 		"$label2": "Work",
 		"$label3": "Personal",
 		"$label4": "To Do",
-		"$label5": "Later",
-		"bills": "Bills",
-		"school": "School",
-		"bank": "Bank",
-		"shipping": "Shipping",
-		"account": "Accounts",
-		"social": "Social",
-		"promotions": "Promotions"
+		"$label5": "Later"
 	},
 	"READ_RECEIPT": {
 		"SUBJECT": "Return Receipt (displayed) - %SUBJECT%",
@@ -730,7 +723,6 @@
 		"MAKE_MAIN_ASK": "Make %EMAIL% the main account? Pocket ID will open this mailbox and the other accounts stay listed here, the current main one included.",
 		"MAKE_MAIN_FAILED": "Failed: the main account did not change.",
 		"EDITOR_MORE": "More",
-		"CATEGORIES": "Categories",
 		"NEW_FOLDER": "New folder",
 		"MANAGE": "Manage",
 		"MANAGE_FOLDERS": "Manage folders",
@@ -754,8 +746,6 @@
 		"TAB_SETTINGS": "Settings",
 		"BACK_TO_MAIL": "Back to mail",
 		"SETTINGS": "Settings",
-		"CATEGORY": "Category",
-		"CATEGORY_NONE": "None",
 		"UNSUBSCRIBE": "Unsubscribe",
 		"UNSUBSCRIBE_ASK": "Unsubscribe from the emails of %WHO%?",
 		"UNSUBSCRIBE_THIS_SENDER": "this sender",

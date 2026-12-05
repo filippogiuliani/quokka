@@ -45,13 +45,16 @@ import { AdvancedSearchPopupView } from 'View/Popup/AdvancedSearch';
 import { ComposePopupView } from 'View/Popup/Compose';
 
 import { MessageModel } from 'Model/Message';
-import { CATEGORY_KEYS, CATEGORIES, categorySearch, isQuickSearch } from 'Common/Categories';
 import { mailboxTitle } from 'Common/Mailboxes';
 
 import { LayoutSideView, ClientSideKeyNameMessageListSize } from 'Common/EnumsUser';
 import { setLayoutResizer } from 'Common/UtilsUser';
 
 const
+	// Quokka: a quick filter (Non lette, Con allegati, a keyword: plugins/auto-categories), shown by the heading and
+	// the pills, not as a search
+	isQuickSearch = search => /^(unseen=1|attachment=1|keyword=[^\s]+)$/.test(search),
+
 	canBeMovedHelper = () => MessagelistUserStore.hasCheckedOrSelected(),
 
 	/**
@@ -111,27 +114,27 @@ export class MailMessageList extends AbstractViewRight {
 		const attachmentsActions = Settings.app('attachmentsActions');
 		this.attachmentsActions = ko.observableArray(arrayLength(attachmentsActions) ? attachmentsActions : []);
 
-		// Quokka: a heading (the folder, or the category), quick filters, and the links of the phone's bottom menu
+		// Quokka: a heading (the folder, or the keyword searched), quick filters (plugins add theirs: auto-categories),
+		// and the links of the phone's bottom menu
 		const inboxHash = () => getFolderHashFromCacheList(FolderUserStore.currentFolder()?.fullName || 'INBOX'),
 			// label: a translation key, shown in the interface's language
-			filter = (labelKey, search, phoneOnly, key) => ({
-				label: ko.computed(() => (translateTrigger(), i18n(labelKey))), key: key || '', phoneOnly: !!phoneOnly,
+			filter = (labelKey, search) => ({
+				label: ko.computed(() => (translateTrigger(), i18n(labelKey))), key: '', phoneOnly: false,
 				href: ko.computed(() => mailBox(inboxHash(), 1, search)),
 				selected: ko.computed(() => (MessagelistUserStore.listSearch() || '') === search)
 			});
-		const quickFilters = [
+		this.quickFilters = [
 			filter('QUOKKA/FILTER_ALL', ''),
 			filter('QUOKKA/FILTER_UNREAD', 'unseen=1'),
 			filter('QUOKKA/FILTER_ATTACHMENTS', 'attachment=1')
-		].concat(CATEGORY_KEYS.map(key => filter('MESSAGE_TAGS/' + key, categorySearch(key), true, key)));
-		this.quickFilters = ko.computed(() => quickFilters.filter(f => !f.key || CATEGORIES().some(([key]) => key === f.key)));
+		];
 
 		addComputablesTo(this, {
 			listTitle: () => {
-				const search = MessagelistUserStore.listSearch() || '',
-					category = CATEGORY_KEYS.find(key => search === categorySearch(key));
+				const keyword = (MessagelistUserStore.listSearch() || '').match(/^keyword=([^\s]+)$/)?.[1],
+					tag = keyword && i18n('MESSAGE_TAGS/' + keyword);
 				translateTrigger();
-				return category ? i18n('MESSAGE_TAGS/' + category) : (FolderUserStore.currentFolder()?.localName() || '');
+				return keyword && !tag.startsWith('MESSAGE_TAGS/') ? tag : (FolderUserStore.currentFolder()?.localName() || '');
 			},
 			listUnread: () => {
 				const n = FolderUserStore.currentFolder()?.unreadCount() || 0;

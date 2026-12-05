@@ -191,14 +191,7 @@
 		"$label2": "Opera",
 		"$label3": "Personale",
 		"$label4": "Da fare",
-		"$label5": "Dopo",
-		"bills": "Bollette e fatture",
-		"school": "Scuola",
-		"bank": "Banca",
-		"shipping": "Spedizioni",
-		"account": "Account",
-		"social": "Social",
-		"promotions": "Promozioni"
+		"$label5": "Dopo"
 	},
 	"READ_RECEIPT": {
 		"SUBJECT": "Avviso di lettura - %SUBJECT%",
@@ -730,7 +723,6 @@
 		"MAKE_MAIN_ASK": "Rendere %EMAIL% l'account principale? Pocket ID aprirà questa casella e gli altri account resteranno qui sotto, compreso quello principale di adesso.",
 		"MAKE_MAIN_FAILED": "Non riuscito: l'account principale non è cambiato.",
 		"EDITOR_MORE": "Altro",
-		"CATEGORIES": "Categorie",
 		"NEW_FOLDER": "Nuova cartella",
 		"MANAGE": "Gestisci",
 		"MANAGE_FOLDERS": "Gestisci le cartelle",
@@ -754,8 +746,6 @@
 		"TAB_SETTINGS": "Impostazioni",
 		"BACK_TO_MAIL": "Torna alla posta",
 		"SETTINGS": "Impostazioni",
-		"CATEGORY": "Categoria",
-		"CATEGORY_NONE": "Nessuna",
 		"UNSUBSCRIBE": "Annulla iscrizione",
 		"UNSUBSCRIBE_ASK": "Annullare l'iscrizione alle email di %WHO%?",
 		"UNSUBSCRIBE_THIS_SENDER": "questo mittente",

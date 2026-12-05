@@ -24,8 +24,7 @@ Our changes are small and kept apart, so merges stay easy:
 | The brand: the quokka in the envelope (icons, favicon, manifest) and the logo «qu●kka» (Fredoka, OFL) on the sign-in page and in the column | `branding/` (sources, `render.cjs` for the PNGs), `static/`, templates `Login.html`, `MailFolderList.html`, `SettingsMenu.html` |
 | The theme | `snappymail/v/0.0.0/themes/Quokka/` (CSS, Inter fonts under the OFL) |
 | A preview line under the subject in the list | `app/templates/Views/User/MailMessageList.html` (`previewParent`) |
-| Quokka's texts: the `QUOKKA` section (and the category names in `MESSAGE_TAGS`), English and Italian; plugins have their own `langs/` | `app/localization/en/user.json`, `app/localization/it/user.json`, `plugins/quokka-*/langs/` |
-| Categories in the left column, a chip on each row, the "Category" menu | `dev/Common/Categories.js`, `dev/View/User/MailBox/FolderList.js`, `dev/Model/Message.js` (`categoryKey`, `setCategory`), `dev/View/User/MailBox/MessageView.js`, templates `MailFolderList.html`, `MailMessageList.html`, `MailMessageView.html` |
+| Quokka's texts: the `QUOKKA` section, English and Italian; plugins have their own `langs/` | `app/localization/en/user.json`, `app/localization/it/user.json`, `plugins/quokka-*/langs/` |
 | The layout of the family apps: the app's name and the account in the left column, a heading with the unread count and quick filters over the list, rows on several lines, the phone's bottom menu and floating Compose | templates `MailFolderList.html` (`quokka-brand`, `quokka-account`), `MailMessageList.html` (`quokka-head`, `quokka-filters`, `quokka-tabbar`); `dev/View/User/MailBox/MessageList.js` (`quickFilters`, `listTitle`…), `FolderList.js` (`accountEmail`); the theme draws the rest. SVG in templates needs explicit closing tags (`<path …></path>`): the template loader does not read `/>` |
 | Search by keyword sent as an atom (RFC 3501; strict servers refuse it quoted) | `app/libraries/MailSo/Imap/SearchCriterias.php` |
 | The image | `Dockerfile` (upstream's release image, fewer PHP extensions) |
@@ -42,8 +41,12 @@ them in the left column and on the rows, named in the person's language. When so
 mailbox's storage. Its rules read Italian mail (the words in `Classifier.php`); for another language, add words.
 Tests: `php plugins/auto-categories/tests/classifier_test.php`.
 
-Each person chooses which categories to see in Settings → Categories (`plugins/quokka-extras`, kept in their
-settings and sent with the page as `QuokkaHiddenCategories`). A category turned off disappears from the column, the
+All of it is in the plugin, the interface too (`js/AutoCategories.js` adds the column, the labels on the rows, the
+quick filters and the «Category» menu to SnappyMail's own views; names in its `langs/`, colours in its `css/`): the
+core only knows that a `keyword=…` search is a quick filter, titled with the keyword's `MESSAGE_TAGS` name.
+
+Each person chooses which categories to see in Settings → Categories (kept in the plugin's settings and sent with
+the page as `AutoCategoriesHidden`). A category turned off disappears from the column, the
 filters, the rows and the «Category» menu; the emails keep it, so turning it back on shows them again.
 
 ## Rules, automatic reply, snooze, send later

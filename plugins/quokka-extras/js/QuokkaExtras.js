@@ -133,45 +133,6 @@
 		}
 	}
 
-	// Settings → Categories: which of the categories (plugins/auto-categories) this person sees
-	class QuokkaCategoriesSettings
-	{
-		constructor()
-		{
-			const cats = rl.quokkaCategories;
-			this.message = ko.observable('');
-			this.error = ko.observable(false);
-			this.categories = (cats?.all?.() || []).map(([key, label]) => {
-				const on = ko.observable(true);
-				on.subscribe(() => this.save());
-				return { key, label, on };
-			});
-			this.loading = false;
-		}
-
-		onShow()
-		{
-			const shown = rl.quokkaCategories?.visible ? rl.quokkaCategories.visible().map(([k]) => k) : null;
-			this.loading = true;
-			this.categories.forEach(c => c.on(!shown || shown.includes(c.key)));
-			this.loading = false;
-			this.message('');
-		}
-
-		save()
-		{
-			if (this.loading) return;
-			const hidden = this.categories.filter(c => !c.on()).map(c => c.key);
-			rl.quokkaCategories?.hidden(hidden);
-			rl.pluginRemoteRequest((iError, oData) => {
-				const failed = !!(iError || !oData?.Result);
-				this.error(failed);
-				this.message(rl.i18n(failed ? 'QUOKKA_EXTRAS/NOT_SAVED' : 'QUOKKA_EXTRAS/SAVED'));
-			}, 'QuokkaCategoriesSave', { hidden });
-		}
-	}
-
-	rl.addSettingsViewModel(QuokkaCategoriesSettings, 'QuokkaCategoriesSettingsTab', 'QUOKKA_EXTRAS/TAB_CATEGORIES', 'categories');
 	rl.addSettingsViewModel(QuokkaAppsSettings, 'QuokkaAppsSettingsTab', 'QUOKKA_EXTRAS/TAB_APPS', 'family-apps');
 
 }})(window.rl);
