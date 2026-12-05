@@ -116,4 +116,30 @@
 
 	rl.addSettingsViewModel(QuokkaAppsSettings, 'QuokkaAppsSettingsTab', 'QUOKKA_EXTRAS/TAB_APPS', 'family-apps');
 
+	// Settings on a computer: each part of a page (a title and what follows it) as a card, the cards in columns
+	// (theme: .quokka-cols, .quokka-section); done on the page's template, before it is shown
+	const sections = id => {
+		const form = document.getElementById(id)?.content.querySelector('.form-horizontal');
+		if (!form || form.classList.contains('quokka-cols')) return;
+		form.classList.add('quokka-cols');
+		let section = null;
+		[...form.childNodes].forEach(node => {
+			if (node.classList?.contains('quokka-section')) {          // already one (a plugin's)
+				section = null;
+				return;
+			}
+			if (node.classList?.contains('legend')) {
+				section = document.createElement('div');
+				section.className = 'quokka-section';
+				node.before(section);
+			}
+			section?.append(node);
+		});
+	};
+	addEventListener('rl-view-model.create', e => {
+		// a plugin's own section (quokka-security) is already a card, and one added later goes before a card
+		const id = e.detail?.viewModelTemplateID;
+		['SettingsGeneral', 'SettingsSecurity'].includes(id) && sections(id);
+	});
+
 }})(window.rl);

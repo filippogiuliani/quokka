@@ -30,8 +30,10 @@ class QuokkaSecurityPlugin extends \RainLoop\Plugins\AbstractPlugin
 
 	public function Init() : void
 	{
-		$this->UseLangs(true);      // langs/*.json: QUOKKA_SECURITY/… (sign-in); the settings page's texts are QUOKKA/… in the core
+		$this->UseLangs(true);      // langs/*.json: QUOKKA_SECURITY/…
 		$this->addJs('js/QuokkaSecurity.js');
+		// Settings → Security: its sections, put into that page by js/QuokkaSecurity.js
+		$this->addTemplate('templates/QuokkaSecuritySections.html');
 		$this->addHook('login.success', 'OnLogin');
 		// linking a mailbox to Pocket ID (login-oidc): a mailbox with the code asks for it on that page too
 		$this->addHook('login-oidc.link-error', 'OidcLinkError');
