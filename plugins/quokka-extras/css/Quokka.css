@@ -1,0 +1,601 @@
+/* Quokka's own look on top of the Quokka theme (themes/Quokka): the logo, the column, the phone's bottom menu,
+   the settings cards, the family apps and what quokka-extras, quokka-security and the core changes add.
+   Kept here so the theme itself styles only SnappyMail's own markup. Loaded after the theme (plugin CSS). */
+/* Quokka: the look of the family apps (Wombat, Pelican, Kooka…): cool grays, one navy accent,
+   thin borders instead of shadows, Inter. Light and dark follow the device, like the other apps. */
+/* Fredoka (SIL Open Font License, Fredoka-OFL.txt here): only for the name in the logo. Inline: a plugin's CSS has no
+   folder of its own to load fonts from */
+@font-face {
+	font-family: 'Fredoka';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('data:font/woff2;base64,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') format('woff2');
+}
+/* ---------- the family apps (as the switcher of Kooka, Wallaby, Pelican and Wombat) ---------- */
+#top-family-apps-id { margin-right: 6px; border-radius: 999px !important; }
+#top-family-apps-id::after { content: none; }
+/* the icon never takes the tap: Bootstrap's menus read the href of what was touched (an SVG has none it can read) */
+#top-family-apps-id svg { width: 18px; height: 18px; fill: currentColor; pointer-events: none; }
+.quokka-family-apps .dropdown-menu { min-width: 220px; padding: 6px; }
+.quokka-family-apps .dropdown-menu li > a { display: flex !important; align-items: center; gap: 10px; padding: 8px 10px !important; color: var(--fm-ink); }
+.quokka-family-apps .dropdown-menu li > a::before { content: none !important; }
+.quokka-family-apps .dropdown-menu img { width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0; }
+.quokka-family-apps .dropdown-menu span { display: flex; flex-direction: column; line-height: 1.2; flex: 1; }
+.quokka-family-apps .dropdown-menu small { color: var(--fm-muted); font-size: 0.8rem; }
+.quokka-family-apps .dropdown-menu li.current > a { background: var(--fm-primary-soft); }
+.quokka-family-apps .check { width: 16px; height: 16px; fill: none; stroke: var(--fm-primary); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.b-folders .quokka-brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--fm-ink); }
+.b-folders .quokka-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--fm-primary); display: grid; place-items: center; }
+.b-folders .quokka-logo svg, .quokka-account svg, .quokka-tabbar svg, .quokka-head svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.b-folders .quokka-logo svg { stroke: var(--fm-primary-ink); }
+.quokka-account {
+	display: flex; align-items: center; gap: 10px; margin: 8px 12px; padding: 10px;
+	border: 1px solid var(--fm-line); border-radius: 10px; background: var(--fm-surface);
+	color: var(--fm-ink-2); text-decoration: none; font-size: 13px;
+}
+.quokka-account:hover { background: var(--fm-surface-2); }
+.quokka-account-email { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--fm-ink); }
+.quokka-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--fm-primary-soft); color: var(--fm-primary); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+/* ---------- the list: heading, filters, rows on several lines ---------- */
+.quokka-head { display: flex; align-items: baseline; gap: 10px; padding: 16px 16px 4px; }
+.quokka-head .quokka-title { margin: 0; flex: 1; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--fm-ink); line-height: 1.3; }
+.quokka-head .quokka-unread { font-size: 12px; color: var(--fm-muted); white-space: nowrap; }
+.quokka-head .quokka-menu { display: none; }
+.quokka-filters { display: flex; gap: 6px; padding: 6px 16px 10px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--fm-line); }
+.quokka-filters a {
+	flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+	height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--fm-line);
+	background: var(--fm-surface); color: var(--fm-ink-2); font-size: 12px; text-decoration: none;
+}
+.quokka-filters a.selected { border-color: var(--fm-primary); background: var(--fm-primary-soft); color: var(--fm-primary); font-weight: 600; }
+.quokka-filters .dot { display: none; width: 8px; height: 8px; border-radius: 2px; background: var(--cat); }
+.quokka-filters a[data-category] .dot { display: inline-block; }
+.quokka-filters a.phone-only { display: none; }
+/* arrived at a mailbox merged into this one (the label mailbox:<address>): its name */
+.messageListItem .mergedParent {
+	grid-area: from; justify-self: end; margin-top: 5px; max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+	font-size: 11px; font-weight: 600; line-height: 1.6; padding: 0 8px; border-radius: 999px; white-space: nowrap;
+	color: var(--box, var(--fm-muted)); border: 1px solid color-mix(in srgb, var(--box, var(--fm-muted)) 45%, transparent);
+}
+/* ---------- phone ---------- */
+.quokka-tabbar { display: none; }
+@media screen and (max-width: 1023px) {
+	.quokka-head { padding: 12px 14px 4px; align-items: center; }
+	.quokka-head .quokka-menu { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--fm-surface-2); color: var(--fm-ink-2); }
+	.quokka-head .quokka-title { font-size: 22px; }
+	.quokka-filters a.phone-only { display: inline-flex; }
+	.quokka-filters a[href$="attachment=1"] { display: none; }
+	.quokka-tabbar {
+		position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+		display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+		height: calc(64px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+		background: var(--fm-surface); border-top: 1px solid var(--fm-line);
+	}
+	.quokka-tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--fm-muted); font-size: 11px; text-decoration: none; }
+	.quokka-tabbar a.selected { color: var(--fm-primary); font-weight: 600; }
+	.quokka-tabbar svg { width: 22px; height: 22px; }
+	#V-MailMessageList .buttonCompose::after { content: "Scrivi"; font-weight: 600; }
+}
+.quokka-head .toggleLeft::before, .quokka-tabbar .toggleLeft::before { content: none !important; display: none !important; }
+.quokka-account svg { opacity: .6; }
+@media screen and (max-width: 1023px) {
+	.quokka-head { padding-right: 60px; }
+	.quokka-head .quokka-unread { display: none; }
+}
+#V-SettingsMenu .quokka-back {
+	display: flex; align-items: center; gap: 8px; margin: 10px 14px 4px; height: 40px; padding: 0 12px;
+	border: 1px solid var(--fm-line); border-radius: 10px; background: var(--fm-surface);
+	color: var(--fm-ink-2); text-decoration: none; font-weight: 600; font-size: 14px;
+}
+#V-SettingsMenu .quokka-back:hover { background: var(--fm-surface-2); color: var(--fm-ink); }
+#V-SettingsMenu .quokka-back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#V-SettingsMenu .quokka-brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px 6px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--fm-ink); }
+#V-SettingsMenu .quokka-logo { width: 32px; height: 32px; border-radius: 8px; background: var(--fm-primary); display: grid; place-items: center; }
+#V-SettingsMenu .quokka-logo svg { width: 18px; height: 18px; fill: none; stroke: var(--fm-primary-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#V-SettingsMenu .quokka-settings-title { padding: 16px 16px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fm-muted); }
+#V-SettingsMenu .quokka-account-static { margin: 8px 12px 12px; }
+/* sections in containers (quokka-cols > quokka-section): on a computer they stand side by side, see below */
+#V-SettingsPane .form-horizontal .quokka-section { display: flex; flex-direction: column; }
+#V-SettingsPane .quokka-section > .legend:first-child { margin-top: 26px !important; }
+#V-SettingsPane .quokka-cols > .quokka-section:first-child > .legend:first-child { margin-top: 12px !important; }
+#V-SettingsPane .quokka-section > .control-group:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+@media screen and (min-width: 1024px) {
+	#V-SettingsPane > div:not(.btn-toolbar):has(.quokka-cols) { max-width: none; }
+}
+@media screen and (min-width: 1280px) {
+	#V-SettingsPane .quokka-cols { display: block; columns: 2; column-gap: 24px; }
+	#V-SettingsPane .quokka-cols > .quokka-section { break-inside: avoid; padding-bottom: 8px; }
+	#V-SettingsPane .quokka-cols > .quokka-section > .legend:first-child { margin-top: 12px !important; }
+}
+@media screen and (min-width: 1800px) {
+	#V-SettingsPane .quokka-cols { columns: 3; }
+}
+@media screen and (max-width: 1023px) {
+	#V-SettingsMenu .quokka-brand, #V-SettingsMenu .quokka-settings-title, #V-SettingsMenu .quokka-account-static { display: none; }
+	#V-SettingsMenu .quokka-back { margin: 12px 14px 8px; width: max-content; }
+}
+/* ---------- folders: make and arrange them from the column ---------- */
+.quokka-folder-actions { display: flex; gap: 4px; padding: 6px 6px 0; border-top: 1px solid var(--fm-line); margin-top: 8px; }
+.quokka-folder-actions a { display: inline-flex !important; align-items: center; gap: 6px; padding: 6px 10px !important; border-radius: 8px; color: var(--fm-muted) !important; font-size: 13px; text-decoration: none; font-style: normal !important; }
+.quokka-folder-actions a:hover { background: var(--fm-surface-2); color: var(--fm-ink) !important; }
+.quokka-folder-actions svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quokka-folder-actions a::before { content: none !important; }
+.quokka-folder-actions a { white-space: nowrap; }
+.quokka-folder-actions svg { width: 16px; height: 16px; }
+.quokka-folder-actions { justify-content: space-between; }
+.quokka-folder-actions a + a span { display: none; }
+.quokka-sender-avatar { width: 40px !important; height: 40px !important; font-size: 16px !important; }
+/* the buttons with words below */
+.quokka-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 22px 14px; border-bottom: 1px solid var(--fm-line); }
+.quokka-actions .btn { display: inline-flex !important; align-items: center; gap: 8px; height: 38px; padding: 0 14px !important; font-size: 13px; font-weight: 600; color: var(--fm-ink-2); }
+.quokka-actions .btn:first-child { background: var(--fm-primary) !important; border-color: var(--fm-primary) !important; color: var(--fm-primary-ink) !important; }
+.quokka-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quokka-actions .btn.disabled { display: none !important; }
+@media screen and (max-width: 1023px) {
+	.quokka-actions { padding: 8px 14px 12px; }
+	.quokka-actions .btn { flex: 1; justify-content: center; padding: 0 8px !important; }
+}
+/* ---------- the bill box (Quokka): what it says, to Pelican and Kooka ---------- */
+.quokka-bill { margin: 14px 22px 4px; padding: 14px 16px; border: 1px solid var(--fm-line); border-radius: 12px; background: var(--fm-surface); display: flex; flex-direction: column; gap: 12px; }
+.quokka-bill-intro { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fm-muted); }
+.quokka-bill-intro svg, .quokka-bill-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.quokka-bill-intro svg { stroke: var(--fm-primary); }
+.quokka-bill-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.quokka-bill-facts > div { padding: 10px 12px; border-radius: 8px; background: var(--fm-surface-2); display: flex; flex-direction: column; min-width: 0; }
+.quokka-bill-facts span { font-size: 12px; color: var(--fm-muted); }
+.quokka-bill-facts b { font-size: 17px; font-weight: 700; color: var(--fm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quokka-bill-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.quokka-bill-actions .btn { display: inline-flex !important; align-items: center; gap: 8px; height: 40px; padding: 0 16px !important; font-size: 13px; font-weight: 600; border-color: var(--fm-primary) !important; color: var(--fm-primary) !important; }
+.quokka-bill-actions .btn.quokka-primary, .quokka-invite-actions .btn.quokka-primary { background: var(--fm-primary) !important; color: var(--fm-primary-ink) !important; }
+.quokka-bill-actions .btn.disabled { opacity: .5; pointer-events: none; }
+.quokka-bill-no { font-size: 13px; color: var(--fm-muted); text-decoration: none; padding: 0 8px; }
+.quokka-bill-no:hover { color: var(--fm-ink); }
+.quokka-bill-status { font-size: 13px; color: var(--fm-ink-2); }
+@media screen and (max-width: 1023px) {
+	.quokka-bill { margin: 10px 14px 4px; }
+	.quokka-bill-facts { gap: 6px; }
+	.quokka-bill-facts b { font-size: 15px; }
+	.quokka-bill-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+/* ---------- Settings → Family apps ---------- */
+.quokka-apps-settings .quokka-note { color: var(--fm-muted); font-size: 13px; }
+.quokka-apps-settings .quokka-note a { color: var(--fm-danger); white-space: nowrap; }
+.quokka-apps-settings .control-group input[type="password"] { flex: 1 1 260px; height: 38px; }
+.quokka-apps-settings .quokka-save { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+.quokka-apps-settings .quokka-save .btn { height: 40px; padding: 0 20px; }
+.quokka-apps-settings .quokka-error { color: var(--fm-danger); }
+#V-SettingsMenu nav a[data-route="family-apps"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%223%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3Crect x=%2214%22 y=%223%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3Crect x=%223%22 y=%2214%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3Crect x=%2214%22 y=%2214%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%223%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3Crect x=%2214%22 y=%223%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3Crect x=%223%22 y=%2214%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3Crect x=%2214%22 y=%2214%22 width=%227%22 height=%227%22 rx=%221%22/%3E%3C/svg%3E") center / contain no-repeat; }
+/* ---------- the bottom menu on every screen of the phone ---------- */
+.quokka-tabbar a.tab-mail { color: var(--fm-primary); font-weight: 600; }
+#rl-content:has(#V-SettingsMenu:not([hidden])) .quokka-tabbar a.tab-mail { color: var(--fm-muted); font-weight: 400; }
+#rl-content:has(#V-SettingsMenu:not([hidden])) .quokka-tabbar a.tab-settings { color: var(--fm-primary); font-weight: 600; }
+.quokka-tabbar a.tab-categories::before { content: none !important; display: none !important; }
+@media screen and (max-width: 1023px) {
+	#rl-left .quokka-account { margin-top: auto; }
+	/* the bottom menu says where you are */
+	html:not(.rl-left-panel-disabled) .quokka-tabbar a.tab-categories { color: var(--fm-primary); font-weight: 600; }
+	html:not(.rl-left-panel-disabled) .quokka-tabbar a.tab-mail { color: var(--fm-muted); font-weight: 400; }
+	/* the categories live in the column: over the list only the quick filters */
+	.quokka-filters a.phone-only { display: none !important; }
+	.quokka-filters a[href$="attachment=1"] { display: inline-flex !important; }
+	/* settings: the bottom menu leads back to the mail */
+	#V-SettingsMenu .quokka-back { display: none !important; }
+}
+@media screen and (max-width: 1023px) {
+	#V-SettingsMenu .quokka-settings-title {
+		display: block !important; padding: 16px 16px 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+		text-transform: none; color: var(--fm-ink);
+	}
+}
+.quokka-bill-facts { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)) !important; }
+.quokka-bill-facts b { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; }
+@media screen and (max-width: 599px) {
+	.quokka-actions .btn:nth-child(2) span { display: none; }
+}
+@media screen and (max-width: 1023px) {
+	/* as many columns as the menu has entries (Archivio only when the mailbox has that folder) */
+	.quokka-tabbar { display: flex !important; }
+	.quokka-tabbar a { flex: 1 1 0; }
+}
+/* ---------- the logo: the quokka's face (sand, outlined in the text's colour) before the name ---------- */
+.quokka-wordmark {
+	display: inline-flex; align-items: center; gap: 0;
+	font-family: 'Fredoka', 'Inter', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.01em; line-height: 1;
+	color: var(--fm-primary); white-space: nowrap; user-select: none;
+}
+.quokka-wordmark { gap: 0.18em; }
+.quokka-wordmark svg { width: 0.93em; height: 1em; transform: translateY(0.04em); overflow: visible; }
+.quokka-wordmark .qf-fur { fill: #d9a46c; stroke: currentColor; }
+.quokka-wordmark .qf-ink { fill: var(--fm-ink); }
+:root[data-theme="dark"] .quokka-wordmark .qf-ink, #rl-app[data-color-scheme="dark"] .quokka-wordmark .qf-ink { fill: #0f1a26; }
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .quokka-wordmark .qf-ink { fill: #0f1a26; }
+}
+.quokka-wordmark .qf-smile { fill: none; stroke: #1e3a5f; }
+.quokka-login-logo { display: flex; justify-content: center; margin: 0 0 18px; font-size: 54px; }
+/* the column and the settings menu */
+.quokka-brand.quokka-brand { padding: 16px 16px 4px !important; font-size: 30px !important; }
+/* ---------- "Annulla iscrizione" next to the sender (newsletters) ---------- */
+.messageView .informationShort .quokka-unsubscribe {
+	margin-left: 4px; padding: 2px 10px; border-radius: 999px;
+	border: 1px solid var(--fm-line); color: var(--fm-muted);
+	font-size: 12px; font-weight: 500; text-decoration: none !important; white-space: nowrap;
+}
+.messageView .informationShort .quokka-unsubscribe:focus:not(:focus-visible) { outline: none; }
+.messageView .informationShort .quokka-unsubscribe { flex-shrink: 0; }
+@media (max-width: 1023px) {
+	.messageView .informationShort .quokka-unsubscribe { margin-left: 27px; order: 9; }
+}
+.messageView .informationShort .quokka-unsubscribe:hover { color: var(--fm-primary); border-color: var(--fm-primary); background: var(--fm-primary-soft); }
+.messageView .informationShort .quokka-unsubscribe.busy { opacity: .6; pointer-events: none; }
+.messageView .quokka-unsubscribe-status {
+	margin-top: 8px; padding: 6px 12px; border-radius: 10px;
+	background: var(--fm-primary-soft); color: var(--fm-primary); font-size: 13px;
+}
+#V-SettingsPane .quokka-hint { display: block; margin: -6px 52px 0 0; font-style: normal; font-size: 12.5px; line-height: 1.45; color: var(--fm-muted); }
+#V-SettingsPane .quokka-row-note { flex-basis: 100%; display: flex; gap: 12px; margin-top: -6px; font-size: 12.5px; color: var(--fm-muted); }
+#V-SettingsPane .quokka-row-note:empty, #V-SettingsPane .quokka-row-note:not(:has(> :not([style*="none"]))) { display: none; }
+#V-SettingsPane .quokka-inline { display: flex !important; align-items: center; gap: 14px; }
+#V-SettingsPane .quokka-row-action .btn { height: 36px; padding: 0 14px; }
+/* notes: plain text under a title, or a muted line inside a card, never indented */
+#V-SettingsPane .quokka-intro, #V-SettingsPane .simple-rules-intro { margin: 0 0 12px; color: var(--fm-muted); font-size: 13.5px; line-height: 1.5; }
+#V-SettingsPane .control-group.quokka-note { font-size: 13px; line-height: 1.5; color: var(--fm-muted); }
+#V-SettingsPane .control-group.quokka-note > * { margin: 0 !important; padding: 0 !important; }
+#V-SettingsPane .control-group.quokka-note > span { flex: 1 1 260px; }
+#V-Settings-Accounts .quokka-section { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; align-content: flex-start; }
+#V-Settings-Accounts .quokka-section > * { flex: 1 1 100%; }
+#V-Settings-Accounts .quokka-section > .btn { flex: 0 0 auto; order: 5; margin: 10px 0 0 !important; }
+#V-Settings-Accounts .quokka-section > .list-table { order: 4; }
+#V-Settings-Accounts .quokka-section > div:has(> .e-checkbox) {
+	order: 3; box-sizing: border-box; padding: 14px 16px; margin-bottom: 10px;
+	background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: 12px;
+}
+@media screen and (max-width: 1023px) {
+	#V-SettingsPane .quokka-row-action .btn { flex: 1 1 100%; }
+	#V-SettingsPane .quokka-hint { margin-right: 0; }
+}
+@media screen and (max-width: 1023px) {
+	#V-SettingsPane .quokka-intro + .legend { margin-top: 18px !important; }
+}
+/* ---------- signs of a scam, over the email ---------- */
+.quokka-warning {
+	margin: 0 0 16px; padding: 14px 16px; border-radius: 14px;
+	background: var(--fm-danger-soft); border: 1px solid color-mix(in srgb, var(--fm-danger) 35%, transparent);
+	color: var(--fm-ink); font-size: 14px; line-height: 1.5;
+}
+.quokka-warning-title { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--fm-danger); font-size: 15px; }
+.quokka-warning-title svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quokka-warning ul { margin: 8px 0 0 22px; padding: 0; }
+.quokka-warning li { margin: 2px 0; }
+.quokka-warning p { margin: 8px 0 0; color: var(--fm-ink-2); font-size: 13px; }
+.quokka-warning-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+.quokka-warning-actions .btn { height: 34px; padding: 0 14px; display: inline-flex; align-items: center; background: var(--fm-danger) !important; border-color: var(--fm-danger) !important; color: #fff !important; font-weight: 600; }
+.quokka-warning-trust { color: var(--fm-muted); font-size: 13px; text-decoration: none; }
+.quokka-warning-trust:hover { color: var(--fm-ink); }
+/* ---------- Settings → Security and privacy ---------- */
+#V-SettingsPane .quokka-sub { display: block; font-size: 12.5px; color: var(--fm-muted); margin-top: 2px; }
+#V-SettingsPane .quokka-code-row { display: flex !important; align-items: center; gap: 8px; flex-wrap: wrap; }
+#V-SettingsPane .quokka-code-row input { width: 130px; height: 38px; box-sizing: border-box; margin: 0 !important; font-size: 17px; letter-spacing: .12em; text-align: center; }
+#V-SettingsPane .quokka-totp-setup { align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+#V-SettingsPane .quokka-qr { width: 180px; height: 180px; flex: 0 0 180px; border-radius: 10px; overflow: hidden; border: 1px solid var(--fm-line); background: #fff; }
+#V-SettingsPane .quokka-qr svg { display: block; width: 100%; height: 100%; }
+#V-SettingsPane .quokka-totp-steps { flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+#V-SettingsPane .quokka-totp-steps p { margin: 0; }
+#V-SettingsPane .quokka-totp-steps code { align-self: flex-start; padding: 4px 8px; border-radius: 6px; background: var(--fm-surface-2); color: var(--fm-ink); font-size: 13px; letter-spacing: .05em; word-break: break-all; border: 0; }
+#V-SettingsPane .quokka-backup { flex-direction: column; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.5; }
+#V-SettingsPane .quokka-backup ol { display: grid; grid-template-columns: repeat(2, minmax(0, 140px)); gap: 6px 24px; margin: 0; padding: 0 0 0 22px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; }
+#V-SettingsPane .quokka-sec-message { margin-top: 8px; font-size: 13px; color: var(--fm-muted); }
+#V-SettingsPane .quokka-sec-message:empty { display: none; }
+#V-SettingsPane .quokka-error, #V-SettingsPane .quokka-danger { color: var(--fm-danger) !important; }
+#V-SettingsPane .quokka-logins { background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: 12px; overflow: hidden; }
+#V-SettingsPane .quokka-login { padding: 11px 16px; }
+#V-SettingsPane .quokka-login + .quokka-login { border-top: 1px solid var(--fm-line); }
+#V-SettingsPane .quokka-login-main { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--fm-ink); }
+#V-SettingsPane .quokka-login .here { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--fm-primary-soft); color: var(--fm-primary); }
+#V-SettingsPane .quokka-login-sub { font-size: 12.5px; color: var(--fm-muted); margin-top: 2px; }
+#V-SettingsPane .quokka-login.wrong .quokka-login-main, #V-SettingsPane .quokka-login.wrong .quokka-login-sub { color: var(--fm-danger); }
+/* the code at sign-in */
+#V-Login .quokka-code input { width: 100%; box-sizing: border-box; height: 44px; font-size: 18px; letter-spacing: .15em; text-align: center; }
+#V-Login .quokka-code[hidden] { display: none !important; }
+#V-SettingsPane .quokka-intro + .control-group { border-top-width: 1px; border-top-left-radius: 12px; border-top-right-radius: 12px; }
+#V-SettingsPane .quokka-backup > span { flex: none; }
+#V-SettingsPane .quokka-backup > .btn { margin: 0 !important; }
+#V-SettingsPane .quokka-backup ol { list-style: none; padding: 10px 14px; border-radius: 10px; background: var(--fm-surface-2); align-self: stretch; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); max-width: 420px; box-sizing: border-box; }
+#V-Login > .quokka-login-logo { order: 1; }
+#V-Login > :not(.quokka-login-logo):not(.alert):not(form) { order: 4; }
+#V-Login .quokka-code input:placeholder-shown { letter-spacing: normal; font-size: 15px; }
+.messageView #messageItem > .quokka-warning { margin: 16px 22px 4px; }
+@media screen and (max-width: 1023px) {
+	.messageView #messageItem > .quokka-warning { margin: 12px 14px 4px; }
+}
+#V-SettingsPane .control-group > div.quokka-totp-steps { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+#V-SettingsPane .quokka-totp-steps .quokka-code-row { justify-content: flex-start; }
+#V-PopupsFolderSystem .quokka-sys-intro { margin: 0 0 10px; color: var(--fm-muted); font-size: 13.5px; }
+#V-PopupsFolderSystem .quokka-sysrows { border: 1px solid var(--fm-line); border-radius: 12px; overflow: hidden; background: var(--fm-surface); }
+#V-PopupsFolderSystem .quokka-sysrow { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+#V-PopupsFolderSystem .quokka-sysrow + .quokka-sysrow { border-top: 1px solid var(--fm-line); }
+#V-PopupsFolderSystem .quokka-sysrow > svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: var(--fm-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#V-PopupsFolderSystem .quokka-sysrow label { flex: 1; display: flex; flex-direction: column; margin: 0 !important; padding: 0 !important; float: none !important; width: auto !important; text-align: left !important; }
+#V-PopupsFolderSystem .quokka-sysrow label b { font-size: 14px; font-weight: 600; color: var(--fm-ink); }
+#V-PopupsFolderSystem .quokka-sysrow label small { font-size: 12.5px; color: var(--fm-muted); line-height: 1.35; }
+#V-PopupsFolderSystem .quokka-sysrow select { width: 190px; height: 38px; margin: 0 !important; flex-shrink: 0; }
+@media screen and (max-width: 600px) {
+	#V-PopupsFolderSystem .quokka-sysrow { flex-wrap: wrap; }
+	#V-PopupsFolderSystem .quokka-sysrow label { flex-basis: calc(100% - 40px); }
+	#V-PopupsFolderSystem .quokka-sysrow select { width: 100%; margin-left: 32px !important; }
+}
+.quokka-selbar {
+	display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 8px;
+	background: var(--fm-primary); color: var(--fm-primary-ink);
+}
+.quokka-selbar[style*="none"] { display: none !important; }
+.quokka-selbar a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.quokka-selbar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quokka-sel-close { width: 36px; height: 36px; border-radius: 50%; }
+.quokka-sel-count { font-weight: 600; font-size: 15px; }
+.quokka-sel-all { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .16); }
+.quokka-sel-actions { margin-left: auto; display: flex; gap: 2px; }
+.quokka-sel-actions a { flex-direction: column; gap: 2px; min-width: 52px; height: 44px; border-radius: 10px; font-size: 11px; }
+.quokka-sel-actions a:hover, .quokka-sel-close:hover { background: rgba(255, 255, 255, .14); }
+.quokka-sel-actions a.disabled, .quokka-sel-actions a[disabled] { opacity: .45; pointer-events: none; }
+/* with the bar, the usual heading steps aside */
+.messageList:has(.quokka-selbar:not([style*="none"])) .quokka-head { display: none !important; }
+/* the accounts button sits where the bar's bin is (and above it): away while selecting, or the bin cannot be tapped */
+#rl-app:has(.quokka-selbar:not([style*="none"])) #V-SystemDropDown { visibility: hidden; pointer-events: none; }
+/* the swipe: what will happen shows under the row */
+.messageListItem.quokka-swiping { position: relative; z-index: 2; background-color: var(--fm-surface) !important; will-change: transform; }
+.quokka-swipe-under {
+	position: absolute; left: 0; right: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+	padding: 0 22px; font-weight: 600; font-size: 14px; color: #fff; transition: background-color .12s;
+}
+.quokka-swipe-under span { display: none; align-items: center; gap: 8px; opacity: .75; transition: opacity .12s, transform .12s; }
+.quokka-swipe-under.armed span { opacity: 1; transform: scale(1.06); }
+.quokka-swipe-under.to-archive { background: color-mix(in srgb, var(--fm-primary) 70%, var(--fm-bg)); }
+.quokka-swipe-under.to-archive.armed { background: var(--fm-primary); }
+.quokka-swipe-under.to-delete { background: color-mix(in srgb, var(--fm-danger) 70%, var(--fm-bg)); }
+.quokka-swipe-under.to-delete.armed { background: var(--fm-danger); }
+.quokka-swipe-under.to-archive .quokka-swipe-archive { display: inline-flex; }
+.quokka-swipe-under.to-delete .quokka-swipe-delete { display: inline-flex; margin-left: auto; }
+.quokka-swipe-under span::before { content: ""; width: 20px; height: 20px; background-color: currentColor; }
+.quokka-swipe-archive::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='4' rx='1'/%3E%3Cpath d='M5 8v11h14V8M10 12h4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='4' rx='1'/%3E%3Cpath d='M5 8v11h14V8M10 12h4'/%3E%3C/svg%3E") center / contain no-repeat; }
+.quokka-swipe-delete::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.quokka-selbar { box-sizing: border-box; max-width: 100%; overflow: hidden; }
+.quokka-sel-count { white-space: nowrap; }
+@media screen and (max-width: 520px) {
+	.quokka-sel-actions a { min-width: 40px; height: 40px; }
+	.quokka-sel-actions a span { display: none; }
+	.quokka-selbar { gap: 6px; }
+}
+@media screen and (max-width: 520px) {
+	.quokka-sel-actions { gap: 0; }
+	.quokka-sel-actions a { min-width: 36px; }
+	.quokka-selbar { padding-right: 6px; }
+}
+.squire-toolbar .squire-more-toggle + .btn-group { padding-left: 4px; }
+.squire-toolbar .squire-more-toggle {
+	width: 34px; height: 34px; padding: 0; margin: 0 !important; display: inline-flex; align-items: center; justify-content: center;
+	background: transparent !important; border: 0 !important; border-radius: 8px !important; box-shadow: none; color: var(--fm-ink-2); font-size: 14px;
+}
+.squire-toolbar .squire-more-toggle:focus { outline: none; }
+/* "More" closed: only the main row */
+.squire-toolbar:not(.squire-more-open) .squire-more { display: none; }
+.squire-toolbar.squire-more-open .squire-more { order: 10; }
+.squire-toolbar.squire-more-open::after { content: ""; order: 9; flex-basis: 100%; height: 0; }
+.squire-toolbar .squire-more { border-right: 1px solid var(--fm-line); }
+/* plain text: no formatting, only the switch back to HTML (and More, which holds it) */
+.squire-mode-plain .squire-toolbar .btn-group:not(.squire-more) { display: none; }
+.squire-mode-plain .squire-toolbar:not(.squire-more-open) #squire-toolgroup-mode { display: flex; order: 10; }
+@media (max-width: 640px) {
+	.squire-toolbar .squire-more-toggle { width: 30px; height: 34px; }
+	.squire-toolbar .squire-more-toggle + .btn-group { padding-left: 2px; }
+	.squire-toolbar.squire-more-open { flex-wrap: wrap; }
+}
+/* Settings → Accounts: the main account's tag, "Make main" on the others */
+.accounts-list .quokka-main-tag { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--fm-primary-soft); color: var(--fm-primary); }
+.accounts-list .quokka-make-main-cell { width: 1%; white-space: nowrap; }
+.accounts-list .quokka-make-main { margin-left: 10px; font-size: 12px; color: var(--fm-muted); }
+.accounts-list .quokka-make-main:hover { color: var(--fm-primary); }
+/* Settings → Notifications (push, quokka-extras) */
+#V-SettingsMenu nav a[data-route="notifications"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; }
+.quokka-push-settings .btn + .btn { margin-left: 8px; }
+.quokka-push-settings .quokka-push-on { color: var(--fm-primary); font-weight: 600; }
+.quokka-push-settings .quokka-push-every { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.quokka-push-settings .quokka-push-every input { width: 5em; }
+/* the sender's picture (avatars plugin): in the open email it goes inside the round badge (QuokkaExtras.js) */
+#V-MailMessageView img.fromPic { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0; pointer-events: none; }
+#V-MailMessageView .quokka-sender-avatar.has-picture { background: var(--fm-surface) center / cover no-repeat; color: transparent; }
+/* the heading */
+.quokka-head .quokka-titles { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+.quokka-head .quokka-titles .quokka-title { flex: none; }
+/* ---------- Kooka's calendar: a link in the column and in the phone's bottom menu ---------- */
+.b-folders .quokka-calendar-link {
+	display: flex; align-items: center; gap: 10px; margin-top: 6px;
+	padding: 6px 10px; color: var(--folders-color); text-decoration: none; font-style: normal;
+}
+.b-folders .quokka-calendar-link:hover { background-color: var(--fm-surface-2); color: var(--fm-ink); }
+.b-folders .quokka-calendar-link svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.b-folders .quokka-calendar-link span { flex: 1; }
+.b-folders .quokka-calendar-link svg.ext { width: 14px; height: 14px; opacity: .5; }
+@media screen and (max-width: 1023px) {
+	.quokka-tabbar { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+	#rl-left .b-folders .quokka-calendar-link { font-size: 16px; padding: 12px 12px !important; }
+}
+/* ---------- an invitation in an email: the event, what is already on then, the answer ---------- */
+.quokka-invite { margin: 14px 22px 4px; padding: 14px 16px; border: 1px solid var(--fm-line); border-radius: 12px; background: var(--fm-surface); display: flex; flex-direction: column; gap: 10px; }
+.quokka-invite svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.quokka-invite-head { display: flex; gap: 12px; align-items: flex-start; }
+.quokka-invite-head > svg { width: 22px; height: 22px; margin-top: 2px; stroke: var(--fm-primary); }
+.quokka-invite-kind { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fm-muted); }
+.quokka-invite-title { font-size: 17px; font-weight: 700; color: var(--fm-ink); line-height: 1.3; }
+.quokka-invite-when { font-size: 14px; color: var(--fm-ink-2); }
+.quokka-invite-when::first-letter { text-transform: uppercase; }
+.quokka-invite-meta { display: flex; flex-wrap: wrap; column-gap: 14px; font-size: 13px; color: var(--fm-muted); }
+.quokka-invite.cancelled .quokka-invite-title, .quokka-invite.cancelled .quokka-invite-when { text-decoration: line-through; color: var(--fm-muted); }
+.quokka-invite-cancelled { font-size: 13px; font-weight: 600; color: var(--fm-danger); }
+.quokka-invite-busy { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--fm-surface-2); font-size: 13px; color: var(--fm-ink-2); }
+.quokka-invite-busy b { font-weight: 600; }
+.quokka-invite-busy a { color: inherit; white-space: pre; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+.quokka-invite-busy a:hover { text-decoration: underline; }
+.quokka-invite-busy.conflict { background: var(--fm-danger-soft); color: var(--fm-danger); }
+.quokka-invite-busy.free { background: light-dark(#e8f5ee, #1b3326); color: light-dark(#166534, #86d5a6); font-weight: 600; }
+.quokka-invite-note { font-size: 13px; color: var(--fm-muted); }
+.quokka-invite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.quokka-invite-actions .btn.disabled { opacity: .5; pointer-events: none; }
+.quokka-invite-saved { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: light-dark(#166534, #86d5a6); }
+.quokka-invite-saved a { font-weight: 400; margin-left: 6px; }
+.quokka-invite-status { font-size: 13px; color: var(--fm-ink-2); }
+@media screen and (max-width: 1023px) {
+	.quokka-invite { margin: 12px 14px 4px; }
+	.quokka-invite-actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+.messageList > .quokka-head, .messageList > .quokka-filters, .messageList > .quokka-selbar { flex-shrink: 0; }
+/* Kooka's calendar in a panel over the mail (Common/CalendarPanel.js) */
+#quokka-calendar { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 900; display: flex; flex-direction: column; background: var(--fm-bg); border-left: 1px solid var(--fm-line); }
+#quokka-calendar[hidden] { display: none; }
+#quokka-calendar .qc-bar { flex: none; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--fm-line); background: var(--fm-surface); }
+#quokka-calendar .qc-back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px 0 6px; border: 0; border-radius: 8px; background: none; color: var(--fm-primary); font: inherit; font-weight: 600; cursor: pointer; }
+#quokka-calendar .qc-back:hover { background: var(--fm-surface-2); }
+#quokka-calendar .qc-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#quokka-calendar .qc-title { flex: 1; text-align: center; font-size: 15px; color: var(--fm-ink); }
+#quokka-calendar .qc-out { font-size: 13px; color: var(--fm-muted); text-decoration: none; white-space: nowrap; }
+#quokka-calendar .qc-out:hover { color: var(--fm-ink); }
+/* Safari on the iPhone sizes an iframe to its content, not to width: 100% (a few pixels too wide: a sideways scroll);
+   1px wide with min-width 100% keeps it to the panel, and the panel never scrolls sideways itself */
+#quokka-calendar { overflow: hidden; }
+#quokka-calendar iframe { flex: 1; width: 1px; min-width: 100%; max-width: 100%; border: 0; background: var(--fm-bg); }
+@media screen and (max-width: 1023px) {
+	#quokka-calendar { bottom: calc(64px + env(safe-area-inset-bottom)); border-left: 0; }
+	html.quokka-calendar-open .quokka-tabbar a.tab-calendar { color: var(--fm-primary); font-weight: 600; }
+	html.quokka-calendar-open .quokka-tabbar a.tab-mail, html.quokka-calendar-open .quokka-tabbar a.tab-categories { color: var(--fm-muted) !important; font-weight: 400 !important; }
+	html.quokka-calendar-open #V-MailMessageList .buttonCompose { display: none !important; }
+}
+#V-PopupsContacts .quokka-ct-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 14px 24px; border-bottom: 1px solid var(--fm-line); background: var(--fm-surface); }
+#V-PopupsContacts .quokka-ct-head h2 { margin: 0 auto 0 0; font-size: 18px; font-weight: 650; color: var(--fm-ink); }
+#V-PopupsContacts .quokka-ct-head .btn-group { margin: 0; }
+#V-PopupsContacts .quokka-ct-new { display: inline-flex; align-items: center; gap: 6px; background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; border-radius: var(--btn-border-radius); padding: 7px 14px; font-weight: 600; }
+#V-PopupsContacts .quokka-ct-new svg, #V-PopupsContacts .quokka-ct-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#V-PopupsContacts .quokka-ct-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border-radius: 8px; border: 0; background: transparent; color: var(--fm-ink-2); }
+#V-PopupsContacts .quokka-ct-icon:hover { background: var(--fm-surface-2); }
+#V-PopupsContacts .quokka-ct-empty { color: var(--fm-muted); padding: 32px 20px; text-align: center; line-height: 1.5; }
+#V-PopupsContacts .quokka-ct-initial { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--fm-primary-soft); color: var(--fm-primary); font-weight: 650; font-size: 15px; }
+#V-PopupsContacts .quokka-ct-initial.big { width: 56px; height: 56px; font-size: 22px; }
+#V-PopupsContacts .quokka-ct-line { min-width: 0; display: flex; flex-direction: column; }
+#V-PopupsContacts .quokka-ct-line b, #V-PopupsContacts .quokka-ct-line small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#V-PopupsContacts .quokka-ct-line b { font-weight: 600; }
+#V-PopupsContacts .quokka-ct-line small { color: var(--fm-muted); font-size: 12.5px; }
+#V-PopupsContacts .quokka-ct-pick { margin: auto; color: var(--fm-muted); padding: 20px; text-align: center; }
+#V-PopupsContacts .b-view-content.quokka-ct-card { flex: 1; height: auto; min-height: 0; overflow-y: auto; padding: 24px 32px; display: flex; flex-direction: column; }
+#V-PopupsContacts .b-view-content.quokka-ct-card *:not(.e-checkbox) > span { display: inline; height: auto; padding: 0; font-size: inherit; line-height: inherit; }
+#V-PopupsContacts .b-view-content.quokka-ct-card .quokka-ct-top > .quokka-ct-initial { display: inline-flex; padding: 0; line-height: 1; font-size: 22px; height: 56px; }
+#V-PopupsContacts .quokka-ct-top { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+#V-PopupsContacts .quokka-ct-back { display: none; }
+#V-PopupsContacts .quokka-ct-name { font-size: 20px; font-weight: 650; color: var(--fm-ink); overflow-wrap: anywhere; }
+#V-PopupsContacts .quokka-ct-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; max-width: 620px; }
+#V-PopupsContacts .quokka-ct-fields > label, #V-PopupsContacts .quokka-ct-group { display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; padding: 0; font-weight: inherit; }
+#V-PopupsContacts .quokka-ct-group, #V-PopupsContacts .quokka-ct-fields > label:has(textarea) { grid-column: 1 / -1; }
+#V-PopupsContacts .b-view-content.quokka-ct-card .quokka-ct-fields > label > span, #V-PopupsContacts .b-view-content.quokka-ct-card .quokka-ct-group > span { display: block; height: auto; padding: 0; line-height: 1.3; font-size: 12.5px; font-weight: 600; color: var(--fm-muted); }
+#V-PopupsContacts .b-view-content.quokka-ct-card input, #V-PopupsContacts .b-view-content.quokka-ct-card textarea { display: block; width: 100%; max-width: none; min-width: 0; height: auto; box-sizing: border-box; margin: 0; padding: 9px 12px; border: 1px solid var(--fm-line-strong); border-radius: var(--input-border-radius); background: var(--fm-surface); color: var(--fm-ink); font: inherit; }
+#V-PopupsContacts .quokka-ct-card textarea { resize: vertical; min-height: 70px; }
+#V-PopupsContacts .quokka-ct-card input:focus, #V-PopupsContacts .quokka-ct-card textarea:focus { border-color: var(--fm-primary); outline: 2px solid var(--fm-primary-soft); }
+#V-PopupsContacts .quokka-ct-card.read-only input, #V-PopupsContacts .quokka-ct-card.read-only textarea { display: block; background: var(--fm-surface-2); }
+#V-PopupsContacts .quokka-ct-add { align-self: flex-start; color: var(--fm-primary); font-size: 13px; font-weight: 600; }
+#V-PopupsContacts .quokka-ct-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--fm-line); max-width: 620px; }
+#V-PopupsContacts .quokka-ct-actions .btn { padding: 8px 16px; border-radius: var(--btn-border-radius); font-weight: 600; }
+#V-PopupsContacts .quokka-ct-actions .btn-primary { background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; }
+#V-PopupsContacts .quokka-ct-actions .quokka-ct-delete { margin-left: auto; color: var(--fm-danger); }
+#V-PopupsContacts .quokka-ct-actions .quokka-ct-delete:hover { background: var(--fm-danger-soft); }
+@media (max-width: 640px) {
+	#V-PopupsContacts .quokka-ct-head { padding: 10px 8px 10px 16px; }
+	#V-PopupsContacts .modal-body.quokka-ct-open .left { display: none; }
+	#V-PopupsContacts .modal-body.quokka-ct-open .right { display: flex; }
+	#V-PopupsContacts .b-view-content.quokka-ct-card { padding: 12px 16px 24px; }
+	#V-PopupsContacts .quokka-ct-back { display: inline-flex; margin-left: -8px; }
+	#V-PopupsContacts .quokka-ct-fields { grid-template-columns: 1fr; }
+	#V-PopupsContacts .quokka-ct-card input, #V-PopupsContacts .quokka-ct-card textarea { font-size: 16px; }
+}
+/* ---------- Settings → Rules (plugins/quokka-extras/templates/QuokkaRulesSettingsTab.html) ---------- */
+#V-SettingsMenu nav a[data-route="rules"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; }
+#V-SettingsMenu nav a[data-route="push-notifications"]::before, #V-SettingsMenu nav a[data-route="notifications"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9%22/%3E%3Cpath d=%22M10.3 21a1.94 1.94 0 0 0 3.4 0%22/%3E%3C/svg%3E") center / contain no-repeat; }
+/* ---------- "Da fare entro…" (plugins/quokka-extras, js/Tasks.js) ---------- */
+#V-PopupsQuokkaDue { max-width: 380px; width: calc(100% - 32px); background: var(--fm-surface); border-radius: var(--dialog-border-radius); overflow: hidden; }
+#V-PopupsQuokkaDue .quokka-when-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+#V-PopupsQuokkaDue .quokka-when-head h3 { margin: 0; font-size: 17px; font-weight: 650; color: var(--fm-ink); }
+#V-PopupsQuokkaDue .quokka-when-head .close { font-size: 22px; color: var(--fm-muted); text-decoration: none; }
+#V-PopupsQuokkaDue .quokka-when { padding: 4px 12px 16px; }
+#V-PopupsQuokkaDue .quokka-when-item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px; border-radius: 10px; color: var(--fm-ink); text-decoration: none; }
+#V-PopupsQuokkaDue .quokka-when-item:hover, #V-PopupsQuokkaDue .quokka-when-item:focus { background: var(--fm-surface-2); }
+#V-PopupsQuokkaDue .quokka-when-item span { font-weight: 600; }
+#V-PopupsQuokkaDue .quokka-when-item small { color: var(--fm-muted); font-size: 13px; white-space: nowrap; }
+#V-PopupsQuokkaDue .quokka-when-custom { display: flex; align-items: flex-end; gap: 8px; margin: 8px 12px 0; padding-top: 12px; border-top: 1px solid var(--fm-line); }
+#V-PopupsQuokkaDue .quokka-when-custom label { flex: 1; display: flex; flex-direction: column; gap: 6px; margin: 0; min-width: 0; }
+#V-PopupsQuokkaDue .quokka-when-custom label span { font-size: 12.5px; font-weight: 600; color: var(--fm-muted); }
+#V-PopupsQuokkaDue .quokka-when-custom input { width: 100%; box-sizing: border-box; height: 38px; margin: 0; padding: 0 10px; border: 1px solid var(--fm-line-strong); border-radius: var(--input-border-radius); background: var(--fm-surface); color: var(--fm-ink); font: inherit; }
+#V-PopupsQuokkaDue .quokka-when-custom .btn { height: 38px; padding: 0 16px; background: var(--fm-primary); color: var(--fm-primary-ink); border: 0; border-radius: var(--btn-border-radius); font-weight: 600; }
+#V-PopupsQuokkaDue .quokka-when-error { margin: 8px 12px 0; color: var(--fm-danger); font-size: 13px; }
+.quokka-notice { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 10000; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; background: var(--fm-ink); color: var(--fm-bg); font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.2); transition: opacity .5s; }
+.quokka-notice.out { opacity: 0; }
+@media (min-width: 1024px) {
+	.quokka-notice { bottom: 28px; }
+}
+.b-folders .quokka-links { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--fm-line); }
+.b-folders .quokka-links .quokka-calendar-link { margin-top: 0; }
+.b-folders .quokka-tasks-count { min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--fm-danger); color: #fff; font-size: 11.5px; font-weight: 700; line-height: 20px; text-align: center; }
+#quokka-tasks { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 900; display: flex; flex-direction: column; background: var(--fm-bg); border-left: 1px solid var(--fm-line); }
+#quokka-tasks[hidden] { display: none; }
+#quokka-tasks .qc-bar { flex: none; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--fm-line); background: var(--fm-surface); }
+#quokka-tasks .qc-back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px 0 6px; border: 0; border-radius: 8px; background: none; color: var(--fm-primary); font: inherit; font-weight: 600; cursor: pointer; }
+#quokka-tasks .qc-back:hover, #quokka-tasks .qt-reload:hover { background: var(--fm-surface-2); }
+#quokka-tasks svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#quokka-tasks .qc-title { flex: 1; text-align: center; font-size: 15px; color: var(--fm-ink); }
+#quokka-tasks .qt-reload { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; color: var(--fm-ink-2); cursor: pointer; }
+#quokka-tasks .qt-reload.busy svg { animation: quokka-spin 1s linear infinite; }
+@keyframes quokka-spin { to { transform: rotate(360deg); } }
+#quokka-tasks .qt-body { flex: 1; overflow-y: auto; padding: 16px 24px 32px; max-width: 860px; width: 100%; box-sizing: border-box; margin: 0 auto; }
+#quokka-tasks .qt-intro { margin: 0 0 12px; color: var(--fm-muted); font-size: 13px; line-height: 1.5; }
+#quokka-tasks .qt-state { color: var(--fm-muted); font-size: 14px; }
+#quokka-tasks .qt-error { color: var(--fm-danger); }
+#quokka-tasks .qt-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 16px; color: var(--fm-muted); text-align: center; }
+#quokka-tasks .qt-empty svg { width: 36px; height: 36px; opacity: .6; }
+#quokka-tasks h3 { margin: 20px 0 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--fm-muted); }
+#quokka-tasks h3.late { color: var(--fm-danger); }
+#quokka-tasks .qt-list { list-style: none; margin: 0; padding: 0; background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: var(--border-radius); overflow: hidden; }
+#quokka-tasks .qt-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--fm-line); }
+#quokka-tasks .qt-item:first-child { border-top: 0; }
+#quokka-tasks .qt-done { flex: none; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--fm-line-strong); border-radius: 50%; background: none; color: transparent; cursor: pointer; padding: 0; }
+#quokka-tasks .qt-done:hover { border-color: var(--fm-primary); color: var(--fm-primary); }
+#quokka-tasks .qt-done svg { width: 16px; height: 16px; stroke-width: 3; }
+#quokka-tasks .qt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--fm-ink); text-decoration: none; padding: 4px 0; }
+#quokka-tasks .qt-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#quokka-tasks .qt-top b, #quokka-tasks .qt-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#quokka-tasks .qt-top b { font-weight: 600; }
+#quokka-tasks .qt-main small { color: var(--fm-muted); font-size: 12.5px; }
+#quokka-tasks .qt-due { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px dashed var(--fm-line-strong); border-radius: 15px; background: none; color: var(--fm-muted); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+#quokka-tasks .qt-due svg { width: 14px; height: 14px; }
+#quokka-tasks .qt-due.set { border-style: solid; color: var(--fm-ink-2); }
+#quokka-tasks .qt-due.late { border-color: var(--fm-danger); color: var(--fm-danger); background: var(--fm-danger-soft); }
+.quokka-task-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--fm-surface-2); color: var(--fm-ink); font-size: 13.5px; }
+.quokka-task-bar svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--fm-primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.quokka-task-bar span { flex: 1; }
+.quokka-task-bar a { font-weight: 600; color: var(--fm-primary); }
+.quokka-task-bar.late { background: var(--fm-danger-soft); }
+.quokka-task-bar.late svg { stroke: var(--fm-danger); }
+#V-PopupsQuokkaDue .quokka-when-kooka { display: flex; align-items: center; gap: 8px; margin: 12px 12px 0; font-weight: 400; font-size: 13.5px; }
+#V-PopupsQuokkaDue .quokka-when-clear { display: block; margin: 12px 12px 0; color: var(--fm-danger); font-size: 13.5px; font-weight: 600; }
+@media (max-width: 1023px) {
+	#quokka-tasks { bottom: calc(64px + env(safe-area-inset-bottom)); border-left: 0; }
+	#quokka-tasks .qt-body { padding: 12px 12px 24px; }
+	#quokka-tasks .qt-due span { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* SnappyMail's own controls that Quokka replaces with its own (the theme leaves them visible): the list's toolbar on
+   the phone (Quokka's heading and bottom menu), the settings' Back (Quokka's menu), Reply and Reply all over the
+   email (Quokka's actions with words) */
+#V-SettingsMenu > .b-toolbar { display: none; }
+.messageView .messageItemHeader .subjectParent { padding-right: 40px; }   /* only the menu is left top right */
+#V-SettingsPane > .btn-toolbar { display: none; }
+.message-fixed-button-toolbar .buttonReply, .message-fixed-button-toolbar .buttonReplyAll { display: none !important; }
+@media screen and (max-width: 1023px) {
+	#V-MailMessageList > .btn-toolbar { height: 0; padding: 0; overflow: visible; }
+	#V-MailMessageList > .btn-toolbar > *:not(.buttonCompose) { display: none !important; }
+}

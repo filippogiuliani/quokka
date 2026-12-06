@@ -6,7 +6,10 @@ SnappyMail would get, with nothing of Quokka.
 - `login-oidc`: sign in with an OpenID Connect provider;
 - `auto-categories`: each new INBOX email gets a category (bills, school, bank…), in the column and in the list;
 - `send-later`: «Later» next to «Send» in the composer, emails in a "Scheduled" folder;
-- `snooze`: upstream's own, with the Italian translation added. Build and push it with `sh ~/push-images.sh snappymail-oidc`.
+- `snooze`: upstream's own, with the Italian translation added;
+- the **Quokka** theme (proposed upstream too): Settings → Themes, or the default for everyone in the admin panel → General.
+
+Build and push it with `sh ~/push-images.sh snappymail-oidc`.
 
 1. In the identity provider (Pocket ID): a new OIDC client, confidential, redirect URI
    `https://<this webmail>/?LoginOidcCallback`.
