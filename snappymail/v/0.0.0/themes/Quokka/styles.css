@@ -1365,3 +1365,10 @@ input[type="checkbox"]:not(.e-checkbox input):disabled { opacity: .5; cursor: no
 	.messageList > .b-footer:has(.e-paginator a) .e-paginator a { min-width: 36px; height: 36px; font-size: 14px !important; }
 	.messageList:has(> .b-footer .e-paginator a) .b-content { padding-bottom: 16px; }
 }
+/* the column's address book button: the address book's icon (as in the account menu), not two people */
+.b-folders .buttonContacts::before { width: 18px !important; height: 18px !important; flex-shrink: 0; -webkit-mask: var(--qi-book) center / contain no-repeat !important; mask: var(--qi-book) center / contain no-repeat !important; }
+@media screen and (max-width: 1023px) {
+	/* on a phone as tall as New message, between it and the account button (which floats top right, over the column) */
+	#rl-left .b-folders .b-toolbar .buttonContacts { height: 36px; width: 40px; margin: 0 44px 0 0 !important; align-self: center; }
+	#rl-left .b-folders .buttonCompose:has(+ .buttonContacts:not([style*="none"])) { margin-right: 0 !important; }
+}
