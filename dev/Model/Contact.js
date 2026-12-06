@@ -232,8 +232,7 @@ export class ContactModel extends AbstractModel {
 
 	hasChanges()
 	{
-		// the addresses are {value} objects: v.length was always undefined, changes were never noticed
-		return this.email().filter(v => v.value()).length && this.toJSON().jCard != JSON.stringify(this.jCard);
+		return this.email().filter(v => v.length).length && this.toJSON().jCard != JSON.stringify(this.jCard);
 	}
 
 	toJSON()
