@@ -151,6 +151,16 @@ So that casa sees Pelican's archive in Quokka (under "Condivise/archivio@example
 
     docker exec quokka-dovecot doveadm acl set -u archivio@example.it INBOX user=casa@example.it lookup read write write-seen insert
 
+That shares the whole mailbox, its other folders too (also the ones made later, e.g. Pelican's
+`PELICAN_IMAP_DONE_FOLDER`): `acl_defaults_from_inbox` in `dovecot.conf`. casa can read, flag and add emails there,
+not delete them nor move them out; to allow that too, add `write-deleted expunge` to the command.
+
+To stop sharing, every folder (a folder made while it was shared keeps its own copy of the rights; the errors about
+folders never used, such as Drafts, are harmless, hence `2>/dev/null`):
+
+    docker exec quokka-dovecot sh -c 'doveadm mailbox list -u archivio@example.it | while read -r m; do
+      doveadm acl delete -u archivio@example.it "$m" user=casa@example.it 2>/dev/null; done'
+
 ## Backups
 
 `/srv/quokka/mail` is the mail itself now: one file per email, so a copy of the folder (rsync, the NAS, …) is a
