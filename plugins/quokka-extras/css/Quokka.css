@@ -407,7 +407,11 @@
 #V-PopupsContacts .quokka-ct-line b, #V-PopupsContacts .quokka-ct-line small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #V-PopupsContacts .quokka-ct-line b { font-weight: 600; }
 #V-PopupsContacts .quokka-ct-line small { color: var(--fm-muted); font-size: 12.5px; }
-#V-PopupsContacts .quokka-ct-top { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; }
+#V-PopupsContacts .quokka-ct-top { display: flex; align-items: center; gap: 14px; margin: 0; padding: 18px 28px 14px; }
+/* tick boxes off: SnappyMail only hides them, their room stays before the initial */
+@media screen and (min-width: 1024px) { #V-PopupsContacts .hideContactListCheckbox .checkboxItem { display: none; } }
+/* the open contact's row has the initial's colour: the circle stays visible on it */
+#V-PopupsContacts .e-contact-item.selected .quokka-ct-initial { background: var(--fm-surface); }
 #V-PopupsContacts .quokka-ct-name { font-size: 20px; font-weight: 650; color: var(--fm-ink); overflow-wrap: anywhere; }
 /* ---------- Settings → Rules (plugins/quokka-extras/templates/QuokkaRulesSettingsTab.html) ---------- */
 #V-SettingsMenu nav a[data-route="rules"]::before { content: ""; width: 18px; height: 18px; flex-shrink: 0; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M22 3H2l8 9.46V19l4 2v-8.54L22 3z%22/%3E%3C/svg%3E") center / contain no-repeat; }
