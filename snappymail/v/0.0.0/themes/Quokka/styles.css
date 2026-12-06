@@ -1329,3 +1329,29 @@ footer .btn > i.fontastic[data-bind*="clearing"]:not(.icon-spinner) { --qi: var(
 #V-AdminPane .table td:last-child { white-space: nowrap; }
 #V-AdminPane .table td:last-child a { color: var(--fm-ink-2); cursor: pointer; }
 #V-PopupsContacts .tab-content .btn.fontastic { width: 36px; height: 32px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+/* page numbers (under the list, in the address book): small quiet buttons, the current one tinted */
+.b-footer:has(> .e-paginator), .b-list-footer-toolbar .footer-pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.e-paginator { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 0; }
+.e-paginator:empty { display: none; }
+.e-paginator a {
+	display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; box-sizing: border-box; padding: 0 8px !important;
+	border-radius: 8px; font-size: 13px !important; font-weight: 500; line-height: 1; opacity: 1 !important; color: var(--fm-ink-2); text-decoration: none;
+}
+.e-paginator a:hover { background: var(--fm-surface-2); color: var(--fm-ink); }
+.e-paginator a.current { background: var(--fm-primary-soft); color: var(--fm-primary); font-weight: 700; font-size: 13px !important; }
+.messageList > .b-footer { padding: 0 12px; border-top: 1px solid var(--fm-line); }
+.messageList > .b-footer:not(:has(.e-paginator a)):not(:has(.e-quota)) { display: none; }
+.messageList > .b-footer .e-quota { margin-right: auto; font-size: 12px; color: var(--fm-muted); }
+/* the browser's own tick boxes (admin Config, plugin settings…): drawn like the others */
+input[type="checkbox"]:not(.e-checkbox input) {
+	-webkit-appearance: none; appearance: none; box-sizing: border-box; width: 18px; height: 18px; margin: 0 6px 0 0; flex-shrink: 0; vertical-align: -4px;
+	border: 1.5px solid var(--fm-muted); border-radius: 5px; background: var(--fm-surface) center / 12px no-repeat; cursor: pointer;
+	transition: background-color .12s, border-color .12s;
+}
+input[type="checkbox"]:not(.e-checkbox input):hover { border-color: var(--fm-primary); }
+input[type="checkbox"]:not(.e-checkbox input):checked {
+	border-color: var(--fm-primary); background-color: var(--fm-primary);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E");
+}
+input[type="checkbox"]:not(.e-checkbox input):focus-visible { outline: 2px solid var(--fm-primary); outline-offset: 2px; }
+input[type="checkbox"]:not(.e-checkbox input):disabled { opacity: .5; cursor: not-allowed; }
