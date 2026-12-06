@@ -969,3 +969,15 @@ input:focus, select:focus, textarea:focus {
 :is(input, select, textarea):not(.inputSearch):not(#V-PopupsCompose .b-header *):not(#V-Login *):focus {
 	background-color: var(--fm-surface) !important; border-color: var(--fm-primary) !important; outline: 3px solid var(--fm-primary-soft);
 }
+/* advanced search: each label beside its field (above it, every field cost a line more); on a phone one column as wide
+   as the dialog (SnappyMail sets its two columns side by side, as wide as their content) */
+#advancedsearchform .control-group { flex-direction: row; align-items: center; gap: 12px; margin-bottom: 10px !important; }
+#advancedsearchform .control-group > label { flex: 0 0 88px; font-size: 14px; line-height: 1.3; margin: 0 !important; }
+#advancedsearchform .control-group > label:empty { display: none; }
+#advancedsearchform .control-group > input, #advancedsearchform .control-group > div { flex: 1; min-width: 0; }
+#advancedsearchform .control-group > div > .e-component { display: block; }
+#advancedsearchform { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+#advancedsearchform > div { display: block; margin: 0; min-width: 0; }
+@media screen and (max-width: 1023px) {
+	#advancedsearchform { grid-template-columns: 1fr; }
+}
