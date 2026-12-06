@@ -950,11 +950,22 @@ input:focus, select:focus, textarea:focus {
 /* phone: the open column's own button to close it (SnappyMail's, in the footer the theme hides), top left where the
    list's button opened it; New message beside it */
 @media screen and (max-width: 1023px) {
-	#V-MailFolderList .b-footer { display: block !important; position: absolute; top: 14px; left: 8px; z-index: 2; padding: 0 !important; border: 0; overflow: visible; }
+	#V-MailFolderList .b-footer { display: block !important; position: absolute; top: 10px; left: 1px; z-index: 2; padding: 0 !important; border: 0; overflow: visible; }
 	#V-MailFolderList .b-footer > .btn-group:not(:first-child) { display: none; }
 	#V-MailFolderList .b-footer .toggleLeft {
-		display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0;
-		border: 0; background: transparent; box-shadow: none; color: var(--fm-ink);
+		display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 36px; padding: 0;
+		border-color: transparent !important; background: transparent !important; box-shadow: none !important; color: var(--fm-ink);
 	}
-	#rl-left .b-folders .b-toolbar .buttonCompose { margin-left: 42px !important; }
+	/* New message as tall as the list's toolbar, level with the button */
+	#rl-left .b-folders .b-toolbar { padding-top: 10px !important; }
+	#rl-left .b-folders .b-toolbar .buttonCompose { height: 36px; margin-left: 30px !important; }
+}
+/* fields and lists to choose from: filled and borderless like the search, framed while typing */
+:is(input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="url"], input[type="tel"], input:not([type]), select, textarea):not(.inputSearch):not(#V-PopupsCompose .b-header *):not(#V-Login *),
+#V-SettingsPane .control-group .select {
+	background-color: var(--fm-surface-2) !important; border: 1px solid transparent !important; border-radius: 10px !important;
+	color: var(--fm-ink) !important; box-shadow: none !important;
+}
+:is(input, select, textarea):not(.inputSearch):not(#V-PopupsCompose .b-header *):not(#V-Login *):focus {
+	background-color: var(--fm-surface) !important; border-color: var(--fm-primary) !important; outline: 3px solid var(--fm-primary-soft);
 }

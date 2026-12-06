@@ -604,5 +604,6 @@
 	#V-MailMessageList > .btn-toolbar > *:not(.buttonCompose) { display: none !important; }
 	/* the column closes from Quokka's bottom menu: not the theme's close button */
 	#V-MailFolderList .b-footer { display: none !important; }
-	#rl-left .b-folders .b-toolbar .buttonCompose { margin-left: 0 !important; }
+	#rl-left .b-folders .b-toolbar { padding-top: 12px !important; }
+	#rl-left .b-folders .b-toolbar .buttonCompose { margin-left: 0 !important; height: 44px; }
 }
