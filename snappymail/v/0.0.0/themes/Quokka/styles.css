@@ -409,39 +409,39 @@ input:focus, select:focus, textarea:focus {
 #V-SettingsMenu nav a.selected { background: var(--fm-primary-soft) !important; color: var(--fm-primary) !important; font-weight: 600; }
 /* the page: a column of cards on the grey background */
 #V-SettingsPane { background: transparent !important; border: 0 !important; box-shadow: none !important; overflow-y: auto; }
-#V-SettingsPane > div:not(.btn-toolbar) { max-width: 760px; margin: 0 auto; padding: 8px 24px 48px; box-sizing: border-box; }
-#V-SettingsPane .form-horizontal { display: flex; flex-direction: column; }
-#V-SettingsPane .legend {
+:is(#V-SettingsPane, #V-AdminPane) > div:not(.btn-toolbar):not(.b-toolbar) { max-width: 760px; margin: 0 auto; padding: 8px 24px 48px; box-sizing: border-box; }
+:is(#V-SettingsPane, #V-AdminPane) .form-horizontal { display: flex; flex-direction: column; }
+:is(#V-SettingsPane, #V-AdminPane) .legend {
 	font-size: 18px !important; font-weight: 700; letter-spacing: -0.02em; color: var(--fm-ink);
 	border: 0 !important; margin: 26px 0 10px !important; padding: 0 !important; line-height: 1.3;
 }
-#V-SettingsPane .form-horizontal > .legend:first-child { margin-top: 12px !important; }
-#V-SettingsPane .control-group {
+:is(#V-SettingsPane, #V-AdminPane) .form-horizontal > .legend:first-child { margin-top: 12px !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group {
 	display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
 	margin: 0 !important; padding: 12px 16px; min-height: 52px; box-sizing: border-box;
 	background: var(--fm-surface); border: 1px solid var(--fm-line); border-top-width: 0;
 }
-#V-SettingsPane .legend + .control-group, #V-SettingsPane .form-horizontal > .control-group:first-child { border-top-width: 1px; border-top-left-radius: 12px; border-top-right-radius: 12px; }
-#V-SettingsPane .control-group:has(+ .legend), #V-SettingsPane .control-group:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
-#V-SettingsPane .control-group > label {
+:is(#V-SettingsPane, #V-AdminPane) .legend + .control-group, :is(#V-SettingsPane, #V-AdminPane) .form-horizontal > .control-group:first-child { border-top-width: 1px; border-top-left-radius: 12px; border-top-right-radius: 12px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group:has(+ .legend), :is(#V-SettingsPane, #V-AdminPane) .control-group:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > label {
 	float: none !important; width: auto !important; text-align: left !important; padding: 0 !important; margin: 0 !important;
 	flex: 1 1 200px; color: var(--fm-ink); font-size: 14px;
 }
-#V-SettingsPane .control-group > div, #V-SettingsPane .control-group > select, #V-SettingsPane .control-group > b { margin: 0 !important; }
-#V-SettingsPane .control-group > div:only-child { flex: 1; }
-#V-SettingsPane .control-group select, #V-SettingsPane .control-group .select { min-width: 220px; height: 38px; }
-#V-SettingsPane .control-group input[type="text"], #V-SettingsPane .control-group input[type="number"] { height: 38px; }
-#V-SettingsPane .editMainIdentity { border-bottom: 0 !important; color: var(--fm-primary); cursor: pointer; font-weight: 600; }
-#V-SettingsPane .btn { height: 38px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div, :is(#V-SettingsPane, #V-AdminPane) .control-group > select, :is(#V-SettingsPane, #V-AdminPane) .control-group > b { margin: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div:only-child { flex: 1; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group select, :is(#V-SettingsPane, #V-AdminPane) .control-group .select { min-width: 220px; height: 38px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group input[type="text"], :is(#V-SettingsPane, #V-AdminPane) .control-group input[type="number"] { height: 38px; }
+:is(#V-SettingsPane, #V-AdminPane) .editMainIdentity { border-bottom: 0 !important; color: var(--fm-primary); cursor: pointer; font-weight: 600; }
+:is(#V-SettingsPane, #V-AdminPane) .btn { height: 38px; }
 /* several switches in one card: each on its own row, with room and a thin line between them */
-#V-SettingsPane .control-group > div > div:has(> .e-checkbox) { padding: 10px 0; }
-#V-SettingsPane .control-group > div > div:has(> .e-checkbox):first-child { padding-top: 2px; }
-#V-SettingsPane .control-group > div > div:has(> .e-checkbox):last-child { padding-bottom: 2px; }
-#V-SettingsPane .control-group > div > div:has(> .e-checkbox) ~ div:has(> .e-checkbox) { border-top: 1px solid var(--fm-line); }
-#V-SettingsPane .control-group { padding: 14px 16px; min-height: 56px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> .e-checkbox) { padding: 10px 0; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> .e-checkbox):first-child { padding-top: 2px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> .e-checkbox):last-child { padding-bottom: 2px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> .e-checkbox) ~ div:has(> .e-checkbox) { border-top: 1px solid var(--fm-line); }
+:is(#V-SettingsPane, #V-AdminPane) .control-group { padding: 14px 16px; min-height: 56px; }
 /* a computer: the whole width; pages with sections in two, then three columns, filled from the top */
 @media screen and (min-width: 1024px) {
-	#V-SettingsPane > div:not(.btn-toolbar) { max-width: 1000px; margin: 0; padding: 8px 32px 48px; }
+	:is(#V-SettingsPane, #V-AdminPane) > div:not(.btn-toolbar):not(.b-toolbar) { max-width: 1000px; margin: 0; padding: 8px 32px 48px; }
 }
 /* switches instead of SnappyMail's tick boxes */
 .e-checkbox.material-design { display: flex !important; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 16px; width: 100% !important; cursor: pointer; line-height: 1.4 !important; }
@@ -471,8 +471,8 @@ input:focus, select:focus, textarea:focus {
 	#V-SettingsMenu nav a { flex-shrink: 0; height: 36px; padding: 0 12px !important; border: 1px solid var(--fm-line); border-radius: 999px !important; background: var(--fm-surface) !important; font-size: 13px !important; }
 	#V-SettingsMenu nav a.selected { border-color: var(--fm-primary); }
 	#V-SettingsMenu nav a::before { width: 15px !important; height: 15px !important; }
-	#V-SettingsPane > div:not(.btn-toolbar) { padding: 0 14px 40px; }
-	#V-SettingsPane .control-group select, #V-SettingsPane .control-group .select { min-width: 0; width: 100%; }
+	:is(#V-SettingsPane, #V-AdminPane) > div:not(.btn-toolbar):not(.b-toolbar) { padding: 0 14px 40px; }
+	:is(#V-SettingsPane, #V-AdminPane) .control-group select, :is(#V-SettingsPane, #V-AdminPane) .control-group .select { min-width: 0; width: 100%; }
 }
 /* ---------- search: one field with a magnifier, the advanced search as an icon inside it ---------- */
 .messageList .second-toolbar { display: flex !important; align-items: center; position: relative; }
@@ -511,8 +511,8 @@ input:focus, select:focus, textarea:focus {
 @media screen and (max-width: 1023px) {
 	#rl-content:has(#V-SettingsMenu:not([hidden])) #rl-right { width: auto !important; flex: 1 1 auto; position: relative; }
 	#rl-content:has(#V-SettingsMenu:not([hidden])) #V-SystemDropDown .btn-toolbar { justify-content: flex-end; padding: 0 14px; }
-	#V-SettingsPane .control-group { padding: 12px 14px; }
-	#V-SettingsPane .control-group > label { flex-basis: 100%; }
+	:is(#V-SettingsPane, #V-AdminPane) .control-group { padding: 12px 14px; }
+	:is(#V-SettingsPane, #V-AdminPane) .control-group > label { flex-basis: 100%; }
 }
 /* dialogs: labels above the fields, the main button in the accent colour */
 .modal .modal-body.form-horizontal .control-group, dialog .modal-body.form-horizontal .control-group { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin-bottom: 12px !important; }
@@ -566,7 +566,7 @@ input:focus, select:focus, textarea:focus {
 .login-oidc-settings .login-oidc-list li a { margin-left: auto; color: var(--fm-danger); }
 .login-oidc-pairing small { color: var(--fm-muted); opacity: 1; }
 @media screen and (max-width: 1023px) {
-	#V-SettingsPane > div:not(.btn-toolbar) { padding-bottom: 96px !important; }
+	:is(#V-SettingsPane, #V-AdminPane) > div:not(.btn-toolbar):not(.b-toolbar) { padding-bottom: 96px !important; }
 	.messageView, #messageItem { padding-bottom: 80px; }
 }
 /* ---------- sign in with an OpenID Connect provider (login-oidc plugin) ---------- */
@@ -596,7 +596,7 @@ input:focus, select:focus, textarea:focus {
 @media screen and (max-width: 1023px) {
 	/* settings on the phone: a title, the pages, the cards; the account menu stays on the mail screen */
 	#rl-content:has(#V-SettingsMenu:not([hidden])) #V-SystemDropDown .btn-toolbar { display: none; }
-	#V-SettingsPane > .btn-toolbar { display: none; }   /* the pages are the row of pills on top */
+	:is(#V-SettingsPane, #V-AdminPane) > .btn-toolbar { display: none; }   /* the pages are the row of pills on top */
 	#V-SettingsMenu .toggleLeft { display: none; }        /* nothing to fold: the menu is that row */
 	/* the column's Compose button leaves room for the account button, top right */
 	#rl-left .b-folders .buttonCompose { margin-right: 44px !important; }
@@ -606,10 +606,10 @@ input:focus, select:focus, textarea:focus {
 	dialog .tab-content.form-horizontal .control-group > div, dialog .tab-content.form-horizontal .control-group > input,
 	dialog .tab-content.form-horizontal .control-group > div > input, dialog .tab-content.form-horizontal .control-group textarea { margin-left: 0 !important; width: 100% !important; max-width: none !important; box-sizing: border-box; }
 	#V-SettingsMenu nav { padding-top: 4px; }
-	#V-SettingsPane .form-horizontal > .legend:first-child { margin-top: 4px !important; }
+	:is(#V-SettingsPane, #V-AdminPane) .form-horizontal > .legend:first-child { margin-top: 4px !important; }
 }
 @media screen and (max-width: 1023px) {
-	#V-SettingsPane > div:not(.btn-toolbar) { padding-top: 0 !important; }
+	:is(#V-SettingsPane, #V-AdminPane) > div:not(.btn-toolbar):not(.b-toolbar) { padding-top: 0 !important; }
 	#V-SettingsPane { overflow: visible; }
 	/* the page scrolls, not a box inside it as well */
 	#rl-content:has(#V-SettingsMenu:not([hidden])) #V-SystemDropDown { height: 0; margin: 0; padding: 0; overflow: visible; }
@@ -669,24 +669,24 @@ input:focus, select:focus, textarea:focus {
 #V-PopupsAsk footer .btn { height: 40px; padding: 0 18px; }
 #V-PopupsAsk footer .btn::before { display: none; }
 /* ================= Settings, second pass: aligned controls, lists as cards, the same rows everywhere ================= */
-#V-SettingsPane .control-group { position: relative; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group { position: relative; }
 /* the "saved" tick: in the margin of the card, so it never pushes the controls */
-#V-SettingsPane .control-group .settings-save-trigger { position: absolute; right: 3px; top: 50%; margin: -7px 0 0 !important; font-size: 11px; }
-#V-SettingsPane .control-group > div:not(:only-child) { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-#V-SettingsPane .control-group > div > .e-component { display: flex; align-items: center; }
-#V-SettingsPane .control-group select, #V-SettingsPane .control-group .select { width: 240px; min-width: 0; box-sizing: border-box; }
-#V-SettingsPane .control-group .select {
+:is(#V-SettingsPane, #V-AdminPane) .control-group .settings-save-trigger { position: absolute; right: 3px; top: 50%; margin: -7px 0 0 !important; font-size: 11px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div:not(:only-child) { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > .e-component { display: flex; align-items: center; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group select, :is(#V-SettingsPane, #V-AdminPane) .control-group .select { width: 240px; min-width: 0; box-sizing: border-box; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group .select {
 	display: inline-flex; align-items: center; height: 38px; padding: 0 30px 0 10px; line-height: 1 !important;
 	border: 1px solid var(--fm-line-strong); border-radius: 8px; background-color: var(--fm-surface); color: var(--fm-ink); cursor: pointer;
 }
-#V-SettingsPane .control-group input[type="number"] { width: 72px; box-sizing: border-box; margin: 0 !important; }
-#V-SettingsPane .control-group > div > span:not(.settings-save-trigger):not(.select) { color: var(--fm-muted); font-size: 14px; }
-#V-SettingsPane .editMainIdentity { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group input[type="number"] { width: 72px; box-sizing: border-box; margin: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > span:not(.settings-save-trigger):not(.select) { color: var(--fm-muted); font-size: 14px; }
+:is(#V-SettingsPane, #V-AdminPane) .editMainIdentity { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
 /* rows of switches: no extra indent, a little air between them */
-#V-SettingsPane .control-group > div:only-child { display: flex; flex-direction: column; gap: 12px; padding: 2px 0; }
-#V-SettingsPane .e-checkbox.material-design { margin: 0 !important; padding: 0 !important; }
-#V-SettingsPane .control-group a:not(.btn) { color: var(--fm-primary); font-weight: 500; text-decoration: none; font-size: 14px; }
-#V-SettingsPane .btn-primary:disabled, #V-SettingsPane .btn-primary.disabled { opacity: .45; background: var(--fm-primary) !important; color: var(--fm-primary-ink) !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div:only-child { display: flex; flex-direction: column; gap: 12px; padding: 2px 0; }
+:is(#V-SettingsPane, #V-AdminPane) .e-checkbox.material-design { margin: 0 !important; padding: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group a:not(.btn) { color: var(--fm-primary); font-weight: 500; text-decoration: none; font-size: 14px; }
+:is(#V-SettingsPane, #V-AdminPane) .btn-primary:disabled, :is(#V-SettingsPane, #V-AdminPane) .btn-primary.disabled { opacity: .45; background: var(--fm-primary) !important; color: var(--fm-primary-ink) !important; }
 /* Accounts, Folders, Security: the title, the switch in a card, the list as a card, the buttons under it */
 #V-Settings-Folders, #V-Settings-Security { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; align-content: flex-start; }
 #V-Settings-Folders > *, #V-Settings-Security > * { flex: 1 1 100%; }
@@ -698,28 +698,28 @@ input:focus, select:focus, textarea:focus {
 	order: 3; box-sizing: border-box; padding: 14px 16px; margin-bottom: 10px;
 	background: var(--fm-surface); border: 1px solid var(--fm-line); border-radius: 12px;
 }
-#V-SettingsPane a.btn > i[class^="icon-"] { display: none; }
-#V-SettingsPane a.btn:has(> i[class^="icon-"]) > span::before { content: "+ "; font-weight: 600; }
-#V-SettingsPane a.btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; }
-#V-SettingsPane .list-table {
+:is(#V-SettingsPane, #V-AdminPane) a.btn > i[class^="icon-"] { display: none; }
+:is(#V-SettingsPane, #V-AdminPane) a.btn:has(> i[class^="icon-"]) > span::before { content: "+ "; font-weight: 600; }
+:is(#V-SettingsPane, #V-AdminPane) a.btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table {
 	width: 100%; max-width: none; margin: 0 !important; border-collapse: separate; border-spacing: 0;
 	background: var(--fm-surface); border: 1px solid var(--fm-line) !important; border-radius: 12px; overflow: hidden;
 }
-#V-SettingsPane .list-table td, #V-SettingsPane .list-table th {
+:is(#V-SettingsPane, #V-AdminPane) .list-table td, :is(#V-SettingsPane, #V-AdminPane) .list-table th {
 	padding: 12px 16px !important; border: 0 !important; border-top: 1px solid var(--fm-line) !important;
 	vertical-align: middle; background: transparent !important; font-size: 14px; color: var(--fm-ink); text-align: left;
 }
-#V-SettingsPane .list-table tr:first-child > td, #V-SettingsPane .list-table tr:first-child > th { border-top: 0 !important; }
-#V-SettingsPane .list-table tbody:empty { display: none; }
-#V-SettingsPane .list-table tbody + tbody tr:first-child > td, #V-SettingsPane .list-table tbody + tbody tr:first-child > th { border-top: 1px solid var(--fm-line) !important; }
-#V-SettingsPane .list-table tr:hover > td { background: var(--fm-surface-2) !important; }
-#V-SettingsPane .list-table td:empty { width: 0; padding: 0 !important; }
-#V-SettingsPane .list-table th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--fm-muted); }
-#V-SettingsPane .list-table .drag-handle { color: var(--fm-muted); cursor: grab; }
-#V-SettingsPane .list-table .identity-default, #V-SettingsPane .list-table .folder-system-name, #V-SettingsPane .list-table .folder-size { color: var(--fm-muted); margin-left: 6px; }
-#V-SettingsPane .list-table .folder-name { font-weight: 500; }
-#V-SettingsPane .list-table .e-action.fontastic, #V-SettingsPane .list-table .delete.fontastic { color: var(--fm-muted); cursor: pointer; }
-#V-SettingsPane .list-table td:has(> .button-confirm-delete:not(.delete-access)):not(:has(.e-action:not([style*="none"]))) { width: 0; padding: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table tr:first-child > td, :is(#V-SettingsPane, #V-AdminPane) .list-table tr:first-child > th { border-top: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table tbody:empty { display: none; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table tbody + tbody tr:first-child > td, :is(#V-SettingsPane, #V-AdminPane) .list-table tbody + tbody tr:first-child > th { border-top: 1px solid var(--fm-line) !important; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table tr:hover > td { background: var(--fm-surface-2) !important; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table td:empty { width: 0; padding: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--fm-muted); }
+:is(#V-SettingsPane, #V-AdminPane) .list-table .drag-handle { color: var(--fm-muted); cursor: grab; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table .identity-default, :is(#V-SettingsPane, #V-AdminPane) .list-table .folder-system-name, :is(#V-SettingsPane, #V-AdminPane) .list-table .folder-size { color: var(--fm-muted); margin-left: 6px; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table .folder-name { font-weight: 500; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table .e-action.fontastic, :is(#V-SettingsPane, #V-AdminPane) .list-table .delete.fontastic { color: var(--fm-muted); cursor: pointer; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table td:has(> .button-confirm-delete:not(.delete-access)):not(:has(.e-action:not([style*="none"]))) { width: 0; padding: 0 !important; }
 /* Security: each kind of key a card that opens */
 #V-Settings-Security > .form-horizontal { margin-bottom: 0; }
 #V-Settings-Security details {
@@ -744,30 +744,30 @@ input:focus, select:focus, textarea:focus {
 #V-Settings-Security details > a { color: var(--fm-primary); font-size: 14px; text-decoration: none; }
 #V-Settings-Security > .legend { order: 0; }
 @media screen and (max-width: 1023px) {
-	#V-SettingsPane .control-group > div:not(:only-child) { flex: 1 1 100%; justify-content: flex-start; }
-	#V-SettingsPane .control-group > div > .e-component, #V-SettingsPane .control-group > div > .e-component > select { flex: 1; }
-	#V-SettingsPane .control-group select, #V-SettingsPane .control-group .select { width: 100%; }
-	#V-SettingsPane .control-group > select { flex: 1 1 100%; }
-	#V-SettingsPane .editMainIdentity { max-width: 100%; flex-basis: 100%; }
+	:is(#V-SettingsPane, #V-AdminPane) .control-group > div:not(:only-child) { flex: 1 1 100%; justify-content: flex-start; }
+	:is(#V-SettingsPane, #V-AdminPane) .control-group > div > .e-component, :is(#V-SettingsPane, #V-AdminPane) .control-group > div > .e-component > select { flex: 1; }
+	:is(#V-SettingsPane, #V-AdminPane) .control-group select, :is(#V-SettingsPane, #V-AdminPane) .control-group .select { width: 100%; }
+	:is(#V-SettingsPane, #V-AdminPane) .control-group > select { flex: 1 1 100%; }
+	:is(#V-SettingsPane, #V-AdminPane) .editMainIdentity { max-width: 100%; flex-basis: 100%; }
 }
-#V-SettingsPane .control-group > span { margin: 0 !important; padding: 0 !important; flex: 1 1 260px; line-height: 1.5; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > span { margin: 0 !important; padding: 0 !important; flex: 1 1 260px; line-height: 1.5; }
 /* a card ends where the rows end, whatever follows (a note, a button, a title) */
-#V-SettingsPane .control-group:not(:has(~ .control-group:not([style*="none"]))), #V-SettingsPane .control-group:has(+ :not(.control-group)) { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
-#V-SettingsPane :not(.control-group) + .control-group { border-top-width: 1px; border-top-left-radius: 12px; border-top-right-radius: 12px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group:not(:has(~ .control-group:not([style*="none"]))), :is(#V-SettingsPane, #V-AdminPane) .control-group:has(+ :not(.control-group)) { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+:is(#V-SettingsPane, #V-AdminPane) :not(.control-group) + .control-group { border-top-width: 1px; border-top-left-radius: 12px; border-top-right-radius: 12px; }
 /* second pass, details */
-#V-SettingsPane .e-checkbox.material-design > span { margin: 0 !important; padding: 0 !important; }
-#V-SettingsPane .control-group textarea { width: 240px; min-height: 64px; box-sizing: border-box; margin: 0 !important; }
-#V-SettingsPane .control-group input[type="password"] { margin: 0 !important; box-sizing: border-box; }
-#V-SettingsPane .btn[data-icon]::before, #V-SettingsPane .btn > i.fontastic { display: none; }
-#V-SettingsPane > div > div:first-child > .legend:first-child, #V-SettingsPane > div > .legend:first-child { margin-top: 12px !important; }
-#V-SettingsPane .list-table td:has(> .drag-handle) { width: 1px; padding-right: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .e-checkbox.material-design > span { margin: 0 !important; padding: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group textarea { width: 240px; min-height: 64px; box-sizing: border-box; margin: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group input[type="password"] { margin: 0 !important; box-sizing: border-box; }
+:is(#V-SettingsPane, #V-AdminPane) .btn[data-icon]::before, :is(#V-SettingsPane, #V-AdminPane) .btn > i.fontastic { display: none; }
+:is(#V-SettingsPane, #V-AdminPane) > div > div:first-child > .legend:first-child, :is(#V-SettingsPane, #V-AdminPane) > div > .legend:first-child { margin-top: 12px !important; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table td:has(> .drag-handle) { width: 1px; padding-right: 0 !important; }
 /* Security: the buttons stay under their title; the cards close together */
 #V-Settings-Security { row-gap: 8px; }
 #V-Settings-Security > .btn { order: 0; margin: 0 !important; }
 #V-Settings-Security details, #V-Settings-Security details + details { margin: 0; }
 #V-Settings-Security details > summary.legend { font-size: 14px !important; margin: 0 !important; }
 @media screen and (max-width: 1023px) {
-	#V-SettingsPane .control-group textarea, #V-SettingsPane .control-group input[type="password"] { width: 100%; flex: 1 1 100%; }
+	:is(#V-SettingsPane, #V-AdminPane) .control-group textarea, :is(#V-SettingsPane, #V-AdminPane) .control-group input[type="password"] { width: 100%; flex: 1 1 100%; }
 }
 #V-Settings-Security { row-gap: 0; }
 #V-Settings-Security > .btn { margin: 0 0 4px !important; }
@@ -780,9 +780,9 @@ input:focus, select:focus, textarea:focus {
 #V-Login > .alert .close { position: absolute; top: 8px; right: 12px; color: var(--fm-muted); text-decoration: none; }
 #V-Login > .alert[hidden] { display: none; }
 #V-Login > form { order: 3; }
-#V-SettingsPane .control-group:has(+ .control-group[style*="none"]) { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
-#V-SettingsPane .control-group > div:has(> .e-checkbox), #V-SettingsPane .control-group > div:has(> div > .e-checkbox) { flex: 1 1 100%; display: block; }
-#V-SettingsPane .control-group > .btn { margin: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group:has(+ .control-group[style*="none"]) { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div:has(> .e-checkbox), :is(#V-SettingsPane, #V-AdminPane) .control-group > div:has(> div > .e-checkbox) { flex: 1 1 100%; display: block; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > .btn { margin: 0 !important; }
 /* ---------- the system folders window ---------- */
 #V-PopupsFolderSystem .modal-body { padding: 16px 20px 20px !important; }
 /* the options menu (⋮) sits at the top right of the email: the subject line leaves it room, so the star never ends up under it */
@@ -929,19 +929,19 @@ input:focus, select:focus, textarea:focus {
 /* composer: send-later's button apart from Send, as far as Save is from it */
 #V-PopupsCompose header .btn.send-later-btn { margin-left: 8px; }
 /* settings lists: a long name (an identity with its address) wraps instead of widening the page (a phone would zoom out) */
-#V-SettingsPane .list-table tr, #V-SettingsPane .list-table td { white-space: normal; overflow-wrap: anywhere; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table tr, :is(#V-SettingsPane, #V-AdminPane) .list-table td { white-space: normal; overflow-wrap: anywhere; }
 /* a list with nothing in it (S/MIME certificates): no empty card */
-#V-SettingsPane .list-table:not(:has(td)), #V-SettingsPane .list-table tbody:not(:has(tr)) { display: none; }
+:is(#V-SettingsPane, #V-AdminPane) .list-table:not(:has(td)), :is(#V-SettingsPane, #V-AdminPane) .list-table tbody:not(:has(tr)) { display: none; }
 /* Filters: the button apart from the list */
 #V-Settings-Filters > .btn { margin-top: 12px; }
 /* Notifications: the switch at the right as everywhere; the note, the sound and the ▶ test under it, in one row */
-#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; font-size: 0; }
-#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > * { font-size: 14px; }
-#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) + div { margin-top: 12px; }
-#V-SettingsPane .control-group > div > div > [data-bind*="_NOTIFICATION"] { display: block !important; flex: 1 1 100%; }
-#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > select { flex: 1; width: auto; margin: 0 10px 0 0; }
-#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > span { font-size: 13px; margin: 0 10px 0 0 !important; padding: 0 !important; }
-#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > .fontastic { cursor: pointer; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; font-size: 0; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > * { font-size: 14px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) + div { margin-top: 12px; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div > [data-bind*="_NOTIFICATION"] { display: block !important; flex: 1 1 100%; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > select { flex: 1; width: auto; margin: 0 10px 0 0; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > span { font-size: 13px; margin: 0 10px 0 0 !important; padding: 0 !important; }
+:is(#V-SettingsPane, #V-AdminPane) .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > .fontastic { cursor: pointer; }
 /* the button that opens and closes the folder column (a phone, the admin panel): a menu icon instead of ❮ / ❯ */
 .toggleLeft::before, html.rl-left-panel-disabled .toggleLeft::before {
 	content: ""; display: inline-block; width: 20px; height: 20px; vertical-align: middle; background-color: currentColor;
@@ -962,7 +962,7 @@ input:focus, select:focus, textarea:focus {
 }
 /* fields and lists to choose from: filled and borderless like the search, framed while typing */
 :is(input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="url"], input[type="tel"], input:not([type]), select, textarea):not(.inputSearch):not(#V-PopupsCompose .b-header *):not(#V-Login *),
-#V-SettingsPane .control-group .select {
+:is(#V-SettingsPane, #V-AdminPane) .control-group .select {
 	background-color: var(--fm-surface-2) !important; border: 1px solid transparent !important; border-radius: 10px !important;
 	color: var(--fm-ink) !important; box-shadow: none !important;
 }
@@ -980,4 +980,60 @@ input:focus, select:focus, textarea:focus {
 #advancedsearchform > div { display: block; margin: 0; min-width: 0; }
 @media screen and (max-width: 1023px) {
 	#advancedsearchform { grid-template-columns: 1fr; }
+}
+/* ---------- admin panel (Views/Admin): the settings' cards (rules above, shared with #V-SettingsPane) on the page's
+   background; a quiet top bar; on a phone the menu over the page like the folders, under the bar so ☰ stays put ---------- */
+#V-AdminPane { background: transparent; border: 0; box-shadow: none; border-radius: 0; padding: 12px 0 32px; }
+#V-AdminPane > .b-toolbar { align-items: center; gap: 4px; height: 52px; box-sizing: border-box; padding: 8px 12px 8px 1px; text-shadow: none; background: var(--fm-bg); z-index: 3; }
+#V-AdminPane > .b-toolbar h4 { margin: 0 8px; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#V-AdminPane > .b-toolbar .btn {
+	display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0 !important; margin: 0 !important;
+	border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--fm-ink); font-size: 17px; border-radius: 10px !important;
+}
+#V-AdminPane > .b-toolbar .btn.active, #V-AdminPane > .b-toolbar .btn:hover { background: var(--fm-surface-2) !important; }
+#V-AdminPane > .b-toolbar .toggleLeft { width: 38px; }
+@media screen and (min-width: 800px) { #V-AdminPane > .b-toolbar .toggleLeft { display: none; } #V-AdminPane > .b-toolbar { padding-left: 12px; } }
+/* the fields under their label, from the left edge of the card; a note under its field */
+#V-AdminPane .control-group > :not(label) { margin-left: 0 !important; }
+#V-AdminPane .control-group > div:has(> .alert) { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
+#V-AdminPane .control-group > div > .alert { flex: 1 1 100%; }
+#V-AdminPane .control-group .alert { margin: 8px 0 0 !important; }
+#V-AdminPane .row { margin: 0; }
+#V-AdminPane .alert[class*="span"], #V-AdminPane [class*="span"] { width: auto; max-width: 100%; margin-left: 0; float: none; box-sizing: border-box; }
+#V-AdminMenu nav a { border-radius: 10px; margin: 2px 8px; padding: 8px 12px; font-size: 15px; }
+@media screen and (max-width: 799px) {
+	#rl-left:has(#V-AdminMenu) {
+		position: fixed; top: 52px; bottom: 0; left: 0; z-index: 20; width: 82vw !important; padding-top: 8px;
+		background: var(--fm-bg); box-shadow: 0 10px 40px rgba(17, 24, 39, .25); overflow-y: auto;
+	}
+	html.rl-left-panel-disabled #rl-left:has(#V-AdminMenu) { display: none; }
+	#rl-right:has(#V-AdminPane) { min-width: 0; width: 100%; }
+	#V-AdminPane { margin: 0; height: 100%; box-sizing: border-box; padding: 60px 0 32px; }
+	#V-AdminPane > .b-toolbar { position: fixed; padding-left: 1px; }
+	#V-AdminPane .control-group > div:has(> :is(input[type="text"], input[type="url"], input[type="email"], input[type="password"], input:not([type]))) { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; }
+	#V-AdminPane .control-group > div > :is(input[type="text"], input[type="url"], input[type="email"], input[type="password"], input:not([type])) { flex: 1 1 auto; width: auto !important; min-width: 0; box-sizing: border-box; }
+}
+/* admin Config: the application.ini table as a card; on a phone each setting's name above its field */
+#V-Settings-Config > form > input[type="search"] { width: 100%; max-width: 360px; height: 40px; box-sizing: border-box; padding: 0 12px; margin: 0 0 12px; }
+#V-Settings-Config table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--fm-surface); border: 1px solid var(--fm-line) !important; border-radius: 12px; overflow: hidden; }
+#V-Settings-Config th, #V-Settings-Config td { border: 0 !important; border-top: 1px solid var(--fm-line) !important; padding: 10px 14px !important; background: transparent !important; vertical-align: top; overflow-wrap: anywhere; }
+#V-Settings-Config th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--fm-muted); background: var(--fm-surface-2) !important; }
+#V-Settings-Config td em { display: block; margin-top: 4px; font-size: 12px; font-style: normal; color: var(--fm-muted); white-space: pre-line; }
+#V-Settings-Config td input:not([type="checkbox"]), #V-Settings-Config td select { width: 100%; max-width: 420px; height: 36px; box-sizing: border-box; padding: 0 10px; margin: 0; }
+#V-Settings-Config > form > .btn { margin-top: 12px; }
+@media screen and (max-width: 799px) {
+	#V-Settings-Config table, #V-Settings-Config tbody, #V-Settings-Config tr, #V-Settings-Config th, #V-Settings-Config td { display: block; width: auto; }
+	#V-Settings-Config td:first-child { padding-bottom: 2px !important; font-weight: 600; font-size: 13px; }
+	#V-Settings-Config td + td { border-top: 0 !important; padding-top: 4px !important; }
+	#V-Settings-Config td input:not([type="checkbox"]), #V-Settings-Config td select { max-width: none; }
+}
+/* admin: a plain <button> (Security → TOTP Generate) as the other buttons */
+#V-AdminPane button:not(.btn) {
+	height: 38px; padding: 0 14px; border: 1px solid var(--fm-line-strong); border-radius: 10px; background: var(--fm-surface); color: var(--fm-ink); font: inherit; font-size: 14px; cursor: pointer;
+}
+/* admin: fields straight in their row (Security → credentials) as tall as the others; on a phone as wide as the card */
+#V-AdminPane .control-group :is(input[type="text"], input[type="password"], input[type="url"], input[type="email"], input:not([type])) { height: 38px !important; box-sizing: border-box; padding: 0 10px; margin: 0 !important; }
+#V-AdminPane .control-group > label:empty { display: none; }
+@media screen and (max-width: 799px) {
+	#V-AdminPane .control-group > :is(input[type="text"], input[type="password"], input[type="url"], input[type="email"], input:not([type])) { flex: 1 1 0; width: auto !important; min-width: 0; }
 }
