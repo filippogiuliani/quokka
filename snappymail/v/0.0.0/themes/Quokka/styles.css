@@ -1355,3 +1355,13 @@ input[type="checkbox"]:not(.e-checkbox input):checked {
 }
 input[type="checkbox"]:not(.e-checkbox input):focus-visible { outline: 2px solid var(--fm-primary); outline-offset: 2px; }
 input[type="checkbox"]:not(.e-checkbox input):disabled { opacity: .5; cursor: not-allowed; }
+/* phone: the page numbers on the left of the bottom row, the floating New message on its right, never over them */
+@media screen and (max-width: 1023px) {
+	.messageList > .b-footer:has(.e-paginator a) {
+		justify-content: flex-start; box-sizing: border-box; min-height: calc(76px + env(safe-area-inset-bottom));
+		padding: 0 140px env(safe-area-inset-bottom) 10px;
+	}
+	.messageList > .b-footer:has(.e-paginator a) .e-paginator { justify-content: flex-start; }
+	.messageList > .b-footer:has(.e-paginator a) .e-paginator a { min-width: 36px; height: 36px; font-size: 14px !important; }
+	.messageList:has(> .b-footer .e-paginator a) .b-content { padding-bottom: 16px; }
+}
