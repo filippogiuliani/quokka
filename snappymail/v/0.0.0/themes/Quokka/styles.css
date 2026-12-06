@@ -1037,3 +1037,295 @@ input:focus, select:focus, textarea:focus {
 @media screen and (max-width: 799px) {
 	#V-AdminPane .control-group > :is(input[type="text"], input[type="password"], input[type="url"], input[type="email"], input:not([type])) { flex: 1 1 0; width: auto !important; min-width: 0; }
 }
+/* ================= line icons everywhere =================
+   One variable per icon (--qi-*); an element that shows one sets --qi, its ::before draws it in the text colour.
+   SnappyMail writes its icons as glyphs: in data-icon (menus, buttons) or as the text of a .fontastic element. */
+:root {
+	--qi-plus: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%205v14M5%2012h14%22/%3E%3C/svg%3E");
+	--qi-mail: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%222%22%20y=%224%22%20width=%2220%22%20height=%2216%22%20rx=%222%22/%3E%3Cpath%20d=%22m22%207-10%206L2%207%22/%3E%3C/svg%3E");
+	--qi-mail-open: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M21.2%208.4c.5.4.8%201%20.8%201.6v10a2%202%200%200%201-2%202H4a2%202%200%200%201-2-2V10a2%202%200%200%201%20.8-1.6l8-6a2%202%200%200%201%202.4%200z%22/%3E%3Cpath%20d=%22m22%2010-9%205.7a2%202%200%200%201-2%200L2%2010%22/%3E%3C/svg%3E");
+	--qi-check-all: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M18%206%207%2017l-5-5%22/%3E%3Cpath%20d=%22m22%2010-7.5%207.5L13%2016%22/%3E%3C/svg%3E");
+	--qi-check: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M20%206%209%2017l-5-5%22/%3E%3C/svg%3E");
+	--qi-star: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m12%202%203.1%206.3%206.9%201-5%204.9%201.2%206.8L12%2017.8%205.8%2021l1.2-6.8-5-4.9%206.9-1z%22/%3E%3C/svg%3E");
+	--qi-star-fill: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20fill=%22black%22%20d=%22m12%202%203.1%206.3%206.9%201-5%204.9%201.2%206.8L12%2017.8%205.8%2021l1.2-6.8-5-4.9%206.9-1z%22/%3E%3C/svg%3E");
+	--qi-forward: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m15%2017%205-5-5-5%22/%3E%3Cpath%20d=%22M4%2018v-2a4%204%200%200%201%204-4h12%22/%3E%3C/svg%3E");
+	--qi-paperclip: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m21.4%2011.1-9.2%209.2a6%206%200%200%201-8.5-8.5l8.6-8.6A4%204%200%201%201%2018%208.8l-8.6%208.6a2%202%200%200%201-2.8-2.8l8.5-8.5%22/%3E%3C/svg%3E");
+	--qi-download: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M21%2015v4a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2v-4%22/%3E%3Cpath%20d=%22m7%2010%205%205%205-5%22/%3E%3Cpath%20d=%22M12%2015V3%22/%3E%3C/svg%3E");
+	--qi-upload: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M21%2015v4a2%202%200%200%201-2%202H5a2%202%200%200%201-2-2v-4%22/%3E%3Cpath%20d=%22m17%208-5-5-5%205%22/%3E%3Cpath%20d=%22M12%203v12%22/%3E%3C/svg%3E");
+	--qi-folder: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M4%2020h16a2%202%200%200%200%202-2V8a2%202%200%200%200-2-2h-7.9a2%202%200%200%201-1.7-.9L9.6%203.9A2%202%200%200%200%207.9%203H4a2%202%200%200%200-2%202v13a2%202%200%200%200%202%202Z%22/%3E%3C/svg%3E");
+	--qi-copy: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%228%22%20y=%228%22%20width=%2214%22%20height=%2214%22%20rx=%222%22/%3E%3Cpath%20d=%22M4%2016a2%202%200%200%201-2-2V4a2%202%200%200%201%202-2h10a2%202%200%200%201%202%202%22/%3E%3C/svg%3E");
+	--qi-archive: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%222%22%20y=%223%22%20width=%2220%22%20height=%225%22%20rx=%221%22/%3E%3Cpath%20d=%22M4%208v11a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8M10%2012h4%22/%3E%3C/svg%3E");
+	--qi-alert: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M10.3%203.9%201.8%2018a2%202%200%200%200%201.7%203h17a2%202%200%200%200%201.7-3L13.7%203.9a2%202%200%200%200-3.4%200z%22/%3E%3Cpath%20d=%22M12%209v4M12%2017h.01%22/%3E%3C/svg%3E");
+	--qi-shield-check: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%2022s8-4%208-10V5l-8-3-8%203v7c0%206%208%2010%208%2010z%22/%3E%3Cpath%20d=%22m9%2012%202%202%204-4%22/%3E%3C/svg%3E");
+	--qi-trash: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M3%206h18M8%206V4h8v2M19%206l-1%2014H6L5%206%22/%3E%3C/svg%3E");
+	--qi-trash-x: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M3%206h18M8%206V4h8v2M19%206l-1%2014H6L5%206%22/%3E%3Cpath%20d=%22m10%2011%204%204m0-4-4%204%22/%3E%3C/svg%3E");
+	--qi-undo: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M3%2012a9%209%200%201%200%202.6-6.4L3%208%22/%3E%3Cpath%20d=%22M3%203v5h5%22/%3E%3C/svg%3E");
+	--qi-flame: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M8.5%2014.5A2.5%202.5%200%200%200%2011%2012c0-1.4-.5-2-1-3-1-2.1-.2-4%202-6%20.5%202.5%202%204.9%204%206.5s3%203.5%203%205.5a7%207%200%201%201-14%200c0-1.2.4-2.3%201-3a2.5%202.5%200%200%200%202.5%202.5z%22/%3E%3C/svg%3E");
+	--qi-user: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%228%22%20r=%224%22/%3E%3Cpath%20d=%22M4%2021a8%208%200%200%201%2016%200%22/%3E%3C/svg%3E");
+	--qi-users: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M16%2021v-2a4%204%200%200%200-4-4H6a4%204%200%200%200-4%204v2%22/%3E%3Ccircle%20cx=%229%22%20cy=%227%22%20r=%224%22/%3E%3Cpath%20d=%22M22%2021v-2a4%204%200%200%200-3-3.9M16%203.1a4%204%200%200%201%200%207.8%22/%3E%3C/svg%3E");
+	--qi-book: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M4%2019.5v-15A2.5%202.5%200%200%201%206.5%202H20v20H6.5a2.5%202.5%200%200%201%200-5H20%22/%3E%3Ccircle%20cx=%2212%22%20cy=%228%22%20r=%222%22/%3E%3Cpath%20d=%22M15%2013a3%203%200%200%200-6%200%22/%3E%3C/svg%3E");
+	--qi-cog: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12.2%202h-.4a2%202%200%200%200-2%202v.2a2%202%200%200%201-1%201.7l-.4.3a2%202%200%200%201-2%200l-.2-.1a2%202%200%200%200-2.7.7l-.2.4a2%202%200%200%200%20.7%202.7l.2.1a2%202%200%200%201%201%201.7v.5a2%202%200%200%201-1%201.7l-.2.1a2%202%200%200%200-.7%202.7l.2.4a2%202%200%200%200%202.7.7l.2-.1a2%202%200%200%201%202%200l.4.3a2%202%200%200%201%201%201.7v.2a2%202%200%200%200%202%202h.4a2%202%200%200%200%202-2v-.2a2%202%200%200%201%201-1.7l.4-.3a2%202%200%200%201%202%200l.2.1a2%202%200%200%200%202.7-.7l.2-.4a2%202%200%200%200-.7-2.7l-.2-.1a2%202%200%200%201-1-1.7v-.5a2%202%200%200%201%201-1.7l.2-.1a2%202%200%200%200%20.7-2.7l-.2-.4a2%202%200%200%200-2.7-.7l-.2.1a2%202%200%200%201-2%200l-.4-.3a2%202%200%200%201-1-1.7V4a2%202%200%200%200-2-2z%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%223%22/%3E%3C/svg%3E");
+	--qi-help: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%2210%22/%3E%3Cpath%20d=%22M9.1%209a3%203%200%200%201%205.8%201c0%202-3%203-3%203%22/%3E%3Cpath%20d=%22M12%2017h.01%22/%3E%3C/svg%3E");
+	--qi-info: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%2210%22/%3E%3Cpath%20d=%22M12%2016v-4M12%208h.01%22/%3E%3C/svg%3E");
+	--qi-sun: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%224%22/%3E%3Cpath%20d=%22M12%202v2M12%2020v2M4.9%204.9l1.4%201.4M17.7%2017.7l1.4%201.4M2%2012h2M20%2012h2M6.3%2017.7l-1.4%201.4M19.1%204.9l-1.4%201.4%22/%3E%3C/svg%3E");
+	--qi-monitor: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%222%22%20y=%223%22%20width=%2220%22%20height=%2214%22%20rx=%222%22/%3E%3Cpath%20d=%22M8%2021h8M12%2017v4%22/%3E%3C/svg%3E");
+	--qi-moon: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%203a6%206%200%200%200%209%209%209%209%200%201%201-9-9Z%22/%3E%3C/svg%3E");
+	--qi-power: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%202v10%22/%3E%3Cpath%20d=%22M18.4%206.6a9%209%200%201%201-12.8%200%22/%3E%3C/svg%3E");
+	--qi-menu: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M4%206h16M4%2012h16M4%2018h16%22/%3E%3C/svg%3E");
+	--qi-arrow-left: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m12%2019-7-7%207-7%22/%3E%3Cpath%20d=%22M19%2012H5%22/%3E%3C/svg%3E");
+	--qi-arrow-right: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M5%2012h14%22/%3E%3Cpath%20d=%22m12%205%207%207-7%207%22/%3E%3C/svg%3E");
+	--qi-arrow-down: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%205v14%22/%3E%3Cpath%20d=%22m19%2012-7%207-7-7%22/%3E%3C/svg%3E");
+	--qi-sort-down: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m3%2016%204%204%204-4M7%2020V4M11%204h10M11%208h7M11%2012h4%22/%3E%3C/svg%3E");
+	--qi-sort-up: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m3%208%204-4%204%204M7%204v16M11%2012h4M11%2016h7M11%2020h10%22/%3E%3C/svg%3E");
+	--qi-x: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M18%206%206%2018M6%206l12%2012%22/%3E%3C/svg%3E");
+	--qi-pencil: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%2020h9%22/%3E%3Cpath%20d=%22M16.5%203.5a2.1%202.1%200%200%201%203%203L7%2019l-4%201%201-4Z%22/%3E%3C/svg%3E");
+	--qi-lock: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%223%22%20y=%2211%22%20width=%2218%22%20height=%2211%22%20rx=%222%22/%3E%3Cpath%20d=%22M7%2011V7a5%205%200%200%201%2010%200v4%22/%3E%3C/svg%3E");
+	--qi-key: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%227.5%22%20cy=%2215.5%22%20r=%225.5%22/%3E%3Cpath%20d=%22m21%202-9.6%209.6M15.5%207.5l3%203L22%207l-3-3%22/%3E%3C/svg%3E");
+	--qi-eye: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M2%2012s3.6-7%2010-7%2010%207%2010%207-3.6%207-10%207S2%2012%202%2012z%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%223%22/%3E%3C/svg%3E");
+	--qi-printer: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M6%209V2h12v7%22/%3E%3Cpath%20d=%22M6%2018H4a2%202%200%200%201-2-2v-5a2%202%200%200%201%202-2h16a2%202%200%200%201%202%202v5a2%202%200%200%201-2%202h-2%22/%3E%3Crect%20x=%226%22%20y=%2214%22%20width=%2212%22%20height=%228%22/%3E%3C/svg%3E");
+	--qi-link: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M10%2013a5%205%200%200%200%207.5.5l3-3a5%205%200%200%200-7-7l-1.7%201.7%22/%3E%3Cpath%20d=%22M14%2011a5%205%200%200%200-7.5-.5l-3%203a5%205%200%200%200%207%207l1.7-1.7%22/%3E%3C/svg%3E");
+	--qi-search: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2211%22%20cy=%2211%22%20r=%227%22/%3E%3Cpath%20d=%22m20%2020-3.5-3.5%22/%3E%3C/svg%3E");
+	--qi-palette: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%2210%22/%3E%3Cpath%20d=%22M12%202a10%2010%200%200%200%200%2020z%22/%3E%3C/svg%3E");
+	--qi-file: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M14%202H6a2%202%200%200%200-2%202v16a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2V8z%22/%3E%3Cpath%20d=%22M14%202v6h6%22/%3E%3C/svg%3E");
+	--qi-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20x=%223%22%20y=%223%22%20width=%2218%22%20height=%2218%22%20rx=%222%22/%3E%3Ccircle%20cx=%229%22%20cy=%229%22%20r=%222%22/%3E%3Cpath%20d=%22m21%2015-3.1-3.1a2%202%200%200%200-2.8%200L6%2021%22/%3E%3C/svg%3E");
+	--qi-phone: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M22%2016.9v3a2%202%200%200%201-2.2%202%2019.8%2019.8%200%200%201-8.6-3.1%2019.5%2019.5%200%200%201-6-6A19.8%2019.8%200%200%201%202.1%204.2%202%202%200%200%201%204.1%202h3a2%202%200%200%201%202%201.7c.1%201%20.4%201.9.7%202.8a2%202%200%200%201-.5%202.1L8%209.9a16%2016%200%200%200%206%206l1.3-1.3a2%202%200%200%201%202.1-.4c.9.3%201.8.6%202.8.7a2%202%200%200%201%201.7%202z%22/%3E%3C/svg%3E");
+	--qi-globe: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%2210%22/%3E%3Cpath%20d=%22M2%2012h20M12%202a15.3%2015.3%200%200%201%204%2010%2015.3%2015.3%200%200%201-4%2010%2015.3%2015.3%200%200%201-4-10%2015.3%2015.3%200%200%201%204-10z%22/%3E%3C/svg%3E");
+	--qi-note: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M15.5%203H5a2%202%200%200%200-2%202v14a2%202%200%200%200%202%202h14a2%202%200%200%200%202-2V8.5z%22/%3E%3Cpath%20d=%22M15%203v6h6%22/%3E%3C/svg%3E");
+	--qi-at: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%224%22/%3E%3Cpath%20d=%22M16%208v5a3%203%200%200%200%206%200v-1a10%2010%200%201%200-4%208%22/%3E%3C/svg%3E");
+	--qi-sliders: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M4%2021v-7M4%2010V3M12%2021v-9M12%208V3M20%2021v-5M20%2012V3M1%2014h6M9%208h6M17%2016h6%22/%3E%3C/svg%3E");
+	--qi-filter: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M22%203H2l8%209.5V19l4%202v-8.5z%22/%3E%3C/svg%3E");
+	--qi-tag: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M20.6%2013.4%2013.4%2020.6a2%202%200%200%201-2.8%200L3%2013V3h10l7.6%207.6a2%202%200%200%201%200%202.8z%22/%3E%3Ccircle%20cx=%227.5%22%20cy=%227.5%22%20r=%221.5%22/%3E%3C/svg%3E");
+	--qi-login: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M15%203h4a2%202%200%200%201%202%202v14a2%202%200%200%201-2%202h-4%22/%3E%3Cpath%20d=%22m10%2017%205-5-5-5%22/%3E%3Cpath%20d=%22M15%2012H3%22/%3E%3C/svg%3E");
+	--qi-package: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M21%208a2%202%200%200%200-1-1.7l-7-4a2%202%200%200%200-2%200l-7%204A2%202%200%200%200%203%208v8a2%202%200%200%200%201%201.7l7%204a2%202%200%200%200%202%200l7-4a2%202%200%200%200%201-1.7Z%22/%3E%3Cpath%20d=%22m3.3%207%208.7%205%208.7-5%22/%3E%3Cpath%20d=%22M12%2022V12%22/%3E%3C/svg%3E");
+	--qi-code: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m16%2018%206-6-6-6%22/%3E%3Cpath%20d=%22m8%206-6%206%206%206%22/%3E%3C/svg%3E");
+	--qi-wrench: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M14.7%206.3a1%201%200%200%200%200%201.4l1.6%201.6a1%201%200%200%200%201.4%200l3.8-3.8a6%206%200%200%201-7.9%207.9l-6.9%206.9a2.1%202.1%200%200%201-3-3l6.9-6.9a6%206%200%200%201%207.9-7.9z%22/%3E%3C/svg%3E");
+	--qi-send: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m22%202-7%2020-4-9-9-4Z%22/%3E%3Cpath%20d=%22M22%202%2011%2013%22/%3E%3C/svg%3E");
+	--qi-inbox: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M22%2012h-6l-2%203h-4l-2-3H2%22/%3E%3Cpath%20d=%22M5.5%205.1%202%2012v6a2%202%200%200%200%202%202h16a2%202%200%200%200%202-2v-6l-3.5-6.9A2%202%200%200%200%2016.8%204H7.2a2%202%200%200%200-1.8%201.1z%22/%3E%3C/svg%3E");
+	--qi-chevron-down: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m6%209%206%206%206-6%22/%3E%3C/svg%3E");
+}
+/* data-icon: the glyph becomes a line icon (MESSAGE_LIST/BUTTON_DELETE_WITHOUT_MOVE shares 🗑 with Delete) */
+:is([data-icon="✚"], [data-icon="⚠"], [data-icon="✖"], [data-icon="🗑"], [data-icon="🗄"], [data-icon="🔒"], [data-icon="🔑"], [data-icon="📁"], [data-icon="👁"], [data-icon="✔"], [data-icon="✍"], [data-icon="🖉"], [data-icon="⬅"], [data-icon="←"], [data-icon="→"], [data-icon="⬇"], [data-icon="↞"], [data-icon="\e068 "], [data-icon="⧉"], [data-icon="🛈"], [data-icon="🖨"], [data-icon="🔗"], [data-icon="🔎"], [data-icon="📇"], [data-icon="📦"], [data-icon="💾"], [data-icon="👥"], [data-icon="👤"], [data-icon="🎨"], [data-icon="✉"], [data-icon="⚙"], [data-icon="☆"], [data-icon="★"], [data-icon="⏻"], [data-icon="🔥"], [data-icon="🗎"], [data-icon="📥"], [data-icon="📧"], [data-icon="🖼"], [data-icon="🔧"], [data-icon="\e073 "], [data-icon="📅⬇"], [data-icon="@⬇"], [data-icon="✉⬇"], [data-icon="𝐒⬇"], [data-icon="📨⬇"], [data-icon="📅⬆"], [data-icon="@⬆"], [data-icon="✉⬆"], [data-icon="𝐒⬆"], [data-icon="📨⬆"], [data-icon=""][data-i18n="MESSAGE_LIST/MENU_UNSET_SEEN"], [data-icon=""][data-i18n="MESSAGE_LIST/MENU_SET_SEEN"], [data-icon=""][data-i18n="MESSAGE_LIST/MENU_SET_ALL_SEEN"], [data-icon=""][data-i18n="MESSAGE_LIST/BUTTON_DELETE_WITHOUT_MOVE"])::before {
+	content: "" !important; display: inline-block; width: 16px; height: 16px; min-width: 0; flex-shrink: 0; vertical-align: -3px;
+	margin-right: .6em; background-color: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat;
+}
+[data-icon="✚"] { --qi: var(--qi-plus); }
+[data-icon="⚠"] { --qi: var(--qi-alert); }
+[data-icon="✖"] { --qi: var(--qi-x); }
+[data-icon="🗑"] { --qi: var(--qi-trash); }
+[data-icon="🗄"] { --qi: var(--qi-archive); }
+[data-icon="🔒"] { --qi: var(--qi-lock); }
+[data-icon="🔑"] { --qi: var(--qi-key); }
+[data-icon="📁"] { --qi: var(--qi-folder); }
+[data-icon="👁"] { --qi: var(--qi-eye); }
+[data-icon="✔"] { --qi: var(--qi-check); }
+[data-icon="✍"] { --qi: var(--qi-pencil); }
+[data-icon="🖉"] { --qi: var(--qi-pencil); }
+[data-icon="⬅"] { --qi: var(--qi-arrow-left); }
+[data-icon="←"] { --qi: var(--qi-arrow-left); }
+[data-icon="→"] { --qi: var(--qi-arrow-right); }
+[data-icon="⬇"] { --qi: var(--qi-arrow-down); }
+[data-icon="↞"] { --qi: var(--qi-forward); }
+[data-icon="\e068 "] { --qi: var(--qi-copy); }
+[data-icon="⧉"] { --qi: var(--qi-copy); }
+[data-icon="🛈"] { --qi: var(--qi-help); }
+[data-icon="🖨"] { --qi: var(--qi-printer); }
+[data-icon="🔗"] { --qi: var(--qi-link); }
+[data-icon="🔎"] { --qi: var(--qi-search); }
+[data-icon="📇"] { --qi: var(--qi-book); }
+[data-icon="📦"] { --qi: var(--qi-paperclip); }
+[data-icon="💾"] { --qi: var(--qi-download); }
+[data-icon="👥"] { --qi: var(--qi-users); }
+[data-icon="👤"] { --qi: var(--qi-user); }
+[data-icon="🎨"] { --qi: var(--qi-palette); }
+[data-icon="✉"] { --qi: var(--qi-mail); }
+[data-icon="⚙"] { --qi: var(--qi-cog); }
+[data-icon="☆"] { --qi: var(--qi-star); }
+[data-icon="★"] { --qi: var(--qi-star-fill); }
+[data-icon="⏻"] { --qi: var(--qi-power); }
+[data-icon="🔥"] { --qi: var(--qi-flame); }
+[data-icon="🗎"] { --qi: var(--qi-file); }
+[data-icon="📥"] { --qi: var(--qi-inbox); }
+[data-icon="📧"] { --qi: var(--qi-send); }
+[data-icon="🖼"] { --qi: var(--qi-image); }
+[data-icon="🔧"] { --qi: var(--qi-wrench); }
+[data-icon="\e073 "] { --qi: var(--qi-shield-check); }
+[data-icon="📅⬇"] { --qi: var(--qi-sort-down); }
+[data-icon="@⬇"] { --qi: var(--qi-sort-down); }
+[data-icon="✉⬇"] { --qi: var(--qi-sort-down); }
+[data-icon="𝐒⬇"] { --qi: var(--qi-sort-down); }
+[data-icon="📨⬇"] { --qi: var(--qi-sort-down); }
+[data-icon="📅⬆"] { --qi: var(--qi-sort-up); }
+[data-icon="@⬆"] { --qi: var(--qi-sort-up); }
+[data-icon="✉⬆"] { --qi: var(--qi-sort-up); }
+[data-icon="𝐒⬆"] { --qi: var(--qi-sort-up); }
+[data-icon="📨⬆"] { --qi: var(--qi-sort-up); }
+[data-icon=""][data-i18n="MESSAGE_LIST/MENU_UNSET_SEEN"] { --qi: var(--qi-mail); }
+[data-icon=""][data-i18n="MESSAGE_LIST/MENU_SET_SEEN"] { --qi: var(--qi-mail-open); }
+[data-icon=""][data-i18n="MESSAGE_LIST/MENU_SET_ALL_SEEN"] { --qi: var(--qi-check-all); }
+[data-icon=""][data-i18n="MESSAGE_LIST/BUTTON_DELETE_WITHOUT_MOVE"] { --qi: var(--qi-trash-x); }
+[data-icon=""][data-i18n="MESSAGE_LIST/BUTTON_DELETE_WITHOUT_MOVE"], [data-icon="🗑"][data-i18n="MESSAGE_LIST/BUTTON_DELETE_WITHOUT_MOVE"] { --qi: var(--qi-trash-x); }
+/* glyphs written as an element's text */
+:is(#V-PopupsContacts .btn-toolbar > .btn[data-bind*="newMessageCommand"], #V-PopupsContacts .btn-toolbar > .btn[data-bind*="deleteCommand"], #contacts-more-dropdown-id, #V-PopupsContacts .tab-content .btn.fontastic:is([data-bind*="addEmail"], [data-bind*="addTel"], [data-bind*="addUrl"]), #V-PopupsContacts label.iconsize24:not([data-i18n]), #V-PopupsContacts label.iconsize24[data-i18n*="GLOBAL/EMAIL"], #V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_PHONE"], #V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_URL"], #V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_NOTE"], #V-PopupsContacts menu a[data-bind*="addEmail"] > i.fontastic, #V-PopupsContacts menu a[data-bind*="addTel"] > i.fontastic, #V-PopupsContacts menu a[data-bind*="addUrl"] > i.fontastic, #V-PopupsContacts menu a[data-bind*="addNote"] > i.fontastic, #V-PopupsContacts .read-only-sign, :is(button, .btn)[aria-label="Light mode"], :is(button, .btn)[aria-label="System mode"], :is(button, .btn)[aria-label="Dark mode"], #V-AdminPane .btn-logout, #V-AdminPane .package-configure, #V-AdminPane a.fontastic[data-bind*="installPackage"], #V-AdminPane a.fontastic[data-bind*="deletePackage"], footer .btn > i.fontastic[data-bind*="clearing"]:not(.icon-spinner)) { font-size: 0 !important; line-height: 0; }
+:is(#V-PopupsContacts .btn-toolbar > .btn[data-bind*="newMessageCommand"], #V-PopupsContacts .btn-toolbar > .btn[data-bind*="deleteCommand"], #contacts-more-dropdown-id, #V-PopupsContacts .tab-content .btn.fontastic:is([data-bind*="addEmail"], [data-bind*="addTel"], [data-bind*="addUrl"]), #V-PopupsContacts label.iconsize24:not([data-i18n]), #V-PopupsContacts label.iconsize24[data-i18n*="GLOBAL/EMAIL"], #V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_PHONE"], #V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_URL"], #V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_NOTE"], #V-PopupsContacts menu a[data-bind*="addEmail"] > i.fontastic, #V-PopupsContacts menu a[data-bind*="addTel"] > i.fontastic, #V-PopupsContacts menu a[data-bind*="addUrl"] > i.fontastic, #V-PopupsContacts menu a[data-bind*="addNote"] > i.fontastic, #V-PopupsContacts .read-only-sign, :is(button, .btn)[aria-label="Light mode"], :is(button, .btn)[aria-label="System mode"], :is(button, .btn)[aria-label="Dark mode"], #V-AdminPane .btn-logout, #V-AdminPane .package-configure, #V-AdminPane a.fontastic[data-bind*="installPackage"], #V-AdminPane a.fontastic[data-bind*="deletePackage"], footer .btn > i.fontastic[data-bind*="clearing"]:not(.icon-spinner))::before {
+	content: "" !important; display: inline-block; width: var(--qs, 18px); height: var(--qs, 18px); vertical-align: middle; flex-shrink: 0;
+	background-color: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat;
+}
+#V-PopupsContacts .btn-toolbar > .btn[data-bind*="newMessageCommand"] { --qi: var(--qi-mail); --qs: 18px; }
+#V-PopupsContacts .btn-toolbar > .btn[data-bind*="deleteCommand"] { --qi: var(--qi-trash); --qs: 18px; }
+#contacts-more-dropdown-id { --qi: var(--qi-menu); --qs: 18px; }
+#V-PopupsContacts .tab-content .btn.fontastic:is([data-bind*="addEmail"], [data-bind*="addTel"], [data-bind*="addUrl"]) { --qi: var(--qi-plus); --qs: 16px; }
+#V-PopupsContacts label.iconsize24:not([data-i18n]) { --qi: var(--qi-user); --qs: 20px; }
+#V-PopupsContacts label.iconsize24[data-i18n*="GLOBAL/EMAIL"] { --qi: var(--qi-at); --qs: 20px; }
+#V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_PHONE"] { --qi: var(--qi-phone); --qs: 20px; }
+#V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_URL"] { --qi: var(--qi-globe); --qs: 20px; }
+#V-PopupsContacts label.iconsize24[data-i18n*="ADD_MENU_NOTE"] { --qi: var(--qi-note); --qs: 20px; }
+#V-PopupsContacts menu a[data-bind*="addEmail"] > i.fontastic { --qi: var(--qi-at); --qs: 16px; }
+#V-PopupsContacts menu a[data-bind*="addTel"] > i.fontastic { --qi: var(--qi-phone); --qs: 16px; }
+#V-PopupsContacts menu a[data-bind*="addUrl"] > i.fontastic { --qi: var(--qi-globe); --qs: 16px; }
+#V-PopupsContacts menu a[data-bind*="addNote"] > i.fontastic { --qi: var(--qi-note); --qs: 16px; }
+#V-PopupsContacts .read-only-sign { --qi: var(--qi-lock); --qs: 20px; }
+:is(button, .btn)[aria-label="Light mode"] { --qi: var(--qi-sun); --qs: 18px; }
+:is(button, .btn)[aria-label="System mode"] { --qi: var(--qi-monitor); --qs: 18px; }
+:is(button, .btn)[aria-label="Dark mode"] { --qi: var(--qi-moon); --qs: 18px; }
+#V-AdminPane .btn-logout { --qi: var(--qi-power); --qs: 18px; }
+#V-AdminPane .package-configure { --qi: var(--qi-cog); --qs: 17px; }
+#V-AdminPane a.fontastic[data-bind*="installPackage"] { --qi: var(--qi-download); --qs: 18px; }
+#V-AdminPane a.fontastic[data-bind*="deletePackage"] { --qi: var(--qi-trash); --qs: 18px; }
+footer .btn > i.fontastic[data-bind*="clearing"]:not(.icon-spinner) { --qi: var(--qi-flame); --qs: 16px; }
+:is(.icon-ok, .icon-import, .icon-export)::before {
+	content: "" !important; display: inline-block; width: 16px; height: 16px; vertical-align: -3px;
+	background-color: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat;
+}
+.icon-ok { --qi: var(--qi-check); }
+.icon-import { --qi: var(--qi-upload); }
+.icon-export { --qi: var(--qi-download); }
+/* the settings and admin menus: an icon for each page, known by its address */
+:is(#V-SettingsMenu nav a[href$="/general"], #V-SettingsMenu nav a[href$="/contacts"], #V-SettingsMenu nav a[href$="/accounts"], #V-SettingsMenu nav a[href$="/filters"], #V-SettingsMenu nav a[href$="/security"], #V-SettingsMenu nav a[href$="/folders"], #V-SettingsMenu nav a[href$="/themes"], #V-SettingsMenu nav a[href$="/categories"], #V-SettingsMenu nav a[href$="/sign-in"], #V-SettingsMenu nav a[href$="/login-oidc"], #V-AdminMenu nav a[href$="/general"], #V-AdminMenu nav a[href$="/domains"], #V-AdminMenu nav a[href$="/login"], #V-AdminMenu nav a[href$="/branding"], #V-AdminMenu nav a[href$="/contacts"], #V-AdminMenu nav a[href$="/security"], #V-AdminMenu nav a[href$="/packages"], #V-AdminMenu nav a[href$="/config"], #V-AdminMenu nav a[href$="/about"])::before {
+	content: ""; display: inline-block; width: 18px; height: 18px; flex-shrink: 0;
+	background-color: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat;
+}
+#V-SettingsMenu nav a[href$="/general"] { --qi: var(--qi-sliders); }
+#V-SettingsMenu nav a[href$="/contacts"] { --qi: var(--qi-book); }
+#V-SettingsMenu nav a[href$="/accounts"] { --qi: var(--qi-users); }
+#V-SettingsMenu nav a[href$="/filters"] { --qi: var(--qi-filter); }
+#V-SettingsMenu nav a[href$="/security"] { --qi: var(--qi-lock); }
+#V-SettingsMenu nav a[href$="/folders"] { --qi: var(--qi-folder); }
+#V-SettingsMenu nav a[href$="/themes"] { --qi: var(--qi-palette); }
+#V-SettingsMenu nav a[href$="/categories"] { --qi: var(--qi-tag); }
+#V-SettingsMenu nav a[href$="/sign-in"] { --qi: var(--qi-shield-check); }
+#V-SettingsMenu nav a[href$="/login-oidc"] { --qi: var(--qi-shield-check); }
+#V-AdminMenu nav a[href$="/general"] { --qi: var(--qi-sliders); }
+#V-AdminMenu nav a[href$="/domains"] { --qi: var(--qi-globe); }
+#V-AdminMenu nav a[href$="/login"] { --qi: var(--qi-login); }
+#V-AdminMenu nav a[href$="/branding"] { --qi: var(--qi-palette); }
+#V-AdminMenu nav a[href$="/contacts"] { --qi: var(--qi-book); }
+#V-AdminMenu nav a[href$="/security"] { --qi: var(--qi-lock); }
+#V-AdminMenu nav a[href$="/packages"] { --qi: var(--qi-package); }
+#V-AdminMenu nav a[href$="/config"] { --qi: var(--qi-code); }
+#V-AdminMenu nav a[href$="/about"] { --qi: var(--qi-info); }
+/* the account menu, the list's ⋮ menu and the others: a little more room between the items */
+.dropdown-menu { padding: 6px; }
+.dropdown-menu li > a { display: flex !important; align-items: center; padding: 8px 12px !important; line-height: 1.35; }
+.dropdown-menu li > a::before { color: var(--fm-ink-2); }
+.dropdown-menu li > a > i:first-child { width: 16px; margin-right: .6em; text-align: center; }
+.dropdown-menu * + .dividerbar { margin-top: 6px; padding-top: 6px; }
+/* light / system / dark: three quiet buttons side by side, the chosen one tinted */
+.color-scheme-toggle > div { display: flex; gap: 4px; padding: 2px 6px; }
+.color-scheme-toggle button {
+	flex: 1; display: inline-flex; align-items: center; justify-content: center; height: 34px; border: 0; border-radius: 8px;
+	background: transparent; color: var(--fm-ink-2); cursor: pointer;
+}
+.color-scheme-toggle button:hover { background: var(--fm-surface-2); }
+.color-scheme-toggle button.active { background: var(--fm-primary-soft); color: var(--fm-primary); }
+#V-AdminPane > .b-toolbar .btn.active { color: var(--fm-primary); background: var(--fm-primary-soft) !important; }
+/* a button with an icon and a word: both on the same line, centred */
+.btn:has(> i, > span) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn > i { line-height: 1; margin: 0 !important; }
+.btn > i:empty:not([class*="icon-"]) { display: none; }
+#button-add-prop-dropdown-id { display: inline-flex; align-items: center; gap: 6px; }
+#button-add-prop-dropdown-id::after { content: ""; width: 14px; height: 14px; font-size: 0; background-color: currentColor; -webkit-mask: var(--qi-chevron-down) center / contain no-repeat; mask: var(--qi-chevron-down) center / contain no-repeat; }
+
+/* tick boxes written as ☐ / ☑ (the list, the address book, the extensions): a drawn box, filled with a tick when on.
+   The glyph is hidden; whether it is on comes from the row (.checked) or, for extensions, the row not being .disabled */
+:is(.messageListItem .checkboxMessage, #V-PopupsContacts .checkboxItem, #V-AdminPane .package-active) {
+	font-size: 0 !important; line-height: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+:is(.messageListItem .checkboxMessage, #V-PopupsContacts .checkboxItem, #V-AdminPane .package-active)::before {
+	content: ""; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--fm-muted);
+	background: var(--fm-surface) center / 12px no-repeat; transition: background-color .12s, border-color .12s;
+}
+:is(.messageListItem .checkboxMessage, #V-PopupsContacts .checkboxItem, #V-AdminPane .package-active):hover::before { border-color: var(--fm-primary); }
+:is(.messageListItem.checked .checkboxMessage, #V-PopupsContacts .e-contact-item.checked .checkboxItem, #V-AdminPane tr:not(.disabled) .package-active)::before {
+	border-color: var(--fm-primary); background-color: var(--fm-primary);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E");
+}
+/* with the boxes shown, the box is the sign of a chosen email: no round badge over it, no shifted row */
+@media screen and (min-width: 1024px) {
+	.messageList:not(.hideMessageListCheckbox) .messageListItem.checked::after { content: none; }
+	.messageList:not(.hideMessageListCheckbox):has(.messageListItem.checked) .messageListItem { padding-left: 4px !important; }
+}
+.messageListItem .checkboxMessage { width: 28px; height: 28px; }
+
+/* tabs (address book, identity…): a quiet line under the row, the open one underlined in the accent colour */
+.tabs:not(#V-PopupsCompose *) > label {
+	background: transparent !important; border: 0 !important; border-radius: 0 !important; opacity: 1 !important;
+	box-shadow: inset 0 -1px 0 var(--fm-line); margin: 0 0 18px !important; padding: 10px 8px !important;
+	color: var(--fm-muted); font-size: 14px; font-weight: 500;
+}
+.tabs:not(#V-PopupsCompose *) > label:hover { color: var(--fm-ink); }
+.tabs:not(#V-PopupsCompose *) > [id^="tab"]:checked + label { color: var(--fm-primary); font-weight: 600; box-shadow: inset 0 -2px 0 var(--fm-primary); }
+.tabs:not(#V-PopupsCompose *) .tab-content { border: 0 !important; }
+
+/* address book: plain icon buttons in the bar; the list's foot and the card's foot on one line */
+#V-PopupsContacts .btn-toolbar > .btn.fontastic, #contacts-more-dropdown-id {
+	width: 38px; height: 34px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center;
+	background: var(--fm-surface) !important; border-color: var(--fm-line) !important; color: var(--fm-ink-2) !important;
+}
+#V-PopupsContacts .btn-toolbar > .btn.fontastic:hover, #contacts-more-dropdown-id:hover { background: var(--fm-surface-2) !important; color: var(--fm-ink) !important; }
+#V-PopupsContacts .btn-toolbar > .btn.disabled { opacity: .4; }
+#V-PopupsContacts .btn-toolbar > .btn[data-bind*="newContact"] { height: 34px; display: inline-flex; align-items: center; }
+#V-PopupsContacts .modal-body > .left, #V-PopupsContacts .modal-body > .right { margin: 0 !important; padding-bottom: 0 !important; }
+#V-PopupsContacts .b-list-footer-toolbar, #V-PopupsContacts .b-view-content-toolbar {
+	box-sizing: border-box; height: 58px; margin: 0 !important; padding: 0 14px !important; display: flex; align-items: center;
+	border-top: 1px solid var(--fm-line); position: static;
+}
+#V-PopupsContacts .b-view-content-toolbar { justify-content: flex-end; gap: 8px; }
+#V-PopupsContacts .b-view-content { flex: 1; min-height: 0; overflow-y: auto; }
+#V-PopupsContacts label.iconsize24 { color: var(--fm-muted); }
+
+/* the column: New message fits beside the address book (its icon is hidden, the column a little wider) */
+.b-folders .b-toolbar { padding-left: 10px !important; padding-right: 10px !important; }
+.b-folders .b-toolbar .buttonCompose { min-width: 0; padding: 0 10px !important; }
+.b-folders .b-toolbar .buttonContacts { width: 40px; flex: none; }
+.b-folders .b-toolbar .buttonCompose > i { display: none !important; }
+.b-folders .b-toolbar .buttonCompose .buttonComposeText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media screen and (min-width: 1024px) {
+	html:not(.rl-left-panel-disabled) #rl-left { min-width: 232px; }
+}
+
+/* settings on a computer: the menu always open (folding it only cut the names), "Back" as the first row of the menu */
+@media screen and (min-width: 1024px) {
+	#V-SettingsMenu .toggleLeft { display: none !important; }
+	html.rl-left-panel-disabled #rl-left:has(#V-SettingsMenu:not([hidden])) { width: 232px !important; }
+	html.rl-left-panel-disabled #rl-left:has(#V-SettingsMenu:not([hidden])) .b-content { opacity: 1; }
+	#V-SettingsMenu > .b-toolbar { padding: 12px 10px 8px !important; margin: 0 0 6px; border-bottom: 1px solid var(--fm-line); }
+	#V-SettingsMenu > .b-toolbar .btn[data-icon] {
+		display: flex; align-items: center; width: 100%; height: auto; padding: 10px 12px !important; margin: 0 !important;
+		border: 0 !important; background: transparent !important; color: var(--fm-ink-2); font-size: 14px; justify-content: flex-start;
+	}
+	#V-SettingsMenu > .b-toolbar .btn[data-icon]::before { width: 18px; height: 18px; margin-right: 12px; }
+	#V-SettingsMenu > .b-toolbar .btn[data-icon]:hover { background: var(--fm-surface-2) !important; color: var(--fm-ink); }
+	#V-SettingsMenu nav { padding-top: 0; gap: 4px; }
+	#V-SettingsMenu nav a { min-height: 40px; box-sizing: border-box; padding: 0 12px !important; }
+}
+/* admin: the menu with icons, like the settings */
+#V-AdminMenu nav a { display: flex !important; align-items: center; gap: 12px; }
+/* extensions: the installed version beside the name as a quiet label; the version column is the one on offer */
+#V-AdminPane .package-installed { font-size: 12px; color: var(--fm-muted); }
+#V-AdminPane .package-installed:not(:empty)::before { content: "v"; }
+#V-AdminPane .package-configure { color: var(--fm-ink-2); cursor: pointer; }
+#V-AdminPane .table td > div:first-child { display: flex; align-items: center; gap: 10px; }
+#V-AdminPane .table td > div:first-child .package-name { margin-right: auto; }
+#V-AdminPane .table td:last-child { white-space: nowrap; }
+#V-AdminPane .table td:last-child a { color: var(--fm-ink-2); cursor: pointer; }
+#V-PopupsContacts .tab-content .btn.fontastic { width: 36px; height: 32px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
