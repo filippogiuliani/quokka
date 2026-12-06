@@ -942,3 +942,19 @@ input:focus, select:focus, textarea:focus {
 #V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > select { flex: 1; width: auto; margin: 0 10px 0 0; }
 #V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > span { font-size: 13px; margin: 0 10px 0 0 !important; padding: 0 !important; }
 #V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > .fontastic { cursor: pointer; }
+/* the button that opens and closes the folder column (a phone, the admin panel): a menu icon instead of ❮ / ❯ */
+.toggleLeft::before, html.rl-left-panel-disabled .toggleLeft::before {
+	content: ""; display: inline-block; width: 20px; height: 20px; vertical-align: middle; background-color: currentColor;
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M4 6h16M4 12h16M4 18h16%22/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M4 6h16M4 12h16M4 18h16%22/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* phone: the open column's own button to close it (SnappyMail's, in the footer the theme hides), top left where the
+   list's button opened it; New message beside it */
+@media screen and (max-width: 1023px) {
+	#V-MailFolderList .b-footer { display: block !important; position: absolute; top: 14px; left: 8px; z-index: 2; padding: 0 !important; border: 0; overflow: visible; }
+	#V-MailFolderList .b-footer > .btn-group:not(:first-child) { display: none; }
+	#V-MailFolderList .b-footer .toggleLeft {
+		display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0;
+		border: 0; background: transparent; box-shadow: none; color: var(--fm-ink);
+	}
+	#rl-left .b-folders .b-toolbar .buttonCompose { margin-left: 42px !important; }
+}

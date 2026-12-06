@@ -602,4 +602,7 @@
 	#rl-left .b-folders .buttonCompose { margin-right: 3px !important; }   /* no account button over the column */
 	#V-MailMessageList > .btn-toolbar { height: 0; padding: 0; overflow: visible; }
 	#V-MailMessageList > .btn-toolbar > *:not(.buttonCompose) { display: none !important; }
+	/* the column closes from Quokka's bottom menu: not the theme's close button */
+	#V-MailFolderList .b-footer { display: none !important; }
+	#rl-left .b-folders .b-toolbar .buttonCompose { margin-left: 0 !important; }
 }
