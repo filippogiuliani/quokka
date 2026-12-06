@@ -69,6 +69,14 @@
 		before ? before.before(title, list) : content.querySelector('.b-content')?.append(title, list);
 	});
 
+	// On a phone a folder closes the column, so the list shows: a category does the same. SnappyMail's own button
+	// (the list's toggleLeft), after the route changed, and only if nothing else closed it already
+	document.addEventListener('click', e => {
+		const html = document.documentElement;
+		e.target.closest?.('.auto-categories a') && html.classList.contains('rl-mobile') && setTimeout(() =>
+			html.classList.contains('rl-left-panel-disabled') || document.querySelector('#V-MailMessageList .toggleLeft')?.click());
+	});
+
 	inject('MailMessageList', content => content.querySelectorAll('.messageListItem').forEach(row =>
 		(row.querySelector('.previewParent') || row.querySelector('.subjectParent'))?.after(
 			Element.fromHTML('<div class="categoryParent" data-bind="autoCategory: flags"></div>'))));
