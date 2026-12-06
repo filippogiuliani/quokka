@@ -126,7 +126,8 @@
 
 	inject('PopupsCompose', content => {
 		const send = content.querySelector('header [data-bind*="sendCommand"]');
-		send?.after(Element.fromHTML(`<a class="btn send-later-btn" href="#" data-bind="click: sendLaterClick, css: {disabled: sending}, attr: {title: sendLaterTitle}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"></path></svg><span class="hide-mobile" data-bind="text: sendLaterLabel"></span></a>`));
+		// a space before, as between SnappyMail's own buttons
+		send?.after(' ', Element.fromHTML(`<a class="btn send-later-btn" href="#" data-bind="click: sendLaterClick, css: {disabled: sending}, attr: {title: sendLaterTitle}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"></path></svg><span class="hide-mobile" data-bind="text: sendLaterLabel"></span></a>`));
 	});
 
 	// ---------- an open scheduled email: when it leaves ----------

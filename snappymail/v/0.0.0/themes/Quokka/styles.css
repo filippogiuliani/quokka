@@ -926,3 +926,19 @@ input:focus, select:focus, textarea:focus {
 #V-PopupsCompose header .btn.send-later-btn { height: 30px; box-sizing: border-box; }
 #V-PopupsCompose header menu.dropdown-menu li > a { display: flex; align-items: center; gap: 10px; line-height: 1.4; padding: 8px 10px; }
 #V-PopupsCompose header menu.dropdown-menu li > a > i { vertical-align: middle; flex: none; }
+/* composer: send-later's button apart from Send, as far as Save is from it */
+#V-PopupsCompose header .btn.send-later-btn { margin-left: 8px; }
+/* settings lists: a long name (an identity with its address) wraps instead of widening the page (a phone would zoom out) */
+#V-SettingsPane .list-table tr, #V-SettingsPane .list-table td { white-space: normal; overflow-wrap: anywhere; }
+/* a list with nothing in it (S/MIME certificates): no empty card */
+#V-SettingsPane .list-table:not(:has(td)), #V-SettingsPane .list-table tbody:not(:has(tr)) { display: none; }
+/* Filters: the button apart from the list */
+#V-Settings-Filters > .btn { margin-top: 12px; }
+/* Notifications: the switch at the right as everywhere; the note, the sound and the ▶ test under it, in one row */
+#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; font-size: 0; }
+#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > * { font-size: 14px; }
+#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) + div { margin-top: 12px; }
+#V-SettingsPane .control-group > div > div > [data-bind*="_NOTIFICATION"] { display: block !important; flex: 1 1 100%; }
+#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > select { flex: 1; width: auto; margin: 0 10px 0 0; }
+#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > span { font-size: 13px; margin: 0 10px 0 0 !important; padding: 0 !important; }
+#V-SettingsPane .control-group > div > div:has(> [data-bind*="_NOTIFICATION"]) > .fontastic { cursor: pointer; }
