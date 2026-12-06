@@ -17,18 +17,31 @@ for its source: this repository, branch `quokka`. The original authors' copyrigh
 it is part of the address of scripts and styles, so a browser never mixes an old script with new pages. Raise it
 with each release of the image; after merging a new upstream version, start again at `.1` (`3.1.4.1`).
 
-Our changes are small and kept apart, so merges stay easy:
+Our changes are small and kept apart, so merges stay easy. SnappyMail's own screens and templates are left as they
+are: what Quokka adds to them is in `plugins/quokka-extras` (`js/Templates.js`, `js/MessageList.js`,
+`js/MessageCards.js`, `js/CalendarPanel.js`), which edits the templates as they load and adds what they use to the
+views (`rl-view-model.create`); its texts, and the corrections to the Italian translation, are in its `langs/`.
 
 | What | Where |
 |---|---|
-| The brand: the quokka in the envelope (icons, favicon, manifest) and the logo «qu●kka» (Fredoka, OFL) on the sign-in page and in the column | `branding/` (sources, `render.cjs` for the PNGs), `static/`, templates `Login.html`, `MailFolderList.html`, `SettingsMenu.html` |
-| The theme | `snappymail/v/0.0.0/themes/Quokka/` (CSS, Inter fonts under the OFL) |
-| A preview line under the subject in the list | `app/templates/Views/User/MailMessageList.html` (`previewParent`) |
-| Quokka's texts: the `QUOKKA` section, English and Italian; plugins have their own `langs/` | `app/localization/en/user.json`, `app/localization/it/user.json`, `plugins/quokka-*/langs/` |
-| The layout of the family apps: the app's name and the account in the left column, a heading with the unread count and quick filters over the list, rows on several lines, the phone's bottom menu and floating Compose | templates `MailFolderList.html` (`quokka-brand`, `quokka-account`), `MailMessageList.html` (`quokka-head`, `quokka-filters`, `quokka-tabbar`); `dev/View/User/MailBox/MessageList.js` (`quickFilters`, `listTitle`…), `FolderList.js` (`accountEmail`); the theme draws the rest. SVG in templates needs explicit closing tags (`<path …></path>`): the template loader does not read `/>` |
-| Search by keyword sent as an atom (RFC 3501; strict servers refuse it quoted) | `app/libraries/MailSo/Imap/SearchCriterias.php` |
+| The brand: the quokka in the envelope (icons, favicon, manifest), the notification sounds; the logo «qu●kka» (Fredoka, OFL) on the sign-in page and in the column comes from quokka-extras | `branding/` (sources, `render.cjs` for the PNGs), `sounds/`, `static/` |
+| The theme | `snappymail/v/0.0.0/themes/Quokka/` (CSS, Inter fonts under the OFL); quokka-extras' `css/Quokka.css` for what it adds |
+| What quokka-extras needs of the core: open an email, the inbox's and archive's addresses, the stores of the list | `rl.quokka` in `dev/View/User/MailBox/FolderList.js` |
+| A quick filter (`unseen=1`, `attachment=1`, `keyword=…`) is not shown as a search | `dev/View/User/MailBox/MessageList.js` (`isQuickSearch`) |
+| Folders without SPECIAL-USE get their role from the usual names (Sent, Bozze, Cestino…) | `dev/Model/FolderCollection.js` |
+| Phones and tablets held upright get the phone layout (up to 1023px; upstream 799px) | `dev/Stores/Theme.js`, `dev/Styles/_Values.less` |
+| Notifications: not twice on a device that has push, the quokka as icon, one service worker at the root | `dev/Stores/User/Notification.js`, `.docker/quokka/quokka-sw.js` |
+| A message built by a plugin (the answer to an invitation) sent from the account | `RainLoop/Actions/Messages.php` (`SendBuiltMessage`) |
+| No sign-in delay when only the second step's code is missing (quokka-security) | `RainLoop/Actions/User.php` |
+| New emails checked every minute by default (upstream 15) | `RainLoop/Actions/Accounts.php` |
+| «Fatto» on a starred email is a hidden keyword | `dev/Stores/User/Folder.js` (`$completed`) |
+| Address book fixes: changes noticed, a new contact keeps its id, a save does not open another contact | `dev/Model/Contact.js`, `dev/View/Popup/Contacts.js` |
+| Avatars: a notification gets a PNG (or the quokka), not an SVG; not on the rows of "All mailboxes" | `plugins/avatars` |
 | The image | `Dockerfile` (upstream's release image, fewer PHP extensions) |
 | Settings at start | `.docker/quokka/setup.sh` |
+
+SVG in templates (also those a plugin adds) needs explicit closing tags (`<path …></path>`): the template loader does
+not read `/>`.
 
 ## Categories
 
@@ -98,7 +111,7 @@ server reads the header again from the mailbox (the page never chooses where to 
 ## The family apps from an email
 
 `plugins/quokka-extras/` (installed and turned on at every start by `setup.sh`). On an email in «Bills»
-Quokka reads the amount, the due date and the period (`dev/Common/Bill.js`) and offers:
+Quokka reads the amount, the due date and the period (`plugins/quokka-extras/js/MessageCards.js`) and offers:
 - **Archive in Pelican**: the PDF attached (or the whole email as .eml) goes to Pelican's import queue, category home;
 - **Reminder in Kooka**: a deadline (category money) on the due date, reminded 3 days before;
 - **Not a bill**: takes the category off (plugins/auto-categories learns from it).
@@ -131,7 +144,7 @@ account changing.
 
 ## Under a finger (phone, tablet)
 
-`dev/Common/TouchList.js`: hold an email half a second to select it (a short vibration), then a tap selects or
+`plugins/quokka-extras/js/MessageList.js`: hold an email half a second to select it (a short vibration), then a tap selects or
 deselects the others instead of opening them; a bar shows how many, with Read / Move / Archive / Delete and
 "All". Swipe an email left: to the bin; right: to the archive (past a third of the row, otherwise it comes back).
 SnappyMail's drag of an email onto a folder stays for the mouse.
@@ -150,7 +163,7 @@ Settings → Security and privacy (`plugins/quokka-security/`, `dev/Settings/Use
   Pwned with k-anonymity (only 5 characters of its SHA-1 leave the server); if found, a warning once per session.
 - **Privacy**: external images (moved here from General).
 
-Every open email is also checked for signs of a scam (`dev/Common/Suspicious.js`): a failed DMARC (or SPF without
+Every open email is also checked for signs of a scam (`plugins/quokka-extras/js/MessageCards.js`): a failed DMARC (or SPF without
 DKIM) from the receiving server, a sender named like a bank, Poste Italiane, a courier… writing from another domain, a name
 that is another address, links showing one of those companies' addresses but leading elsewhere or to a bare IP.
 A red box lists the reasons, with «Move to spam» and «I trust this sender» (remembered on that device).

@@ -18,7 +18,7 @@ import { isFullscreen, toggleFullscreen } from 'Common/Fullscreen';
 import { mailBox } from 'Common/Links';
 import { Selector } from 'Common/Selector';
 
-import { i18n, translateTrigger } from 'Common/Translator';
+import { i18n } from 'Common/Translator';
 
 import { dropFilesInFolder } from 'Common/Folders';
 
@@ -31,7 +31,6 @@ import { LanguageStore } from 'Stores/Language';
 import { MessageUserStore } from 'Stores/User/Message';
 import { MessagelistUserStore } from 'Stores/User/Messagelist';
 import { ThemeStore } from 'Stores/Theme';
-import { initTouchList } from 'Common/TouchList';
 
 import Remote from 'Remote/User/Fetch';
 
@@ -48,8 +47,8 @@ import { LayoutSideView, ClientSideKeyNameMessageListSize } from 'Common/EnumsUs
 import { setLayoutResizer } from 'Common/UtilsUser';
 
 const
-	// Quokka: a quick filter (Non lette, Con allegati, a keyword: plugins/auto-categories), shown by the heading and
-	// the pills, not as a search
+	// Quokka: a quick filter (Non lette, Con allegati, a keyword: plugins/auto-categories, plugins/quokka-extras),
+	// shown by the heading and the pills of quokka-extras, not as a search
 	isQuickSearch = search => /^(unseen=1|attachment=1|keyword=[^\s]+)$/.test(search),
 
 	canBeMovedHelper = () => MessagelistUserStore.hasCheckedOrSelected(),
@@ -111,41 +110,6 @@ export class MailMessageList extends AbstractViewRight {
 		const attachmentsActions = Settings.app('attachmentsActions');
 		this.attachmentsActions = ko.observableArray(arrayLength(attachmentsActions) ? attachmentsActions : []);
 
-		// Quokka: a heading (the folder, or the keyword searched), quick filters (plugins add theirs: auto-categories),
-		// and the links of the phone's bottom menu
-		const inboxHash = () => getFolderHashFromCacheList(FolderUserStore.currentFolder()?.fullName || 'INBOX'),
-			// label: a translation key, shown in the interface's language
-			filter = (labelKey, search) => ({
-				label: ko.computed(() => (translateTrigger(), i18n(labelKey))), key: '', phoneOnly: false,
-				href: ko.computed(() => mailBox(inboxHash(), 1, search)),
-				selected: ko.computed(() => (MessagelistUserStore.listSearch() || '') === search)
-			});
-		this.quickFilters = [
-			filter('QUOKKA/FILTER_ALL', ''),
-			filter('QUOKKA/FILTER_UNREAD', 'unseen=1'),
-			filter('QUOKKA/FILTER_ATTACHMENTS', 'attachment=1')
-		];
-
-		addComputablesTo(this, {
-			listTitle: () => {
-				const keyword = (MessagelistUserStore.listSearch() || '').match(/^keyword=([^\s]+)$/)?.[1],
-					tag = keyword && i18n('MESSAGE_TAGS/' + keyword);
-				translateTrigger();
-				return keyword && !tag.startsWith('MESSAGE_TAGS/') ? tag : (FolderUserStore.currentFolder()?.localName() || '');
-			},
-			listUnread: () => {
-				const n = FolderUserStore.currentFolder()?.unreadCount() || 0;
-				return n ? i18n('QUOKKA/UNREAD_COUNT', { COUNT: n }) : '';
-			},
-			archiveHref: () => {
-				const archive = FolderUserStore.archiveFolder();
-				return archive && archive !== UNUSED_OPTION_VALUE ? mailBox(getFolderHashFromCacheList(archive)) : '';
-			},
-			inboxHref: () => mailBox(getFolderHashFromCacheList('INBOX'))
-		});
-
-		this.mergedTitle = name => i18n('QUOKKA/MAILBOX_FROM', { NAME: name });
-
 		addComputablesTo(this, {
 
 			sortSupported: () => FolderUserStore.hasCapability('SORT') && !MessagelistUserStore.threadUid(),
@@ -171,15 +135,6 @@ export class MailMessageList extends AbstractViewRight {
 			},
 
 			allowDangerousActions: () => SettingsCapa('DangerousActions') || MessagelistUserStore.isTrashFolder(),
-
-			// Quokka: the selection bar (phone, tablet)
-			checkedCount: () => MessagelistUserStore.listChecked().length,
-			checkedText: () => {
-				const n = this.checkedCount();
-				return 1 === n ? i18n('QUOKKA/SELECTED_ONE') : i18n('QUOKKA/SELECTED_MANY', { COUNT: n });
-			},
-			selCanArchive: () => this.archiveCommand.canExecute(),
-			selCanDelete: () => this.deleteCommand.canExecute(),
 
 			isIncompleteChecked: () => {
 				const c = MessagelistUserStore.listChecked().length;
@@ -492,27 +447,6 @@ export class MailMessageList extends AbstractViewRight {
 		);
 	}
 
-	// Quokka: the selection bar (phone, tablet)
-	selClear() {
-		this.checkAll(false);
-	}
-
-	selAll() {
-		this.checkAll(true);
-	}
-
-	selRead() {
-		this.listSetSeen();
-	}
-
-	selArchive() {
-		this.archiveCommand();
-	}
-
-	selDelete() {
-		this.deleteCommand();
-	}
-
 	listSetSeen() {
 		listAction(
 			FolderUserStore.currentFolderFullName(),
@@ -641,8 +575,6 @@ export class MailMessageList extends AbstractViewRight {
 		}, 1);
 
 		this.selector.init(b_content, ScopeMessageList);
-		// Quokka: long press to select, swipe to bin or archive (also the rows of "All mailboxes", outside b_content)
-		initTouchList(b_content.closest('.messageList') || b_content);
 
 		addEventsListeners(dom, {
 			click: event => {

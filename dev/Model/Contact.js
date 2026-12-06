@@ -89,8 +89,7 @@ export class ContactModel extends AbstractModel {
 			// One address per contact. This is never persisted, so it resets on
 			// every load, and defaulting it to true meant composing to anyone
 			// with several addresses silently added all of them.
-			// Quokka: the contact view has no "all addresses" box: "Write" uses the first address, as a phone's address book
-			sendToAll: false,
+			sendToAll: true,
 
 			deleted: false,
 			readOnly: false,
@@ -118,12 +117,6 @@ export class ContactModel extends AbstractModel {
 		this.tel   = ko.observableArray();
 		this.url   = ko.observableArray();
 		this.adr   = ko.observableArray();
-
-		// Quokka: the notes as a text area ('' when there are none)
-		this.noteText = ko.computed({
-			read: () => this.note() || '',
-			write: value => this.note(value || null)
-		});
 
 		addComputablesTo(this, {
 			fullName: () => [this.namePrefix(), this.givenName(), this.middleName(), this.surName()].join(' ').trim(),
@@ -239,7 +232,7 @@ export class ContactModel extends AbstractModel {
 
 	hasChanges()
 	{
-		// Quokka: the addresses are {value} objects (v.length was always undefined: changes were never noticed)
+		// the addresses are {value} objects: v.length was always undefined, changes were never noticed
 		return this.email().filter(v => v.value()).length && this.toJSON().jCard != JSON.stringify(this.jCard);
 	}
 

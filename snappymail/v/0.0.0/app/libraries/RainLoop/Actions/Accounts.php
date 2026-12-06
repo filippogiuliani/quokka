@@ -216,7 +216,7 @@ trait Accounts
 			'HideDeleted' => true,
 			'ShowUnreadCount' => false,
 			'UnhideKolabFolders' => false,
-			// Quokka: new emails show up within a minute
+			// Quokka: by default new emails show up within a minute (upstream: 15)
 			'CheckMailInterval' => \max(1, $minRefreshInterval)
 		];
 		$oSettingsLocal = $this->SettingsProvider(true)->Load($oAccount);
@@ -234,7 +234,7 @@ trait Accounts
 			$aResult['HideDeleted'] = (bool)$oSettingsLocal->GetConf('HideDeleted', $aResult['HideDeleted']);
 			$aResult['ShowUnreadCount'] = (bool)$oSettingsLocal->GetConf('ShowUnreadCount', $aResult['ShowUnreadCount']);
 			$aResult['UnhideKolabFolders'] = (bool)$oSettingsLocal->GetConf('UnhideKolabFolders', $aResult['UnhideKolabFolders']);
-			// Quokka: not a choice any more, the saved value is left aside
+			$aResult['CheckMailInterval'] = \max((int) $oSettingsLocal->GetConf('CheckMailInterval', $aResult['CheckMailInterval']), $minRefreshInterval);
 /*
 			foreach ($oSettingsLocal->toArray() as $key => $value) {
 				$aResult[\lcfirst($key)] = $value;

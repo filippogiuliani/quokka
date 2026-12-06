@@ -238,7 +238,7 @@
 
 	const openTasks = () => {
 		panel || build();
-		Q.closeCalendar?.();
+		window.quokkaCloseCalendar?.();
 		place();
 		panel.hidden = false;
 		document.documentElement.classList.add('quokka-tasks-open');

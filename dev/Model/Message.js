@@ -209,13 +209,6 @@ export class MessageModel extends AbstractModel {
 				return this.threadsLen() + (unseenLen > 0 ? '/' + unseenLen : '');
 			},
 
-			// Quokka: arrived at another mailbox, merged into this one (the label "mailbox:<address>", put by the mail
-			// server's Sieve as fetchmail brings it): which one
-			mergedFrom: () => {
-				const email = this.flags().find(f => f.startsWith('mailbox:'))?.slice(8);
-				return email ? { email, name: email.split('@')[0] } : null;
-			},
-
 			isUnseen: () => !this.flags().includes('\\seen'),
 			isFlagged: () => this.flags().includes('\\flagged'),
 			isDeleted: () => this.flags().includes('\\deleted'),

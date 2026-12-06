@@ -1,13 +1,12 @@
 import ko from 'ko';
 
 import { ScopeFolderList, ScopeMessageList } from 'Common/Enums';
-import { addShortcut, leftPanelDisabled, stopEvent, SettingsGet } from 'Common/Globals';
+import { addShortcut, leftPanelDisabled, stopEvent } from 'Common/Globals';
 import { mailBox, settings } from 'Common/Links';
 //import { setFolderETag } from 'Common/Cache';
 import { addComputablesTo } from 'External/ko';
 
 import { AppUserStore } from 'Stores/User/App';
-import { AccountUserStore } from 'Stores/User/Account';
 import { SettingsUserStore } from 'Stores/User/Settings';
 import { FolderUserStore } from 'Stores/User/Folder';
 import { MessageUserStore } from 'Stores/User/Message';
@@ -22,12 +21,12 @@ import { ContactsPopupView } from 'View/Popup/Contacts';
 import { ComposePopupView } from 'View/Popup/Compose';
 
 import { setExpandedFolder, foldersFilter } from 'Model/FolderCollection';
-import { i18n, translateTrigger } from 'Common/Translator';
+import { i18n } from 'Common/Translator';
 import { ThemeStore } from '../../../Stores/Theme';
-import { closeCalendar } from 'Common/CalendarPanel';      // Quokka: Kooka's calendar in a panel
-import { getFolderFromCacheList, getFolderInboxName } from 'Common/Cache';
+import { getFolderFromCacheList, getFolderInboxName, getFolderHashFromCacheList } from 'Common/Cache';
+import { UNUSED_OPTION_VALUE } from 'Common/Consts';
 
-// Quokka: what plugins/quokka-extras («Da fare») needs of the core; openMessage({folder, uid}) opens an email
+// Quokka: what plugins/quokka-extras («Da fare», the bottom menu, the message list) needs of the core; openMessage({folder, uid}) opens an email
 rl.quokka = {
 	openMessage: msg => {
 		const folder = getFolderFromCacheList('INBOX' === msg.folder.toUpperCase() ? getFolderInboxName() : msg.folder);
@@ -38,7 +37,15 @@ rl.quokka = {
 		const hash = mailBox(folder.fullNameHash, 1, '', 0, msg.uid), bare = h => String(h).replace(/^[#/]+/, '');
 		bare(location.hash) === bare(hash) ? MessagelistUserStore.reload(true, true) : hasher.setHash(hash);
 	},
-	closeCalendar, leftPanelDisabled, isMobile: ThemeStore.isMobile
+	// the addresses of the inbox and of the archive ('' when there is none), for the phone's bottom menu
+	inboxHref: () => (FolderUserStore.folderList(), mailBox(getFolderHashFromCacheList(getFolderInboxName()))),
+	archiveHref: () => {
+		const archive = FolderUserStore.archiveFolder();
+		return archive && archive !== UNUSED_OPTION_VALUE ? mailBox(getFolderHashFromCacheList(archive)) : '';
+	},
+	// for the message list's heading, quick filters and selection bar
+	MessagelistUserStore, FolderUserStore, mailBox, folderHash: getFolderHashFromCacheList,
+	leftPanelDisabled, isMobile: ThemeStore.isMobile
 };
 
 export class MailFolderList extends AbstractViewLeft {
@@ -58,15 +65,6 @@ export class MailFolderList extends AbstractViewLeft {
 		this.foldersFilter = foldersFilter;
 
 		this.filterUnseen = ko.observable(false);
-
-		// Quokka: who is signed in, at the bottom of the column
-		this.accountEmail = AccountUserStore.email;
-		this.accountInitial = ko.computed(() => (AccountUserStore.email() || '?').charAt(0).toUpperCase());
-		this.settingsHref = settings();
-
-		// Quokka: Kooka's calendar (when Kooka is there), in a tab of its own
-		this.calendarUrl = SettingsGet('QuokkaCalendarUrl') || '';
-		this.calendarLabel = ko.computed(() => (translateTrigger(), i18n('QUOKKA/CALENDAR')));
 
 		addComputablesTo(this, {
 			foldersFilterVisible: () => 20 < FolderUserStore.folderList().CountRec,

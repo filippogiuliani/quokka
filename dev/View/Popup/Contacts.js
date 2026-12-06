@@ -6,7 +6,7 @@ import { download, computedPaginatorHelper, showMessageComposer } from 'Common/U
 
 import { Selector } from 'Common/Selector';
 import { serverRequestRaw, serverRequest } from 'Common/Links';
-import { i18n, getNotification, translateTrigger } from 'Common/Translator';
+import { i18n, getNotification } from 'Common/Translator';
 
 import { SettingsUserStore } from 'Stores/User/Settings';
 import { ContactUserStore } from 'Stores/User/Contact';
@@ -50,9 +50,6 @@ export class ContactsPopupView extends AbstractViewPopup {
 
 		this.contacts = ContactUserStore;
 
-		// Quokka: texts for bindings inside "ko with" (data-i18n stays empty there)
-		this.tr = key => (translateTrigger(), i18n(key));
-
 		this.useCheckboxesInList = SettingsUserStore.useCheckboxesInList;
 
 		this.selector = new Selector(
@@ -67,7 +64,7 @@ export class ContactsPopupView extends AbstractViewPopup {
 
 		this.selector.on('ItemGetUid', contact => contact ? contact.id() : '');
 
-		// Quokka: a reloaded list (after a save) never opens the contact last focused in place of the open one
+		// a reloaded list (after a save) never opens the contact last focused in place of the open one
 		this.selector.on('canSelect', () => false);
 
 		addComputablesTo(this, {
@@ -78,7 +75,7 @@ export class ContactsPopupView extends AbstractViewPopup {
 
 			contactsCheckedOrSelected: () => {
 				const checked = ContactUserStore.filter(item => item.checked()),
-					selected = this.contact() || this.selectorContact();   // Quokka: the open one (also one just made)
+					selected = this.contact() || this.selectorContact();   // the open one (also one just made)
 				return checked.length ? checked : (selected ? [selected] : []);
 			},
 
@@ -101,33 +98,8 @@ export class ContactsPopupView extends AbstractViewPopup {
 	}
 
 	newContact() {
-		const contact = new ContactModel;
-		contact.addEmail();
-		// the selection first: clearing it empties the open contact
+		this.populateViewContact(new ContactModel);
 		this.selectorContact(null);
-		this.populateViewContact(contact);
-	}
-
-	// Quokka: on a phone the open contact covers the list; the arrow goes back to it
-	backToList() {
-		this.populateViewContact(null);
-		this.selectorContact(null);
-	}
-
-	// Quokka: "Delete" on the open contact, after asking
-	deleteOne() {
-		const contact = this.contact();
-		if (contact?.id()) {
-			AskPopupView.showModal([
-				i18n('QUOKKA/CONTACT_DELETE_ASK'),
-				() => {
-					ContactUserStore.forEach(item => item.checked(false));
-					this.selectorContact(contact);
-					this.deleteCommand();
-					this.contact(null);
-				}
-			]);
-		}
 	}
 
 	deleteCommand() {

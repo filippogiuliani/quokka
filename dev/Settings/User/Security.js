@@ -52,11 +52,6 @@ export class UserSettingsSecurity extends AbstractViewSettings {
 		this.canOpenPGP = SettingsCapa('OpenPGP');
 		this.canGnuPG = GnuPGUserStore.isSupported();
 		this.canMailvelope = !!window.mailvelope;
-
-		// Quokka: privacy (moved here from General: external images are how senders see that an email was opened)
-		this.viewImages = SettingsUserStore.viewImages;
-		this.viewImagesWhitelist = SettingsUserStore.viewImagesWhitelist;
-		this.addSettings(['ViewImages', 'ViewImagesWhitelist']);
 	}
 
 	addOpenPgpKey() {

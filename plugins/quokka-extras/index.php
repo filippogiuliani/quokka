@@ -7,8 +7,6 @@
  *
  * Kooka's calendar inside Quokka: its address from Wombat, or QUOKKA_KOOKA_URL (that one for everybody, also without
  * Pocket ID: the calendar has its own sign-in). Kooka allows it with KOOKA_EMBED_FROM=<Quokka's address>.
- *
- * Also: "Unsubscribe" on newsletters, from their List-Unsubscribe header (RFC 2369, one-click RFC 8058).
  */
 require_once __DIR__ . '/../quokka-sso/Hub.php';
 require_once __DIR__ . '/Boxes.php';
@@ -26,7 +24,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		REQUIRED = '2.36.0',
 		CATEGORY = 'General',
 		LICENSE  = 'AGPL-3.0',
-		DESCRIPTION = 'One-click unsubscribe, an email to Pelican and its deadline to Kooka.';
+		DESCRIPTION = 'An email to Pelican and its deadline to Kooka.';
 
 	// a file goes through Wombat as base64 (a third more), and Wombat passes on at most 30 MB
 	const MAX_FILE = 20 * 1024 * 1024;
@@ -96,6 +94,10 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->UseLangs(true);      // langs/*.json: the texts, QUOKKA_EXTRAS/…; errors go to the page as ERR_… keys
 		$this->addCss('css/Quokka.css');      // Quokka's look on top of the theme (themes/Quokka)
 		$this->addJs('js/QuokkaExtras.js');
+		$this->addJs('js/Templates.js');       // small additions to SnappyMail's own screens
+		$this->addJs('js/MessageCards.js');    // an open email: scam signs, invitation, bill, actions with words
+		$this->addJs('js/MessageList.js');     // the list: heading, quick filters, selection bar, preview, gestures
+		$this->addJs('js/CalendarPanel.js');   // Kooka's calendar in a panel over the mail
 		$this->addJs('js/Tasks.js');            // «Da fare»
 		$this->addTemplate('templates/PopupsQuokkaDue.html');
 		$this->addTemplate('templates/QuokkaAppsSettingsTab.html');
@@ -105,7 +107,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('QuokkaExtrasSave', 'JsonSave');
 		$this->addJsonHook('QuokkaExtrasToPelican', 'JsonToPelican');
 		$this->addJsonHook('QuokkaExtrasToKooka', 'JsonToKooka');
-		$this->addJsonHook('QuokkaExtrasUnsubscribe', 'JsonUnsubscribe');
 		$this->addHook('push-notifications.payload', 'PushPayload');
 		// invitations in emails (.ics): what is on in Kooka at that time, saved there, answered to the organiser
 		$this->addJsonHook('QuokkaInvite', 'JsonInvite');
@@ -131,7 +132,7 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return \preg_match('#^https?://#i', $sUrl) ? \rtrim($sUrl, '/') : '';
 	}
 
-	/** Kooka's calendar is shown inside Quokka (Common/CalendarPanel.js): its address, and only it, may be framed */
+	/** Kooka's calendar is shown inside Quokka (js/CalendarPanel.js): its address, and only it, may be framed */
 	public function ContentSecurityPolicy(\SnappyMail\HTTP\CSP $CSP) : void
 	{
 		$aUrl = \parse_url($this->calendarBase());
@@ -321,66 +322,6 @@ class QuokkaExtrasPlugin extends \RainLoop\Plugins\AbstractPlugin
 			'notes' => \mb_substr((string) $this->jsonParam('notes', ''), 0, 2000)
 		));
 		return $this->jsonResponse(__FUNCTION__, self::appResult($iStatus, $aData, 'Kooka'));
-	}
-
-	/**
-	 * Unsubscribe from the list that sent an email. The header is read here, from the mailbox, never taken from the
-	 * page. One-click (RFC 8058: an https address and "List-Unsubscribe-Post: List-Unsubscribe=One-Click") is done
-	 * from the server: {done: true}. Otherwise the page gets what people do themselves: {mailto} (an email to send)
-	 * or {url} (a page to open).
-	 */
-	public function JsonUnsubscribe()
-	{
-		$sFolder = (string) $this->jsonParam('folder', '');
-		$iUid = (int) $this->jsonParam('uid', 0);
-		if (!$sFolder || 1 > $iUid) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'ERR_MESSAGE_NOT_FOUND'));
-		}
-		$oActions = \RainLoop\Api::Actions();
-		$oAccount = $oActions->getAccountFromToken();
-		if (!$oActions->ImapClient()->IsLoggined()) {
-			$oAccount->ImapConnectAndLogin($oActions->Plugins(), $oActions->ImapClient(), $oActions->Config());
-		}
-		$oHeaders = $oActions->MailClient()->Message($sFolder, $iUid)?->Headers;
-		$aLinks = self::unsubscribeLinks($oHeaders ? $oHeaders->ValueByName(\MailSo\Mime\Enumerations\Header::LIST_UNSUBSCRIBE) : '');
-		if (!$aLinks['url'] && !$aLinks['mailto']) {
-			return $this->jsonResponse(__FUNCTION__, array('error' => 'ERR_UNSUBSCRIBE_NO_WAY'));
-		}
-		$bOneClick = $oHeaders && \preg_match('/List-Unsubscribe\s*=\s*One-Click/i',
-			$oHeaders->ValueByName(\MailSo\Mime\Enumerations\Header::LIST_UNSUBSCRIBE_POST));
-		if ($bOneClick && \str_starts_with(\strtolower($aLinks['url']), 'https://')) {
-			try {
-				$oRequest = \SnappyMail\HTTP\Request::factory();
-				$oRequest->timeout = 20;
-				$oRequest->block_private_ips = true;   // an address written by whoever sent the email
-				$oRequest->verify_peer = true;         // SnappyMail's client does not check certificates by default
-				$oResponse = $oRequest->doRequest('POST', $aLinks['url'], 'List-Unsubscribe=One-Click',
-					array('Content-Type: application/x-www-form-urlencoded'));
-				$iStatus = $oResponse ? (int) $oResponse->status : 0;
-				if (200 <= $iStatus && 300 > $iStatus) {
-					return $this->jsonResponse(__FUNCTION__, array('done' => true));
-				}
-			} catch (\Throwable $oException) {
-				\error_log('Quokka: ' . $oException);
-			}
-			// the sender's server said no: fall back to what people can do themselves
-		}
-		return $this->jsonResponse(__FUNCTION__, $aLinks['mailto'] ? array('mailto' => $aLinks['mailto']) : array('url' => $aLinks['url']));
-	}
-
-	/** "<https://x/u?id=1>, <mailto:u@x?subject=unsub>" → {url, mailto}: the first of each, http(s) and mailto only */
-	public static function unsubscribeLinks(string $sHeader) : array
-	{
-		$aLinks = array('url' => '', 'mailto' => '');
-		\preg_match_all('/<\s*([^>\s]+)\s*>/', $sHeader, $aMatches);
-		foreach ($aMatches[1] as $sLink) {
-			if (!$aLinks['url'] && \preg_match('#^https?://[^\s"\'<>]+$#iD', $sLink)) {
-				$aLinks['url'] = $sLink;
-			} else if (!$aLinks['mailto'] && \preg_match('/^mailto:[^\s"\'<>]+$/iD', $sLink)) {
-				$aLinks['mailto'] = $sLink;
-			}
-		}
-		return $aLinks;
 	}
 
 	// ---------- invitations in emails: Kooka is the calendar ----------
