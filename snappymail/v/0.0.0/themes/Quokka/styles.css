@@ -368,12 +368,12 @@ input:focus, select:focus, textarea:focus {
 	.messageList .b-footer { display: none; }
 	/* Compose floats above the bottom of the screen, under the thumb */
 	#V-MailMessageList .buttonCompose {
-		position: fixed !important; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 91;
+		position: fixed !important; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 91;
 		display: inline-flex !important; align-items: center; gap: 8px;
 		height: 52px; padding: 0 18px !important; border-radius: 16px !important;
 		box-shadow: 0 8px 24px rgba(17, 24, 39, .18) !important; font-size: 14px;
 	}
-	#rl-left { width: 82vw !important; box-shadow: 0 0 40px rgba(17, 24, 39, .25); }
+	#rl-left:where(:not(:has(#V-AdminMenu))) { width: 82vw !important; box-shadow: 0 0 40px rgba(17, 24, 39, .25); }
 }
 /* ---------- fixes after a look at the result ---------- */
 .b-folders .b-categories a, .b-folders .b-categories a * { font-style: normal !important; }
@@ -579,9 +579,9 @@ input:focus, select:focus, textarea:focus {
 .login-oidc-button { text-transform: none !important; font-size: 15px; }
 /* ---------- phone: the column as a whole screen, one place for the categories ---------- */
 @media screen and (max-width: 1023px) {
-	#rl-left {
+	#rl-left:where(:not(:has(#V-AdminMenu))) {
 		width: 100vw !important; max-width: none !important; min-width: 0 !important; resize: none !important;
-		bottom: calc(64px + env(safe-area-inset-bottom)) !important; height: auto !important;
+		bottom: 0 !important; height: auto !important;
 		box-shadow: none !important; border: 0 !important; background: var(--fm-bg) !important; z-index: 95 !important;
 	}
 	#rl-left .b-folders { height: 100%; overflow-y: auto; }
@@ -597,6 +597,14 @@ input:focus, select:focus, textarea:focus {
 	/* settings on the phone: a title, the pages, the cards; the account menu stays on the mail screen */
 	#rl-content:has(#V-SettingsMenu:not([hidden])) #V-SystemDropDown .btn-toolbar { display: none; }
 	#V-SettingsPane > .btn-toolbar { display: none; }   /* the pages are the row of pills on top */
+	#V-SettingsMenu .toggleLeft { display: none; }        /* nothing to fold: the menu is that row */
+	/* the column's Compose button leaves room for the account button, top right */
+	#rl-left .b-folders .buttonCompose { margin-right: 44px !important; }
+	/* windows with tabs (identity…): labels above full-width fields, as in the settings cards */
+	dialog .tab-content.form-horizontal .control-group { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+	dialog .tab-content.form-horizontal .control-group > label { float: none !important; width: auto !important; text-align: left !important; padding: 0 !important; }
+	dialog .tab-content.form-horizontal .control-group > div, dialog .tab-content.form-horizontal .control-group > input,
+	dialog .tab-content.form-horizontal .control-group > div > input, dialog .tab-content.form-horizontal .control-group textarea { margin-left: 0 !important; width: 100% !important; max-width: none !important; box-sizing: border-box; }
 	#V-SettingsMenu nav { padding-top: 4px; }
 	#V-SettingsPane .form-horizontal > .legend:first-child { margin-top: 4px !important; }
 }
@@ -913,3 +921,8 @@ input:focus, select:focus, textarea:focus {
 }
 /* under the folders: the categories, set apart by a line */
 .b-folders .b-content > .b-categories-title { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid var(--fm-line); }
+/* composer: the header's buttons all as tall as Send (an icon-only button, e.g. send-later's on a phone, was lower);
+   the More menu's tick boxes beside their words */
+#V-PopupsCompose header .btn.send-later-btn { height: 30px; box-sizing: border-box; }
+#V-PopupsCompose header menu.dropdown-menu li > a { display: flex; align-items: center; gap: 10px; line-height: 1.4; padding: 8px 10px; }
+#V-PopupsCompose header menu.dropdown-menu li > a > i { vertical-align: middle; flex: none; }

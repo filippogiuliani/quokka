@@ -596,6 +596,10 @@
 #V-SettingsPane > .btn-toolbar { display: none; }
 .message-fixed-button-toolbar .buttonReply, .message-fixed-button-toolbar .buttonReplyAll { display: none !important; }
 @media screen and (max-width: 1023px) {
+	/* room for Quokka's bottom menu */
+	#rl-left { bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
+	#V-MailMessageList .buttonCompose { bottom: calc(84px + env(safe-area-inset-bottom)); }
+	#rl-left .b-folders .buttonCompose { margin-right: 3px !important; }   /* no account button over the column */
 	#V-MailMessageList > .btn-toolbar { height: 0; padding: 0; overflow: visible; }
 	#V-MailMessageList > .btn-toolbar > *:not(.buttonCompose) { display: none !important; }
 }
