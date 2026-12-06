@@ -110,5 +110,6 @@ abstract class Header
 		BIMI_SELECTOR = 'BIMI-Selector',
 
 		LIST_UNSUBSCRIBE = 'List-Unsubscribe',
+		// https://datatracker.ietf.org/doc/html/rfc8058
 		LIST_UNSUBSCRIBE_POST = 'List-Unsubscribe-Post';
 }
