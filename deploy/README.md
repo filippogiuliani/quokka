@@ -57,7 +57,8 @@ there. The password is kept encrypted for that device only: the key needs a rand
 
 ## 7. First sign-in
 
-- SnappyMail's admin panel (`/?admin`) is off: domains, plugins and the look come from these settings at every start.
+- SnappyMail's admin panel (`/?admin`) is off: domains and the look come from these settings at every start; the plugins
+  are turned on at the first start, then the panel (`QUOKKA_ADMIN_PANEL=On`) decides.
   To read logs or clear the cache, `QUOKKA_ADMIN_PANEL=On` opens it; its first password is in
   `/srv/quokka/data/_data_/_default_/admin_password.txt` (change it and turn on its two-step code), then turn it off again.
   Change it, or turn the panel off in it once everything works.

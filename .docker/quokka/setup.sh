@@ -48,8 +48,8 @@ set_ini webmail theme '"Quokka"'
 if [ "${QUOKKA_ENCRYPTION:-Off}" = "On" ]; then crypto=On; else crypto=Off; fi
 set_ini security openpgp "$crypto"
 set_ini security gnupg "$crypto"
-# SnappyMail's admin panel (/?admin): off, since this file sets what it would (domains, plugins, look) at every start;
-# QUOKKA_ADMIN_PANEL=On opens it (logs, cache), protected by the password in _data_/_default_/admin_password.txt
+# SnappyMail's admin panel (/?admin): off, since this file sets domains and the look at every start; QUOKKA_ADMIN_PANEL=On
+# opens it (which plugins are on, their settings, logs, cache), protected by the password in _data_/_default_/admin_password.txt
 if [ "${QUOKKA_ADMIN_PANEL:-Off}" = "On" ]; then admin=On; else admin=Off; fi
 set_ini security allow_admin_panel "$admin"
 echo "[INFO] Quokka: admin panel ${admin}"
@@ -147,8 +147,14 @@ if ! grep -q "^index = \"$SUM\"" "$INI"; then
     set_ini cache index "\"$SUM\""
     echo "[INFO] Quokka: plugins or theme changed, cache emptied"
 fi
-set_ini plugins enable 'On'
-set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars,push-notifications,simple-rules,auto-categories,snooze,send-later"'
+# which plugins are on: set once, at the first start (a mark in the data volume); after that the admin panel decides
+# (QUOKKA_ADMIN_PANEL=On), and a plugin added by a later image is turned on there by hand
+if [ ! -f "$DATA/configs/.quokka-plugins-set" ]; then
+    set_ini plugins enable 'On'
+    set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars,push-notifications,simple-rules,auto-categories,snooze,send-later"'
+    touch "$DATA/configs/.quokka-plugins-set"
+    echo "[INFO] Quokka: plugins turned on (first start; from now on the admin panel decides)"
+fi
 # the senders' pictures (list, email, notifications): the contact's photo, the brand's logo (BIMI) and the site's
 # icon, only for emails whose domain signed them (DKIM); not Gravatar (it would tell a third party who writes to us)
 cat > "$DATA/configs/plugin-avatars.json" <<'JSON'
