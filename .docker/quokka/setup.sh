@@ -138,6 +138,15 @@ for plugin in login-oidc quokka-extras quokka-sso quokka-security avatars push-n
     cp -r "/quokka/plugins/$plugin" "$DATA/plugins/$plugin"
 done
 chown -R www-data:www-data "$DATA/plugins"
+# SnappyMail keys its caches (CSS, JS, translations, templates) by version numbers only, not by content: a new image
+# with the same version would keep serving the old files. A fingerprint of the plugins and the theme: when it changes,
+# the cache is emptied and [cache] index changes, which also changes the addresses (no stale copy in the browser)
+SUM=$(find /quokka/plugins /snappymail/snappymail/v/*/themes/Quokka -type f | sort | xargs md5sum | md5sum | cut -c1-12)
+if ! grep -q "^index = \"$SUM\"" "$INI"; then
+    rm -rf "$DATA/cache"
+    set_ini cache index "\"$SUM\""
+    echo "[INFO] Quokka: plugins or theme changed, cache emptied"
+fi
 set_ini plugins enable 'On'
 set_ini plugins enabled_list '"login-oidc,quokka-extras,quokka-sso,quokka-security,avatars,push-notifications,simple-rules,auto-categories,snooze,send-later"'
 # the senders' pictures (list, email, notifications): the contact's photo, the brand's logo (BIMI) and the site's
