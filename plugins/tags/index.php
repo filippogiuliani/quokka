@@ -7,8 +7,8 @@
  *  - Settings → Tags: name, colour, whether it shows in the folder list and in the message list (each on its own);
  *    new ones; the ones found on emails. Which emails get a tag by themselves is up to the rules (Sieve), not here
  *
- * Names: a tag's own (Settings), else MESSAGE_TAGS/<keyword> (SnappyMail's for $label1…5; langs/ adds common ones such
- * as bills, school, work, so keywords set in English by another program or plugin read in the person's language).
+ * Names: a tag's own (Settings), else MESSAGE_TAGS/<keyword> (SnappyMail's, for $label1…5), else the keyword itself:
+ * the person names the others in Settings → Tags.
  *
  * A tag is only a keyword on the email: any IMAP client (Thunderbird's tags) or a Sieve rule (addflag) sees and sets
  * the same. The list of tags with their names and colours is kept per user, in SnappyMail's user settings.

@@ -26,22 +26,9 @@
 		"NOT_SAVED": "Non salvato",
 		"SEARCH": "Cerca o crea un tag",
 		"CREATE": "Crea «%NAME%»",
-		"STANDARD": "i tag standard (Importante, Lavoro…)"
-	},
-	"MESSAGE_TAGS": {
-		"bills": "Bollette e fatture",
-		"school": "Scuola",
-		"bank": "Banca",
-		"shipping": "Spedizioni",
-		"account": "Account",
-		"social": "Social",
-		"promotions": "Promozioni",
-		"work": "Lavoro",
-		"family": "Famiglia",
-		"travel": "Viaggi",
-		"health": "Salute",
-		"home": "Casa",
-		"receipts": "Ricevute",
-		"newsletters": "Newsletter"
+		"STANDARD": "i tag standard (Importante, Lavoro…)",
+		"MOVE": "Trascina per cambiare l'ordine",
+		"SEARCHING": "Tag «%TAG%» in %FOLDER%",
+		"SEARCH_CLOSE": "Togli il filtro"
 	}
 }

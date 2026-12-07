@@ -3,10 +3,11 @@
 	<p class="tags-intro" data-bind="text: t('INTRO')"></p>
 	<div class="tags-table" data-bind="visible: rows().length">
 		<div class="tags-head">
-			<span></span><span data-bind="text: t('NAME')"></span><span data-bind="text: t('IN_MENU')"></span><span data-bind="text: t('IN_LIST')"></span><span></span>
+			<span></span><span></span><span data-bind="text: t('NAME')"></span><span data-bind="text: t('IN_MENU')"></span><span data-bind="text: t('IN_LIST')"></span><span></span>
 		</div>
 		<!-- ko foreach: rows -->
 		<div class="tags-line">
+			<span class="tags-drag" aria-hidden="true" data-bind="event: {pointerdown: (row, event) => $parent.drag(row, event)}, attr: {title: $parent.t('MOVE')}"></span>
 			<span class="tags-color">
 				<button type="button" class="tags-color-button" data-bind="click: togglePicker, attr: {title: $parent.t('COLOR'), 'aria-label': $parent.t('COLOR'), 'aria-expanded': picker() ? 'true' : 'false'}">
 					<span class="dot" data-bind="css: 'tag-c-' + color()"></span>

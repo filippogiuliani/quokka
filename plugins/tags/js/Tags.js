@@ -22,7 +22,8 @@
 		named = list => list.map(tag => ({ ...tag, name: ownName(tag) || standardName(tag.key) || foundName(tag.key) })).concat(
 			STANDARD.filter(key => !list.some(tag => tag.key.toLowerCase() === key)).map(key => ({
 				key, name: standardName(key) || key, color: STANDARD_COLORS[STANDARD.indexOf(key)], menu: true, list: true }))),
-		// a keyword found on emails, not in the list: its translation, or itself with a capital
+		// a keyword found on emails, not in the list: itself, with a capital (the person names it in Settings → Tags;
+		// only Thunderbird's five have SnappyMail's translations)
 		foundName = key => standardName(key) || key.charAt(0).toUpperCase() + key.slice(1),
 		// keywords that are tags (not system flags $…, the snooze plugin's Snoozed…, mailbox:…)
 		isTagKeyword = key => /^[\p{L}\p{N}_.-]+$/u.test(key) && !/^snoozed/i.test(key),
@@ -165,6 +166,19 @@
 					selected: ko.computed(() => (rl.app.messageList.listSearch() || '') === search(tag))
 				})));
 				break;
+
+			// a tag's search says which tag and in which folder (on a phone the folder's name is not on screen)
+			case 'MailMessageList': {
+				const coreDesc = view.messageListSearchDesc;
+				view.messageListSearchDesc = ko.computed(() => {
+					const found = /^keyword=([^\s]+)$/i.exec(rl.app.messageList.listSearch() || '');
+					if (!found) return coreDesc();
+					const key = decodeURIComponent(found[1]), tag = byKey().get(key.toLowerCase());
+					return t('SEARCHING').replace('%TAG%', tag?.name || foundName(key))
+						.replace('%FOLDER%', currentFolder()?.localName?.() || '');
+				});
+				break;
+			}
 
 			case 'MailMessageView': {
 				view.tagsAddLabel = t('BUTTON');
@@ -325,6 +339,35 @@
 			this.found.remove(key);
 			this.rows.push(this.row({ key, name: foundName(key), color: 'gray', menu: true, list: true }));
 			this.save();
+		}
+
+		/** a row dragged by its handle: moves under the finger, saved when let go (touch and mouse alike) */
+		drag(row, event)
+		{
+			const list = event.target.closest('.tags-table'), line = event.target.closest('.tags-line');
+			if (!list || !line) return;
+			event.preventDefault();
+			const start = this.rows().indexOf(row);
+			line.classList.add('dragging');
+			const move = ev => {
+					const lines = [...list.querySelectorAll('.tags-line')],
+						to = lines.filter(el => el !== line && el.getBoundingClientRect().top + el.offsetHeight / 2 < ev.clientY).length,
+						from = this.rows().indexOf(row);
+					if (to !== from) {
+						this.rows.splice(from, 1);
+						this.rows.splice(to, 0, row);
+					}
+				},
+				end = () => {
+					removeEventListener('pointermove', move);
+					removeEventListener('pointerup', end);
+					removeEventListener('pointercancel', end);
+					list.querySelector('.tags-line.dragging')?.classList.remove('dragging');
+					this.rows().indexOf(row) !== start && this.save();
+				};
+			addEventListener('pointermove', move);
+			addEventListener('pointerup', end);
+			addEventListener('pointercancel', end);
 		}
 
 		remove(row)
