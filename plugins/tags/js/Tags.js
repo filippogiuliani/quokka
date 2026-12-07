@@ -360,6 +360,7 @@
 			}
 			this.newName('');
 			this.newKey('');
+			this.found.remove(found => found.toLowerCase() === key);
 			this.rows.push(this.row({ key, name, color: COLORS[this.rows().length % COLORS.length], menu: true, list: true }));
 			this.save();
 		}
