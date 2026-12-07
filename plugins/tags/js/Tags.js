@@ -15,7 +15,12 @@
 			return name.startsWith('MESSAGE_TAGS/') ? '' : name;
 		},
 		named = list => list.map(tag => ({ ...tag, name: tag.name || standardName(tag.key) || tag.key })),
-		tags = ko.observableArray(named(rl.settings.get('Tags') || [])),
+		// filled once signed in (this file also runs on the sign-in page, and the page does not reload after it)
+		tags = ko.observableArray([]),
+		ready = (() => {
+			let done = false;
+			return () => done || !rl.settings.get('Tags') || (done = true, tags(named(rl.settings.get('Tags'))));
+		})(),
 		byKey = ko.computed(() => new Map(tags().map(tag => [tag.key.toLowerCase(), tag]))),
 		// the email's tags, in the order of the list (flags are lowercase in SnappyMail)
 		tagsOf = flags => {
@@ -76,6 +81,7 @@
 	// (tagPillsInList: only the tags to show in the message list)
 	const pills = inList => ({
 		update: (element, fValueAccessor) => {
+			ready();
 			const list = tagsOf(ko.unwrap(fValueAccessor())).filter(tag => !inList || tag.list);
 			byKey();      // depends on the list too (a renamed tag)
 			element.replaceChildren(...list.map(pill));
@@ -120,6 +126,7 @@
 
 	addEventListener('rl-view-model.create', event => {
 		const view = event.detail;
+		ready();
 		switch (view.viewModelTemplateID) {
 			case 'MailFolderList':
 				view.menuTagsTitle = t('TITLE');
@@ -167,6 +174,7 @@
 	{
 		constructor()
 		{
+			ready();
 			this.t = t;
 			this.colors = COLORS;
 			this.rows = ko.observableArray([]);
