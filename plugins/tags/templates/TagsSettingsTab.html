@@ -7,17 +7,9 @@
 		</div>
 		<!-- ko foreach: rows -->
 		<div class="tags-line">
-			<span class="tags-drag" aria-hidden="true" data-bind="event: {pointerdown: (row, event) => $parent.drag(row, event)}, attr: {title: $parent.t('MOVE')}"></span>
-			<span class="tags-color">
-				<button type="button" class="tags-color-button" data-bind="click: togglePicker, attr: {title: $parent.t('COLOR'), 'aria-label': $parent.t('COLOR'), 'aria-expanded': picker() ? 'true' : 'false'}">
-					<span class="dot" data-bind="css: 'tag-c-' + color()"></span>
-				</button>
-				<span class="tags-palette" role="listbox" data-bind="visible: picker, foreach: $parent.colors">
-					<button type="button" class="tags-swatch" role="option" data-bind="click: () => $parent.pick($data), css: {on: $parent.color() === $data}, attr: {title: $parent.t('COLOR_' + $data.toUpperCase()), 'aria-label': $parent.t('COLOR_' + $data.toUpperCase()), 'aria-selected': $parent.color() === $data ? 'true' : 'false'}">
-						<span class="dot" data-bind="css: 'tag-c-' + $data"></span>
-					</button>
-				</span>
-			</span>
+			<button type="button" class="tags-up" data-bind="click: () => $parent.up($data), visible: $index() > 0, attr: {title: $parent.t('MOVE'), 'aria-label': $parent.t('MOVE')}">↑</button>
+			<select class="tags-color" data-bind="options: $parent.colorOptions, optionsText: 'label', optionsValue: 'value', value: color,
+				css: 'tag-c-' + color(), attr: {title: $parent.t('COLOR'), 'aria-label': $parent.t('COLOR')}"></select>
 			<span class="tags-name-cell">
 				<input type="text" class="tags-name" maxlength="40" data-bind="value: name, attr: {'aria-label': $parent.t('NAME')}">
 				<span class="tags-key" data-bind="text: key, attr: {title: $parent.t('KEY_HINT')}"></span>

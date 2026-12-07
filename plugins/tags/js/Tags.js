@@ -270,13 +270,6 @@
 		}
 	}, true);
 
-	// a click outside an open colour palette closes it
-	document.addEventListener('click', event => {
-		if (!event.target.closest?.('.tags-color')) {
-			document.querySelectorAll('.tags-palette:not([style*="none"])').forEach(palette => ko.dataFor(palette)?.picker?.(false));
-		}
-	}, true);
-
 	// ---------- Settings → Tags ----------
 
 	class TagsSettings
@@ -285,7 +278,7 @@
 		{
 			ready();
 			this.t = t;
-			this.colors = COLORS;
+			this.colorOptions = COLORS.map(color => ({ value: color, label: t('COLOR_' + color.toUpperCase()) }));
 			this.rows = ko.observableArray([]);
 			this.found = ko.observableArray([]);
 			this.newName = ko.observable('');
@@ -308,21 +301,12 @@
 		row(tag)
 		{
 			const row = {
-				t,              // for the colours' names, inside their own foreach
 				key: tag.key,
 				name: ko.observable(tag.name),
 				color: ko.observable(tag.color),
 				menu: ko.observable(!!tag.menu),
-				list: ko.observable(!!tag.list),
-				picker: ko.observable(false)
+				list: ko.observable(!!tag.list)
 			};
-			// the colour: a dot that opens the palette (one open at a time)
-			row.togglePicker = () => {
-				const open = !row.picker();
-				this.rows().forEach(other => other.picker(false));
-				row.picker(open);
-			};
-			row.pick = color => { row.picker(false); row.color(color); };
 			['name', 'color', 'menu', 'list'].forEach(field => row[field].subscribe(() => this.save()));
 			return row;
 		}
@@ -365,33 +349,14 @@
 			this.save();
 		}
 
-		/** a row dragged by its handle: moves under the finger, saved when let go (touch and mouse alike) */
-		drag(row, event)
+		/** a row one place up (the order of the menu and of the email's menu) */
+		up(row)
 		{
-			const list = event.target.closest('.tags-table'), line = event.target.closest('.tags-line');
-			if (!list || !line) return;
-			event.preventDefault();
-			const start = this.rows().indexOf(row);
-			line.classList.add('dragging');
-			const move = ev => {
-					const lines = [...list.querySelectorAll('.tags-line')],
-						to = lines.filter(el => el !== line && el.getBoundingClientRect().top + el.offsetHeight / 2 < ev.clientY).length,
-						from = this.rows().indexOf(row);
-					if (to !== from) {
-						this.rows.splice(from, 1);
-						this.rows.splice(to, 0, row);
-					}
-				},
-				end = () => {
-					removeEventListener('pointermove', move);
-					removeEventListener('pointerup', end);
-					removeEventListener('pointercancel', end);
-					list.querySelector('.tags-line.dragging')?.classList.remove('dragging');
-					this.rows().indexOf(row) !== start && this.save();
-				};
-			addEventListener('pointermove', move);
-			addEventListener('pointerup', end);
-			addEventListener('pointercancel', end);
+			const at = this.rows().indexOf(row);
+			if (at > 0) {
+				this.rows.splice(at - 1, 2, row, this.rows()[at - 1]);
+				this.save();
+			}
 		}
 
 		remove(row)

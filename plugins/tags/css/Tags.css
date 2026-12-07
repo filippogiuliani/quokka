@@ -68,35 +68,26 @@
 
 /* Settings → Tags */
 .tags-settings .tags-intro { max-width: 680px; font-size: 13px; line-height: 1.5; opacity: .8; }
-/* not overflow: hidden, the palette of the last rows opens out of it */
+/* rounded, without overflow: hidden (a focused field shows its whole ring) */
 .tags-table { max-width: 680px; border: 1px solid var(--fm-line, rgba(128,128,128,.3)); border-radius: 12px; }
-.tags-head, .tags-line { display: grid; grid-template-columns: 18px 32px minmax(0, 1fr) 56px 56px 30px; align-items: center; gap: 6px; padding: 8px 10px 8px 4px; }
+.tags-head, .tags-line { display: grid; grid-template-columns: 24px 32px minmax(0, 1fr) 56px 56px 30px; align-items: center; gap: 6px; padding: 8px 10px 8px 4px; }
 .tags-head { font-size: 11.5px; font-weight: 600; line-height: 1.2; opacity: .65; }
 .tags-head span:nth-child(4), .tags-head span:nth-child(5) { text-align: center; }
 .tags-line { border-top: 1px solid var(--fm-line, rgba(128,128,128,.3)); }
-/* the handle to drag a row (six dots); the row being dragged lifted */
-.tags-drag { align-self: stretch; cursor: grab; touch-action: none; opacity: .45; background-color: currentColor;
-	--tags-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cg fill='black'%3E%3Ccircle cx='2.5' cy='3' r='1.5'/%3E%3Ccircle cx='7.5' cy='3' r='1.5'/%3E%3Ccircle cx='2.5' cy='8' r='1.5'/%3E%3Ccircle cx='7.5' cy='8' r='1.5'/%3E%3Ccircle cx='2.5' cy='13' r='1.5'/%3E%3Ccircle cx='7.5' cy='13' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
-	-webkit-mask: var(--tags-i) center / 10px 16px no-repeat; mask: var(--tags-i) center / 10px 16px no-repeat; }
-.tags-drag:hover { opacity: .8; }
-.tags-line.dragging { position: relative; z-index: 5; background: var(--fm-surface, #fff); box-shadow: 0 6px 18px rgba(15,23,42,.16); border-radius: 10px; }
-.tags-line.dragging .tags-drag { cursor: grabbing; }
+/* one place up; the first row has none (visibility keeps the column) */
+.tags-up { width: 24px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--fm-muted, #6b7280); cursor: pointer; }
+.tags-up:hover { background: var(--fm-surface-2, rgba(128,128,128,.12)); }
 .tags-name-cell { display: flex; flex-direction: column; min-width: 0; }
 .tags-line .tags-name { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; }
 /* the keyword on the emails, under the name (it cannot change: the emails keep it) */
 .tags-key { padding: 2px 0 0 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.3; opacity: .55;
 	overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the colour: a dot; its palette opens under it */
-.tags-color { position: relative; display: flex; }
-.tags-color-button { display: grid; place-items: center; width: 32px; height: 32px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
-.tags-color-button:hover, .tags-color-button[aria-expanded="true"] { border-color: var(--fm-line, rgba(128,128,128,.3)); background: var(--fm-surface-2, rgba(128,128,128,.08)); }
-.tags-color-button .dot { width: 16px; height: 16px; }
-.tags-palette { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; grid-template-columns: repeat(5, 32px); gap: 2px; padding: 6px;
-	background: var(--fm-surface, #fff); border: 1px solid var(--fm-line, rgba(128,128,128,.25)); border-radius: 12px; box-shadow: 0 10px 28px rgba(15,23,42,.16); }
-.tags-swatch { display: grid; place-items: center; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
-.tags-swatch:hover { background: var(--fm-surface-2, rgba(128,128,128,.12)); }
-.tags-swatch .dot { width: 18px; height: 18px; }
-.tags-swatch.on .dot { box-shadow: 0 0 0 2px var(--fm-surface, #fff), 0 0 0 4px var(--tag); }
+/* the colour: the browser's own list (names), shown closed as the colour's dot */
+.tags-settings select.tags-color { -webkit-appearance: none; appearance: none; width: 32px !important; height: 32px; margin: 0; padding: 0 !important;
+	border: 1px solid transparent !important; border-radius: 8px !important; color: transparent !important; cursor: pointer; box-shadow: none !important;
+	background: radial-gradient(circle, var(--tag) 7.5px, transparent 8px) center / 100% 100% no-repeat, transparent !important; }
+.tags-settings select.tags-color:hover, .tags-settings select.tags-color:focus { border-color: var(--fm-line, rgba(128,128,128,.3)) !important; }
+.tags-settings select.tags-color option { color: initial; }
 .tags-switch { display: flex; justify-content: center; margin: 0; cursor: pointer; }
 .tags-switch input { position: absolute; opacity: 0; pointer-events: none; }
 .tags-switch span { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #c7ccd4; transition: background .15s; }

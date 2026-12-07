@@ -27,7 +27,7 @@
 		"SEARCH": "Search or create a tag",
 		"CREATE": "Create “%NAME%”",
 		"STANDARD": "the standard tags (Important, Work…)",
-		"MOVE": "Drag to reorder",
+		"MOVE": "Move up",
 		"SEARCHING": "Tag «%TAG%» in %FOLDER%",
 		"SEARCH_CLOSE": "Clear the filter",
 		"KEY": "keyword",
