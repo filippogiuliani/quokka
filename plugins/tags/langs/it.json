@@ -1,0 +1,28 @@
+{
+	"TAGS": {
+		"TAB": "Tag",
+		"TITLE": "Tag",
+		"INTRO": "I tag sono etichette sulle email, visibili anche da altri programmi di posta (i tag di Thunderbird). Si mettono su un'email dal suo menu Tag, oppure li mette un filtro. Qui: nome, colore e dove vederli.",
+		"NAME": "Nome",
+		"IN_MENU": "Nel menu",
+		"IN_LIST": "Nella lista",
+		"COLOR": "Colore",
+		"COLOR_RED": "Rosso",
+		"COLOR_ORANGE": "Arancione",
+		"COLOR_YELLOW": "Giallo",
+		"COLOR_GREEN": "Verde",
+		"COLOR_TEAL": "Verde acqua",
+		"COLOR_BLUE": "Blu",
+		"COLOR_PURPLE": "Viola",
+		"COLOR_PINK": "Rosa",
+		"COLOR_GRAY": "Grigio",
+		"DELETE": "Togli dall'elenco (le email lo tengono)",
+		"NEW": "Nuovo tag",
+		"ADD": "Aggiungi",
+		"FOUND": "Presenti anche sulle email qui:",
+		"BUTTON": "Tag",
+		"MANAGE": "Gestisci i tag",
+		"SAVED": "Salvato",
+		"NOT_SAVED": "Non salvato"
+	}
+}

@@ -1,0 +1,32 @@
+<div class="form-horizontal tags-settings">
+	<div class="legend" data-bind="text: t('TAB')"></div>
+	<p class="tags-intro" data-bind="text: t('INTRO')"></p>
+	<div class="tags-table" data-bind="visible: rows().length">
+		<div class="tags-head">
+			<span></span><span data-bind="text: t('NAME')"></span><span data-bind="text: t('IN_MENU')"></span><span data-bind="text: t('IN_LIST')"></span><span></span>
+		</div>
+		<!-- ko foreach: rows -->
+		<div class="tags-line">
+			<span class="tags-colors">
+				<span class="dot" data-bind="css: 'tag-c-' + color()"></span>
+				<select data-bind="options: $parent.colors, value: color, optionsText: c => $parent.t('COLOR_' + c.toUpperCase()), attr: {'aria-label': $parent.t('COLOR')}"></select>
+			</span>
+			<input type="text" maxlength="40" data-bind="value: name, attr: {title: key}">
+			<label class="tags-switch"><input type="checkbox" data-bind="checked: menu"><span></span></label>
+			<label class="tags-switch"><input type="checkbox" data-bind="checked: list"><span></span></label>
+			<button type="button" class="btn btn-thin" data-bind="click: $parent.remove.bind($parent), attr: {title: $parent.t('DELETE')}">✕</button>
+		</div>
+		<!-- /ko -->
+	</div>
+	<form class="tags-add" data-bind="submit: add">
+		<input type="text" maxlength="40" data-bind="value: newName, attr: {placeholder: t('NEW')}">
+		<button type="submit" class="btn" data-bind="text: t('ADD')"></button>
+	</form>
+	<div class="tags-found" data-bind="visible: found().length">
+		<span data-bind="text: t('FOUND')"></span>
+		<!-- ko foreach: found -->
+		<button type="button" class="btn btn-thin" data-bind="click: $parent.adopt.bind($parent, $data), text: '+ ' + $data"></button>
+		<!-- /ko -->
+	</div>
+	<p class="tags-save" data-bind="text: message, css: {'tags-error': error}"></p>
+</div>

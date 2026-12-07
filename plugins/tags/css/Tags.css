@@ -1,0 +1,63 @@
+/* Tags: one colour each, the same everywhere (folder list, rows, the email, settings) */
+.tag-c-red    { --tag: light-dark(#dc2626, #f87171); --tag-soft: light-dark(#fde8e8, #3b1a1a); --tag-ink: light-dark(#b91c1c, #fca5a5); }
+.tag-c-orange { --tag: light-dark(#ea580c, #fb923c); --tag-soft: light-dark(#ffedd5, #3a2414); --tag-ink: light-dark(#c2410c, #fdba74); }
+.tag-c-yellow { --tag: light-dark(#ca8a04, #facc15); --tag-soft: light-dark(#fef9c3, #352e10); --tag-ink: light-dark(#854d0e, #fde047); }
+.tag-c-green  { --tag: light-dark(#16a34a, #4ade80); --tag-soft: light-dark(#dcfce7, #143222); --tag-ink: light-dark(#15803d, #86efac); }
+.tag-c-teal   { --tag: light-dark(#0d9488, #2dd4bf); --tag-soft: light-dark(#ccfbf1, #11302d); --tag-ink: light-dark(#0f766e, #5eead4); }
+.tag-c-blue   { --tag: light-dark(#2563eb, #60a5fa); --tag-soft: light-dark(#dbeafe, #172540); --tag-ink: light-dark(#1d4ed8, #93c5fd); }
+.tag-c-purple { --tag: light-dark(#7c3aed, #a78bfa); --tag-soft: light-dark(#ede9fe, #251d40); --tag-ink: light-dark(#6d28d9, #c4b5fd); }
+.tag-c-pink   { --tag: light-dark(#db2777, #f472b6); --tag-soft: light-dark(#fce7f3, #3a1a2a); --tag-ink: light-dark(#be185d, #f9a8d4); }
+.tag-c-gray   { --tag: light-dark(#6b7280, #9ca3af); --tag-soft: light-dark(#f1f3f6, #262a31); --tag-ink: light-dark(#374151, #d1d5db); }
+
+.tag-pill { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.7; white-space: nowrap;
+	background: var(--tag-soft); color: var(--tag-ink); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--tag); flex-shrink: 0; }
+
+/* the folder list (:where keeps these weak, for themes to restyle) */
+:where(.b-folders) .b-tags-title { padding: 10px 10px 2px; font-size: 11px; text-transform: uppercase; opacity: .7; }
+.b-folders .b-tags-list { list-style: none; margin: 0; padding: 0; }
+.b-folders .b-tags-list li > a { display: flex; align-items: center; gap: 10px; padding: 4px 10px; line-height: 1.6; color: var(--folders-color, #333); font-style: normal; opacity: 1; text-decoration: none; cursor: pointer; }
+.b-folders .b-tags-list li > a:hover { background-color: var(--folders-hover-bg-color, #333); color: var(--folders-hover-color, #eee); }
+.b-folders .b-tags-list li > a.selected { background-color: var(--folders-selected-bg-color, #333); color: var(--folders-selected-color, #eee); }
+
+/* a row */
+.messageListItem .tagsParent { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.messageListItem .tagsParent[hidden] { display: none; }
+
+/* an open email: this row in place of the core's */
+#V-MailMessageView .messageTags { display: none; }
+.tags-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.tags-row-pills { display: contents; }
+.tags-row-menu { position: relative; }
+.tags-row-button::before { content: "🏷 "; }
+.tags-menu { position: absolute; z-index: 20; top: 100%; left: 0; min-width: 220px; margin-top: 4px; padding: 6px;
+	background: var(--dropdown-menu-bg-color, #fff); color: var(--dropdown-menu-color, inherit);
+	border: 1px solid var(--border-color, rgba(128,128,128,.3)); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.tags-menu label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.tags-menu label:hover { background: rgba(128,128,128,.12); }
+.tags-menu label input { margin: 0; }
+.tags-menu form { margin: 6px 0 0; padding-top: 6px; border-top: 1px solid var(--border-color, rgba(128,128,128,.3)); }
+.tags-menu form input { width: 100%; box-sizing: border-box; }
+.tags-menu > a { display: block; padding: 6px 8px; }
+
+/* Settings → Tags */
+.tags-settings .tags-intro { max-width: 620px; font-size: 13px; line-height: 1.5; opacity: .8; }
+.tags-table { max-width: 620px; border: 1px solid var(--border-color, rgba(128,128,128,.3)); border-radius: 12px; overflow: hidden; }
+.tags-head, .tags-line { display: grid; grid-template-columns: 150px 1fr 90px 90px 40px; align-items: center; gap: 10px; padding: 8px 12px; }
+.tags-head { font-size: 12px; font-weight: 600; opacity: .7; }
+.tags-head span:nth-child(3), .tags-head span:nth-child(4) { text-align: center; }
+.tags-line { border-top: 1px solid var(--border-color, rgba(128,128,128,.3)); }
+.tags-line input[type=text] { width: 100%; box-sizing: border-box; margin: 0; }
+.tags-colors { display: flex; align-items: center; gap: 8px; }
+.tags-colors select { width: auto; margin: 0; }
+.tags-switch { display: flex; justify-content: center; margin: 0; cursor: pointer; }
+.tags-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.tags-switch span { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #c7ccd4; transition: background .15s; }
+.tags-switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.tags-switch input:checked + span { background: #16a34a; }
+.tags-switch input:checked + span::after { transform: translateX(16px); }
+.tags-add { display: flex; gap: 8px; max-width: 620px; margin: 12px 0 0; }
+.tags-add input { flex: 1; margin: 0; }
+.tags-found { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 620px; margin-top: 12px; font-size: 13px; }
+.tags-save { min-height: 1.4em; margin-top: 10px; font-size: 13px; opacity: .8; }
+.tags-error { color: #c0392b; }

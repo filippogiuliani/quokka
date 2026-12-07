@@ -1,0 +1,229 @@
+/**
+ * Tags in the interface (index.php says what a tag is). Added to SnappyMail's own views from outside:
+ *  - MailFolderList: a «Tags» section under the folders
+ *  - MailMessageList: each row's tags
+ *  - MailMessageView: the email's tags and a menu to put or take them (in place of the core's «Tags» row)
+ *  - Settings → Tags
+ */
+(rl => { if (rl) {
+
+	const COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'],
+		t = key => rl.i18n('TAGS/' + key),
+		tags = ko.observableArray(rl.settings.get('Tags') || []),
+		byKey = ko.computed(() => new Map(tags().map(tag => [tag.key.toLowerCase(), tag]))),
+		// the email's tags, in the order of the list (flags are lowercase in SnappyMail)
+		tagsOf = flags => {
+			const set = new Set((flags || []).map(flag => String(flag).toLowerCase()));
+			return tags().filter(tag => set.has(tag.key.toLowerCase()));
+		},
+		// a name → a keyword: what Thunderbird does (lowercase, no spaces), letters without accents
+		keyOf = name => name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+			.replace(/[^a-z0-9_.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64),
+		pill = tag => {
+			const el = document.createElement('span');
+			el.className = 'tag-pill tag-c-' + tag.color;
+			el.textContent = tag.name;
+			return el;
+		},
+
+		// ---------- the folder you are in, and a tag's link in it ----------
+
+		currentFolder = () => {
+			const find = list => {
+				for (const folder of list || []) {
+					if (folder.selected?.()) return folder;
+					const sub = find(folder.subFolders?.());
+					if (sub) return sub;
+				}
+			};
+			return find(rl.app.folderList()) || (rl.app.folderList() || []).find(folder => folder.isInbox());
+		},
+		search = tag => 'keyword=' + tag.key,
+		href = tag => '#/mailbox/' + (currentFolder()?.fullNameHash || 'INBOX') + '/' + encodeURI(search(tag)),
+
+		save = list => new Promise((resolve, reject) => rl.pluginRemoteRequest((iError, oData) => {
+			const saved = oData?.Result?.tags;
+			if (iError || !saved) return reject(new Error(t('NOT_SAVED')));
+			tags(saved);
+			resolve(saved);
+		}, 'TagsSave', { tags: list })),
+
+		/** put or take one tag on an email (and on its copies in the list) */
+		setTag = (message, key, on) => rl.app.Remote.request('MessageSetKeyword', iError => {
+			if (iError) return;
+			const lower = key.toLowerCase(),
+				update = item => {
+					const flags = item.flags().filter(flag => flag !== lower);
+					on && flags.push(lower);
+					item.flags(flags);
+				};
+			update(message);
+			rl.app.messageList().forEach(item => item !== message && item.folder === message.folder && item.uid == message.uid && update(item));
+		}, { folder: message.folder, uids: message.uid, keyword: key, setAction: on ? 1 : 0 }),
+
+		inject = (templateId, callback) => {
+			const template = document.getElementById(templateId);
+			template?.content && callback(template.content);
+		};
+
+	// <div data-bind="tagPills: flags">: the email's tags, coloured
+	// (tagPillsInList: only the tags to show in the message list)
+	const pills = inList => ({
+		update: (element, fValueAccessor) => {
+			const list = tagsOf(ko.unwrap(fValueAccessor())).filter(tag => !inList || tag.list);
+			byKey();      // depends on the list too (a renamed tag)
+			element.replaceChildren(...list.map(pill));
+			element.hidden = !list.length;
+		}
+	});
+	ko.bindingHandlers.tagPills = pills(false);
+	ko.bindingHandlers.tagPillsInList = pills(true);
+
+	// ---------- the templates, before any view uses them ----------
+
+	inject('MailFolderList', content => content.querySelector('.b-content')?.append(Element.fromHTML(
+		`<div class="b-tags" data-bind="visible: menuTags().length">
+			<div class="b-tags-title" data-bind="text: menuTagsTitle"></div>
+			<ul class="b-tags-list" data-bind="foreach: menuTags">
+				<li><a data-bind="attr: {href: href}, css: {selected: selected}">
+					<span class="dot" data-bind="css: 'tag-c-' + color"></span><span data-bind="text: name"></span>
+				</a></li>
+			</ul>
+		</div>`)));
+
+	inject('MailMessageList', content => content.querySelectorAll('.messageListItem').forEach(row =>
+		(row.querySelector('.previewParent') || row.querySelector('.subjectParent'))?.after(
+			Element.fromHTML('<div class="tagsParent" data-bind="tagPillsInList: flags"></div>'))));
+
+	inject('MailMessageView', content => content.querySelector('.messageTags')?.before(Element.fromHTML(
+		`<div class="tags-row" data-bind="visible: tagsAllowed">
+			<span class="tags-row-pills" data-bind="tagPills: message()?.flags"></span>
+			<span class="tags-row-menu">
+				<button type="button" class="btn btn-thin tags-row-button" data-bind="click: tagsMenuToggle, text: tagsAddLabel"></button>
+				<div class="tags-menu" data-bind="visible: tagsMenuOpen">
+					<!-- ko foreach: tagsChoices -->
+					<label><input type="checkbox" data-bind="checked: on"><span class="dot" data-bind="css: 'tag-c-' + color"></span><span data-bind="text: name"></span></label>
+					<!-- /ko -->
+					<form data-bind="submit: tagsNew"><input type="text" data-bind="value: tagsNewName, attr: {placeholder: tagsNewLabel}"></form>
+					<a href="#/settings/tags" data-bind="text: tagsManageLabel, click: tagsMenuClose"></a>
+				</div>
+			</span>
+		</div>`)));
+
+	// ---------- what those templates use, on their views ----------
+
+	addEventListener('rl-view-model.create', event => {
+		const view = event.detail;
+		switch (view.viewModelTemplateID) {
+			case 'MailFolderList':
+				view.menuTagsTitle = t('TITLE');
+				view.menuTags = ko.computed(() => tags().filter(tag => tag.menu).map(tag => ({
+					...tag,
+					href: ko.computed(() => href(tag)),
+					selected: ko.computed(() => (rl.app.messageList.listSearch() || '') === search(tag))
+				})));
+				break;
+
+			case 'MailMessageView':
+				view.tagsAddLabel = t('BUTTON');
+				view.tagsNewLabel = t('NEW');
+				view.tagsManageLabel = t('MANAGE');
+				view.tagsMenuOpen = ko.observable(false);
+				view.tagsNewName = ko.observable('');
+				view.tagsMenuToggle = () => view.tagsMenuOpen(!view.tagsMenuOpen());
+				view.tagsMenuClose = () => { view.tagsMenuOpen(false); return true; };
+				view.tagsChoices = ko.computed(() => {
+					const message = view.message(), flags = message?.flags() || [];
+					return message ? tags().map(tag => ({
+						...tag,
+						on: ko.computed({
+							read: () => flags.includes(tag.key.toLowerCase()),
+							write: on => setTag(message, tag.key, on)
+						})
+					})) : [];
+				});
+				view.tagsNew = () => {
+					const message = view.message(), name = view.tagsNewName().trim(), key = keyOf(name);
+					if (!message || !key) return;
+					view.tagsNewName('');
+					const known = byKey().get(key);
+					(known ? Promise.resolve() : save(tags().concat([{ key, name, color: COLORS[tags().length % COLORS.length], menu: true, list: true }])))
+						.then(() => setTag(message, known?.key || key, true), () => {});
+				};
+				view.message.subscribe(() => view.tagsMenuOpen(false));
+				break;
+		}
+	});
+
+	// ---------- Settings → Tags ----------
+
+	class TagsSettings
+	{
+		constructor()
+		{
+			this.t = t;
+			this.colors = COLORS;
+			this.rows = ko.observableArray([]);
+			this.found = ko.observableArray([]);
+			this.newName = ko.observable('');
+			this.message = ko.observable('');
+			this.error = ko.observable(false);
+		}
+
+		row(tag)
+		{
+			const row = {
+				key: tag.key,
+				name: ko.observable(tag.name),
+				color: ko.observable(tag.color),
+				menu: ko.observable(!!tag.menu),
+				list: ko.observable(!!tag.list)
+			};
+			['name', 'color', 'menu', 'list'].forEach(field => row[field].subscribe(() => this.save()));
+			return row;
+		}
+
+		onShow()
+		{
+			this.rows(tags().map(tag => this.row(tag)));
+			this.message('');
+			// keywords already on emails here, not in the list: offered (Thunderbird's, a rule's, another webmail's)
+			const known = byKey(), folder = currentFolder();
+			this.found((folder?.optionalTags?.() || [])
+				// not system or other plugins' markers ($…, mailbox:…, the snooze plugin's Snoozed…)
+				.filter(key => /^[\p{L}\p{N}_.-]+$/u.test(key) && !/^snoozed/i.test(key) && !known.has(key.toLowerCase())));
+		}
+
+		save()
+		{
+			save(this.rows().map(row => ({ key: row.key, name: row.name(), color: row.color(), menu: row.menu(), list: row.list() })))
+				.then(() => { this.error(false); this.message(t('SAVED')); },
+					error => { this.error(true); this.message(error.message); });
+		}
+
+		add()
+		{
+			const name = this.newName().trim(), key = keyOf(name);
+			if (!key || byKey().has(key)) return;
+			this.newName('');
+			this.rows.push(this.row({ key, name, color: COLORS[this.rows().length % COLORS.length], menu: true, list: true }));
+			this.save();
+		}
+
+		adopt(key)
+		{
+			this.found.remove(key);
+			this.rows.push(this.row({ key, name: key, color: 'gray', menu: true, list: true }));
+			this.save();
+		}
+
+		remove(row)
+		{
+			this.rows.remove(row);
+			this.save();
+		}
+	}
+
+	rl.addSettingsViewModel(TagsSettings, 'TagsSettingsTab', 'TAGS/TAB', 'tags');
+
+}})(window.rl);

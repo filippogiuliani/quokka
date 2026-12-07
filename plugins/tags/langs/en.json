@@ -1,0 +1,28 @@
+{
+	"TAGS": {
+		"TAB": "Tags",
+		"TITLE": "Tags",
+		"INTRO": "Tags are labels on emails, also seen by other mail apps (Thunderbird's tags). Put them on an email from its Tags menu, or let a filter put them. Here: their names and colours, and where you see them.",
+		"NAME": "Name",
+		"IN_MENU": "In the menu",
+		"IN_LIST": "In the list",
+		"COLOR": "Colour",
+		"COLOR_RED": "Red",
+		"COLOR_ORANGE": "Orange",
+		"COLOR_YELLOW": "Yellow",
+		"COLOR_GREEN": "Green",
+		"COLOR_TEAL": "Teal",
+		"COLOR_BLUE": "Blue",
+		"COLOR_PURPLE": "Purple",
+		"COLOR_PINK": "Pink",
+		"COLOR_GRAY": "Grey",
+		"DELETE": "Remove from the list (emails keep it)",
+		"NEW": "New tag",
+		"ADD": "Add",
+		"FOUND": "Also on emails here:",
+		"BUTTON": "Tags",
+		"MANAGE": "Manage tags",
+		"SAVED": "Saved",
+		"NOT_SAVED": "Not saved"
+	}
+}
