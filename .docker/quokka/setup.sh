@@ -37,7 +37,12 @@ fi
 
 # key = value inside one [section] of application.ini
 set_ini() {
-    sed -i "/^\[$1\]/,/^\[/ s|^$2 = .*|$2 = $3|" "$INI"
+    if sed -n "/^\[$1\]/,/^\[/p" "$INI" | grep -q "^$2 = "; then
+        sed -i "/^\[$1\]/,/^\[/ s|^$2 = .*|$2 = $3|" "$INI"
+    else
+        # a key the installed application.ini does not have yet (a newer SnappyMail option): added under its section
+        sed -i "/^\[$1\]/a $2 = $3" "$INI"
+    fi
 }
 
 echo "[INFO] Quokka: title, theme and language"
@@ -71,6 +76,8 @@ set_ini contacts enable 'On'
 set_ini contacts type '"sqlite"'
 set_ini contacts allow_sync 'Off'
 set_ini defaults contacts_autosave 'On'
+# a preview line in the list also for mailboxes whose server has no PREVIEW (RFC 8970), e.g. the provider's ones
+set_ini imap message_list_force_preview 'On'
 # the list grouped by day ("Oggi", "Ieri"), no checkboxes (they can be turned on in Settings)
 set_ini defaults mail_list_grouped 'On'
 set_ini defaults view_use_checkboxes 'Off'
