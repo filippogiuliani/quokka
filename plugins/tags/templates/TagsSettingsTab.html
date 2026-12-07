@@ -7,7 +7,7 @@
 		</div>
 		<!-- ko foreach: rows -->
 		<div class="tags-line">
-			<button type="button" class="tags-up" data-bind="click: () => $parent.up($data), visible: $index() > 0, attr: {title: $parent.t('MOVE'), 'aria-label': $parent.t('MOVE')}">↑</button>
+			<button type="button" class="tags-up" data-bind="click: () => $parent.up($data), style: {visibility: $index() ? 'visible' : 'hidden'}, attr: {title: $parent.t('MOVE'), 'aria-label': $parent.t('MOVE')}">↑</button>
 			<select class="tags-color" data-bind="options: $parent.colorOptions, optionsText: 'label', optionsValue: 'value', value: color,
 				css: 'tag-c-' + color(), attr: {title: $parent.t('COLOR'), 'aria-label': $parent.t('COLOR')}"></select>
 			<span class="tags-name-cell">

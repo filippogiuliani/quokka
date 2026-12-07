@@ -74,7 +74,7 @@
 .tags-head { font-size: 11.5px; font-weight: 600; line-height: 1.2; opacity: .65; }
 .tags-head span:nth-child(4), .tags-head span:nth-child(5) { text-align: center; }
 .tags-line { border-top: 1px solid var(--fm-line, rgba(128,128,128,.3)); }
-/* one place up; the first row has none (visibility keeps the column) */
+/* one place up; on the first row hidden, its column kept */
 .tags-up { width: 24px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--fm-muted, #6b7280); cursor: pointer; }
 .tags-up:hover { background: var(--fm-surface-2, rgba(128,128,128,.12)); }
 .tags-name-cell { display: flex; flex-direction: column; min-width: 0; }
@@ -84,7 +84,7 @@
 	overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the colour: the browser's own list (names), shown closed as the colour's dot */
 .tags-settings select.tags-color { -webkit-appearance: none; appearance: none; width: 32px !important; height: 32px; margin: 0; padding: 0 !important;
-	border: 1px solid transparent !important; border-radius: 8px !important; color: transparent !important; cursor: pointer; box-shadow: none !important;
+	border: 1px solid transparent !important; border-radius: 8px !important; color: transparent !important; text-indent: 64px; overflow: hidden; white-space: nowrap; cursor: pointer; box-shadow: none !important;
 	background: radial-gradient(circle, var(--tag) 7.5px, transparent 8px) center / 100% 100% no-repeat, transparent !important; }
 .tags-settings select.tags-color:hover, .tags-settings select.tags-color:focus { border-color: var(--fm-line, rgba(128,128,128,.3)) !important; }
 .tags-settings select.tags-color option { color: initial; }
