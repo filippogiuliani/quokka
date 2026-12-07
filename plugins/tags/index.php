@@ -61,9 +61,20 @@ class TagsPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aLabels['tags'] = \array_map(fn($aTag) => array('key' => $aTag['key'], 'name' => $aTag['name']), $this->tags());
 	}
 
+	/** Never saved yet: Thunderbird's five tags, the ones SnappyMail already offers (named by its translations) */
+	const STANDARD = array(
+		array('key' => '$label1', 'color' => 'red'),
+		array('key' => '$label2', 'color' => 'orange'),
+		array('key' => '$label3', 'color' => 'green'),
+		array('key' => '$label4', 'color' => 'blue'),
+		array('key' => '$label5', 'color' => 'purple')
+	);
+
 	private function tags() : array
 	{
-		return $this->clean((array) ($this->getUserSettings()['tags'] ?? array()));
+		$aSettings = $this->getUserSettings();
+		return $this->clean(isset($aSettings['tags']) ? (array) $aSettings['tags']
+			: \array_map(fn($aTag) => $aTag + array('name' => '', 'menu' => true, 'list' => true), self::STANDARD));
 	}
 
 	private function clean(array $aTags) : array
@@ -83,7 +94,7 @@ class TagsPlugin extends \RainLoop\Plugins\AbstractPlugin
 			$sColor = (string) ($aTag['color'] ?? '');
 			$aOut[\strtolower($sKey)] = array(
 				'key' => $sKey,
-				'name' => \mb_substr('' === $sName ? $sKey : $sName, 0, 40),
+				'name' => \mb_substr($sName, 0, 40),   // '' : the translation of MESSAGE_TAGS/<key> (Tags.js)
 				'color' => \in_array($sColor, self::COLORS, true) ? $sColor : 'gray',
 				'menu' => !empty($aTag['menu']),
 				'list' => !empty($aTag['list'])

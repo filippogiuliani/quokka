@@ -9,7 +9,13 @@
 
 	const COLORS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'],
 		t = key => rl.i18n('TAGS/' + key),
-		tags = ko.observableArray(rl.settings.get('Tags') || []),
+		// a tag without a name of its own (Thunderbird's $label1…5) is named by SnappyMail's MESSAGE_TAGS translation
+		standardName = key => {
+			const name = rl.i18n('MESSAGE_TAGS/' + key.toLowerCase());
+			return name.startsWith('MESSAGE_TAGS/') ? '' : name;
+		},
+		named = list => list.map(tag => ({ ...tag, name: tag.name || standardName(tag.key) || tag.key })),
+		tags = ko.observableArray(named(rl.settings.get('Tags') || [])),
 		byKey = ko.computed(() => new Map(tags().map(tag => [tag.key.toLowerCase(), tag]))),
 		// the email's tags, in the order of the list (flags are lowercase in SnappyMail)
 		tagsOf = flags => {
@@ -44,7 +50,7 @@
 		save = list => new Promise((resolve, reject) => rl.pluginRemoteRequest((iError, oData) => {
 			const saved = oData?.Result?.tags;
 			if (iError || !saved) return reject(new Error(t('NOT_SAVED')));
-			tags(saved);
+			tags(named(saved));
 			resolve(saved);
 		}, 'TagsSave', { tags: list })),
 
@@ -196,7 +202,7 @@
 
 		save()
 		{
-			save(this.rows().map(row => ({ key: row.key, name: row.name(), color: row.color(), menu: row.menu(), list: row.list() })))
+			save(this.rows().map(row => ({ key: row.key, name: row.name() === standardName(row.key) ? '' : row.name(), color: row.color(), menu: row.menu(), list: row.list() })))
 				.then(() => { this.error(false); this.message(t('SAVED')); },
 					error => { this.error(true); this.message(error.message); });
 		}
