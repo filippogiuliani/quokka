@@ -222,6 +222,14 @@
 		}
 	});
 
+	// On a phone a folder closes the column, so the list shows: a tag does the same (SnappyMail's own button, the
+	// list's toggleLeft, after the route changed, and only if nothing else closed it already)
+	document.addEventListener('click', event => {
+		const html = document.documentElement;
+		event.target.closest?.('.b-tags-list a') && html.classList.contains('rl-mobile') && setTimeout(() =>
+			html.classList.contains('rl-left-panel-disabled') || document.querySelector('#V-MailMessageList .toggleLeft')?.click());
+	});
+
 	// a click outside the open tags menu closes it
 	document.addEventListener('click', event => {
 		const open = document.querySelector('.tags-menu:not([style*="none"])');

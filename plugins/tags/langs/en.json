@@ -27,5 +27,21 @@
 		"SEARCH": "Search or create a tag",
 		"CREATE": "Create “%NAME%”",
 		"STANDARD": "the standard tags (Important, Work…)"
+	},
+	"MESSAGE_TAGS": {
+		"bills": "Bills",
+		"school": "School",
+		"bank": "Bank",
+		"shipping": "Shipping",
+		"account": "Accounts",
+		"social": "Social",
+		"promotions": "Promotions",
+		"work": "Work",
+		"family": "Family",
+		"travel": "Travel",
+		"health": "Health",
+		"home": "Home",
+		"receipts": "Receipts",
+		"newsletters": "Newsletters"
 	}
 }
