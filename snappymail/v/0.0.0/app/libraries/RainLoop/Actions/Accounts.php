@@ -216,8 +216,7 @@ trait Accounts
 			'HideDeleted' => true,
 			'ShowUnreadCount' => false,
 			'UnhideKolabFolders' => false,
-			// Quokka: by default new emails show up within a minute (upstream: 15)
-			'CheckMailInterval' => \max(1, $minRefreshInterval)
+			'CheckMailInterval' => \max(15, $minRefreshInterval)
 		];
 		$oSettingsLocal = $this->SettingsProvider(true)->Load($oAccount);
 		if ($oSettingsLocal instanceof \RainLoop\Settings) {
@@ -338,17 +337,7 @@ trait Accounts
 	public function DoAccountsAndIdentities(): array
 	{
 		// https://github.com/the-djmaze/snappymail/issues/571
-		// The main account is labelled with the name of its own main identity
-		// (read from the main account, not from the one currently open)
-		$sMainName = '';
-		foreach ($this->IdentitiesProvider()->GetIdentities($this->getMainAccountFromToken(), false) as $oIdentity) {
-			if ($oIdentity->IsAccountIdentities()) {
-				$sMainName = $oIdentity->Name();
-				break;
-			}
-		}
 		return $this->DefaultResponse(array(
-			'mainIdentityName' => $sMainName,
 			'Accounts' => \array_values(\array_map(function($value){
 					return [
 						'email' => IDN::emailToUtf8($value['email'] ?? $value[1]),
