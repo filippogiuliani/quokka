@@ -173,8 +173,8 @@
 				cond = c => {
 					const item = { field: ko.observable(c.field), header: ko.observable(c.header || ''), op: ko.observable(c.op),
 						value: ko.observable(c.value || '') };
-					item.ops = ko.computed(() => opsOf(item.field()));
-					item.field.subscribe(() => item.ops().includes(item.op()) || item.op(item.ops()[0]));
+					item.ops = ko.computed(() => opsOf(item.field()).map(op => ({ value: op, label: t('OP_' + op.toUpperCase()) })));
+					item.field.subscribe(() => item.ops().some(op => op.value === item.op()) || item.op(item.ops()[0].value));
 					return item;
 				},
 				editor = {
@@ -185,7 +185,8 @@
 					conds: ko.observableArray((source.conds || []).map(cond)),
 					folderOn: ko.observable(!!source.folder),
 					folder: ko.observable(source.folder || ''),
-					folders: folders(),
+					folders: [{ value: '', label: '—' }].concat(folders()),
+					fieldOptions: FIELDS.map(field => ({ value: field, label: t('FIELD_' + field.toUpperCase()) })),
 					star: ko.observable(!!source.star),
 					read: ko.observable(!!source.read),
 					tags: ko.observableArray((source.tags || []).slice()),

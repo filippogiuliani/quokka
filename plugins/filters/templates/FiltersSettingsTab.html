@@ -76,7 +76,7 @@
 
 	<!-- the rule's window -->
 	<!-- ko with: editing -->
-	<div class="filters-modal" data-bind="click: (vm, event) => event.target === event.currentTarget && cancel()">
+	<div class="filters-modal" data-bind="click: (vm, event) => (event.target === event.currentTarget && cancel(), true)">
 		<div class="filters-dialog" role="dialog" aria-modal="true">
 			<header><h4 data-bind="text: title"></h4><button type="button" class="filters-close" data-bind="click: cancel, attr: {'aria-label': t('CANCEL')}">✕</button></header>
 			<div class="filters-dialog-body">
@@ -88,13 +88,9 @@
 				</div>
 				<!-- ko foreach: conds -->
 				<div class="filters-cond" data-bind="css: {'with-header': 'header' === field()}">
-					<select data-bind="value: field, foreach: $root.fields">
-						<option data-bind="value: $data, text: $parents[1].t('FIELD_' + $data.toUpperCase())"></option>
-					</select>
+					<select data-bind="options: $parent.fieldOptions, optionsText: 'label', optionsValue: 'value', value: field"></select>
 					<input type="text" class="filters-header-name" placeholder="X-Mailer" data-bind="visible: 'header' === field(), textInput: header">
-					<select data-bind="value: op, foreach: ops">
-						<option data-bind="value: $data, text: $parents[1].t('OP_' + $data.toUpperCase())"></option>
-					</select>
+					<select data-bind="options: ops, optionsText: 'label', optionsValue: 'value', value: op"></select>
 					<input type="text" class="filters-value" data-bind="textInput: value, attr: {placeholder: 'size' === field() ? '20M' : ''}">
 					<button type="button" class="filters-icon-btn" data-bind="click: () => $parent.removeCond($data), visible: $parent.conds().length > 1, attr: {'aria-label': $parent.t('DELETE')}">✕</button>
 				</div>
@@ -104,9 +100,7 @@
 				<div class="filters-label" data-bind="text: t('THEN')"></div>
 				<div class="filters-action">
 					<label><input type="checkbox" data-bind="checked: folderOn"> <span data-bind="text: t('ACT_MOVE')"></span></label>
-					<select data-bind="value: folder, foreach: folders">
-						<option data-bind="value: value, text: label"></option>
-					</select>
+					<select data-bind="options: folders, optionsText: 'label', optionsValue: 'value', value: folder"></select>
 				</div>
 				<label class="filters-action"><input type="checkbox" data-bind="checked: star"> <span data-bind="text: t('ACT_STAR')"></span></label>
 				<label class="filters-action"><input type="checkbox" data-bind="checked: read"> <span data-bind="text: t('ACT_READ')"></span></label>
@@ -146,7 +140,7 @@
 
 	<!-- the automatic reply's window -->
 	<!-- ko with: vacEditing -->
-	<div class="filters-modal" data-bind="click: (vm, event) => event.target === event.currentTarget && cancel()">
+	<div class="filters-modal" data-bind="click: (vm, event) => (event.target === event.currentTarget && cancel(), true)">
 		<div class="filters-dialog" role="dialog" aria-modal="true">
 			<header><h4 data-bind="text: t('VACATION')"></h4><button type="button" class="filters-close" data-bind="click: cancel, attr: {'aria-label': t('CANCEL')}">✕</button></header>
 			<div class="filters-dialog-body">
