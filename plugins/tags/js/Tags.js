@@ -17,7 +17,9 @@
 		STANDARD = ['$label1', '$label2', '$label3', '$label4', '$label5'],
 		STANDARD_COLORS = ['red', 'orange', 'green', 'blue', 'purple'],
 		// the saved list, named, and Thunderbird's five always there (after it, when the list does not have them)
-		named = list => list.map(tag => ({ ...tag, name: tag.name || standardName(tag.key) || tag.key })).concat(
+		// a name that is only the keyword ("Promotions" for promotions, as an adopted keyword got) is no name of its own
+		ownName = tag => tag.name && tag.name.toLowerCase() !== tag.key.toLowerCase() ? tag.name : '',
+		named = list => list.map(tag => ({ ...tag, name: ownName(tag) || standardName(tag.key) || foundName(tag.key) })).concat(
 			STANDARD.filter(key => !list.some(tag => tag.key.toLowerCase() === key)).map(key => ({
 				key, name: standardName(key) || key, color: STANDARD_COLORS[STANDARD.indexOf(key)], menu: true, list: true }))),
 		// a keyword found on emails, not in the list: its translation, or itself with a capital
@@ -304,7 +306,7 @@
 
 		save()
 		{
-			save(this.rows().map(row => ({ key: row.key, name: row.name() === standardName(row.key) ? '' : row.name(), color: row.color(), menu: row.menu(), list: row.list() })))
+			save(this.rows().map(row => ({ key: row.key, name: row.name() === standardName(row.key) || row.name() === foundName(row.key) ? '' : row.name(), color: row.color(), menu: row.menu(), list: row.list() })))
 				.then(() => { this.error(false); this.message(t('SAVED')); },
 					error => { this.error(true); this.message(error.message); });
 		}
