@@ -16,22 +16,24 @@
 		// the tags (plugins/tags), named and coloured; none without that plugin
 		tagList = () => rl.tags?.list() || [],
 		tagOf = key => tagList().find(tag => tag.key.toLowerCase() === key.toLowerCase()) || { key, name: key, color: 'gray' },
-		// the folders a rule can move to (not INBOX), subfolders indented
+		// the folders a rule can move to (not INBOX), a subfolder with its path (Lavoro / Clienti)
 		folders = () => {
-			const out = [], walk = (list, depth) => (list || []).forEach(folder => {
-				folder.selectable() && !folder.isInbox() && out.push({ value: folder.fullName,
-					label: ' '.repeat(depth) + (folder.localName?.() || folder.name()) });
-				walk(folder.subFolders?.(), depth + 1);
+			const out = [], walk = (list, path) => (list || []).forEach(folder => {
+				const name = (path ? path + ' / ' : '') + (folder.localName?.() || folder.name());
+				folder.selectable() && !folder.isInbox() && out.push({ value: folder.fullName, label: name });
+				walk(folder.subFolders?.(), name);
 			});
-			walk(rl.app.folderList(), 0);
+			walk(rl.app.folderList(), '');
 			return out;
 		},
-		folderName = fullName => folders().find(folder => folder.value === fullName)?.label.trim() || fullName,
+		folderName = fullName => folders().find(folder => folder.value === fullName)?.label || fullName,
 		request = (action, params) => new Promise(resolve => rl.pluginRemoteRequest((iError, oData) =>
 			resolve(iError || !oData?.Result ? { error: 'sieve' } : oData.Result), action, params || {})),
 		errorText = result => 'invalid' === result.error ? t('ERROR_' + String(result.field || '').toUpperCase())
-			: 'server' === result.error ? t('ERROR_SERVER', { MESSAGE: result.message || '' })
+			: 'server' === result.error ? t('ERROR_SERVER', { MESSAGE: serverText(result.message) })
 			: t('ERROR_SIEVE'),
+		// the server's words without its "NO" and its temporary file's name
+		serverText = message => String(message || '').replace(/^NO\s+/, '').replace(/\S+\.tmp: /g, '').trim(),
 		el = (tag, className, text) => {
 			const node = document.createElement(tag);
 			className && (node.className = className);
@@ -251,7 +253,7 @@
 		{
 			const vac = this.vacation(), editor = {
 				t,
-				on: ko.observable(true === on || !!vac.on),
+				on: ko.observable(true === on || !!vac.on || !(vac.text || '').trim()),
 				start: ko.observable(vac.start || ''),
 				end: ko.observable(vac.end || ''),
 				name: ko.observable(vac.name || rl.app?.accounts?.()?.[0]?.name || ''),
@@ -271,12 +273,12 @@
 		check()
 		{
 			request('FiltersCheck', { own: this.own() }).then(result => this.ownCheck(result.error
-				? { ok: false, message: t('ERROR_SIEVE') } : { ok: !!result.ok, message: result.ok ? t('SYNTAX_OK') : result.message }));
+				? { ok: false, message: t('ERROR_SIEVE') } : { ok: !!result.ok, message: result.ok ? t('SYNTAX_OK') : serverText(result.message) }));
 		}
 
 		saveOwn()
 		{
-			this.save({ own: this.own() }).then(result => result.error || this.ownCheck({ ok: true, message: t('SAVED') }));
+			this.save({ own: this.own() });
 		}
 
 		// ---------- import, export ----------
