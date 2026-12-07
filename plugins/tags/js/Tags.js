@@ -231,6 +231,13 @@
 		}
 	}, true);
 
+	// a click outside an open colour palette closes it
+	document.addEventListener('click', event => {
+		if (!event.target.closest?.('.tags-color')) {
+			document.querySelectorAll('.tags-palette:not([style*="none"])').forEach(palette => ko.dataFor(palette)?.picker?.(false));
+		}
+	}, true);
+
 	// ---------- Settings → Tags ----------
 
 	class TagsSettings
@@ -264,8 +271,16 @@
 				name: ko.observable(tag.name),
 				color: ko.observable(tag.color),
 				menu: ko.observable(!!tag.menu),
-				list: ko.observable(!!tag.list)
+				list: ko.observable(!!tag.list),
+				picker: ko.observable(false)
 			};
+			// the colour: a dot that opens the palette (one open at a time)
+			row.togglePicker = () => {
+				const open = !row.picker();
+				this.rows().forEach(other => other.picker(false));
+				row.picker(open);
+			};
+			row.pick = color => { row.picker(false); row.color(color); };
 			['name', 'color', 'menu', 'list'].forEach(field => row[field].subscribe(() => this.save()));
 			return row;
 		}
