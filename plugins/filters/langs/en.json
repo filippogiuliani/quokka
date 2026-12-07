@@ -105,6 +105,11 @@
 		"ERROR_DATE": "A date is not valid.",
 		"ERROR_VACATION": "The automatic reply is not valid.",
 		"ERROR_SERVER": "The mail server refused it: %MESSAGE%",
-		"ERROR_SIEVE": "Not saved: the mail server does not answer."
+		"ERROR_SIEVE": "Not saved: the mail server does not answer.",
+		"ALL_ON": "Filters on",
+		"ALL_OFF": "Filters off",
+		"ALL_RUNNING": "The server applies them to every email that arrives.",
+		"ALL_OFF_HINT": "No script runs on the server: the rules and the automatic reply are kept, not applied.",
+		"ALL_EMPTY": "Nothing to apply yet: no script runs until there is a rule, the automatic reply or your own script."
 	}
 }

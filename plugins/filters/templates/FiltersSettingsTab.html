@@ -18,6 +18,14 @@
 		</div>
 	</div>
 
+	<div class="filters-card filters-master" data-bind="visible: 'ready' === state(), css: {off: off}">
+		<label class="filters-switch"><input type="checkbox" data-bind="checked: !off(), click: toggleAll, disable: busy"><span></span></label>
+		<div class="filters-vacation-text">
+			<div data-bind="text: t(off() ? 'ALL_OFF' : 'ALL_ON')"></div>
+			<small data-bind="text: t(running() ? 'ALL_RUNNING' : off() ? 'ALL_OFF_HINT' : 'ALL_EMPTY')"></small>
+		</div>
+	</div>
+
 	<p class="filters-note" data-bind="visible: 'loading' === state(), text: t('LOADING')"></p>
 	<p class="filters-note" data-bind="visible: 'off' === state(), text: t('UNAVAILABLE')"></p>
 

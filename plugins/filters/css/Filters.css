@@ -30,6 +30,8 @@
 .filters-vacation-text { flex: 1; min-width: 0; font-size: 14px; }
 .filters-vacation-text small { display: block; color: var(--f-muted); font-size: 12px; }
 .filters-vacation .btn { margin: 0; }
+.filters-master { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.filters-master.off { background: var(--f-soft); }
 .filters-soon { padding: 18px; font-size: 14px; line-height: 1.5; }
 .filters-soon p { margin: 0 0 12px; }
 

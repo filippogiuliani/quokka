@@ -101,6 +101,8 @@
 					dates: dates ? t(vac.on ? 'VAC_DATES' : 'VAC_LAST', { DATES: dates }) : '' };
 			});
 
+			this.off = ko.observable(true);
+			this.running = ko.observable(false);
 			this.own = ko.observable('');
 			this.ownFrom = ko.observable('');
 			this.ownCheck = ko.observable(null);          // null | {ok, message}
@@ -131,6 +133,15 @@
 			this.vacActive(!!result.active);
 			this.own(result.own || '');
 			this.ownFrom(result.ownFrom || '');
+			this.off(!!result.off);
+			this.running(!!result.running);
+		}
+
+		/** the switch of all the filters: off, no script runs on the server (the rules are kept) */
+		toggleAll()
+		{
+			this.save({ enabled: this.off() });
+			return true;
 		}
 
 		/** {rules?, vacation?, own?} saved; the result (an error included) */

@@ -28,8 +28,9 @@ class FiltersSieve
 	const FIELDS = array('from', 'to', 'subject', 'body', 'header', 'size');
 	const OPS = array('contains', 'not_contains', 'is', 'not_is', 'regex', 'over', 'under');
 
-	/** The script: $aRules and $aVacation already cleaned (clean*); $bOwn: include the person's own script */
-	public static function script(string $sAccount, array $aRules, array $aVacation, bool $bOwn = false) : string
+	/** The script: $aRules and $aVacation already cleaned (clean*); $bOwn: include the person's own script; $bOff: switched
+	 * off by the person (kept in the data line; the script is then not the active one) */
+	public static function script(string $sAccount, array $aRules, array $aVacation, bool $bOwn = false, bool $bOff = false) : string
 	{
 		$aNeed = array('variables' => 1, 'encoded-character' => 1);
 		$bStops = false;
@@ -123,7 +124,7 @@ class FiltersSieve
 		$aOut = array(
 			'# The filters and the automatic reply of ' . self::comment($sAccount) . ', written by the webmail (Settings → Filters)',
 			'# each time they are saved: a change made here does not last.',
-			self::DATA . \base64_encode(\json_encode(array('rules' => \array_values($aRules), 'vacation' => $aVacation))),
+			self::DATA . \base64_encode(\json_encode(array('rules' => \array_values($aRules), 'vacation' => $aVacation, 'off' => $bOff))),
 			'require ' . self::strings(\array_keys($aNeed)) . ';',
 			''
 		);
@@ -165,7 +166,13 @@ class FiltersSieve
 		return ($bNot ? 'not ' : '') . $sTest;
 	}
 
-	/** What a script written here holds: {rules, vacation} (empty ones for another script, or none) */
+	/** Anything for the server to do: a rule switched on, the automatic reply on, the person's own script */
+	public static function hasWork(array $aRules, array $aVacation, string $sOwn) : bool
+	{
+		return '' !== \trim($sOwn) || !empty($aVacation['on']) || (bool) \array_filter($aRules, fn($a) => !empty($a['on']));
+	}
+
+	/** What a script written here holds: {rules, vacation, off} (empty ones and off null for another script, or none) */
 	public static function data(string $sScript) : array
 	{
 		$aData = null;
@@ -174,7 +181,8 @@ class FiltersSieve
 		}
 		return array(
 			'rules' => \is_array($aData['rules'] ?? null) ? $aData['rules'] : array(),
-			'vacation' => \is_array($aData['vacation'] ?? null) ? $aData['vacation'] : array('on' => false)
+			'vacation' => \is_array($aData['vacation'] ?? null) ? $aData['vacation'] : array('on' => false),
+			'off' => \is_array($aData) ? !empty($aData['off']) : null
 		);
 	}
 

@@ -71,6 +71,8 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 					'active' => \FiltersSieve::active($aData['vacation']),
 					'own' => $aState['own'],
 					'ownFrom' => $aState['ownFrom'],
+					'off' => $this->off($aData, $aState),
+					'running' => !empty($aState['list'][\FiltersSieve::NAME]),
 					'extensions' => \array_values(\array_filter($oClient->Modules()))
 				));
 			} finally {
@@ -103,6 +105,8 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 				} catch (\InvalidArgumentException $oException) {
 					return $this->jsonResponse(__FUNCTION__, array('error' => 'invalid', 'field' => $oException->getMessage()));
 				}
+				$mOn = $this->jsonParam('enabled', null);
+				$bOff = null === $mOn ? $this->off($aData, $aState) : !$mOn;
 				$mOwn = $this->jsonParam('own', null);
 				\is_string($mOwn) && $sOwn = \str_replace(array("\r\n", "\r"), "\n", $mOwn);
 
@@ -114,18 +118,26 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 						$oClient->DeleteScript(\FiltersSieve::OWN);
 					}
 					$oClient->PutScript(\FiltersSieve::NAME,
-						\FiltersSieve::script($oAccount->Email(), $aData['rules'], $aData['vacation'], '' !== \trim($sOwn)));
+						\FiltersSieve::script($oAccount->Email(), $aData['rules'], $aData['vacation'], '' !== \trim($sOwn), $bOff));
 				} catch (\MailSo\Sieve\Exceptions\NegativeResponseException $oException) {
 					return $this->jsonResponse(__FUNCTION__, array('error' => 'server', 'message' => $this->serverMessage($oException)));
 				}
-				empty($aState['list'][\FiltersSieve::NAME]) && $oClient->SetActiveScript(\FiltersSieve::NAME);
+				// active only when switched on and with something to do: no script at all runs otherwise
+				$bRun = !$bOff && \FiltersSieve::hasWork($aData['rules'], $aData['vacation'], $sOwn);
+				if ($bRun) {
+					empty($aState['list'][\FiltersSieve::NAME]) && $oClient->SetActiveScript(\FiltersSieve::NAME);
+				} else if (\in_array(true, $aState['list'], true)) {
+					$oClient->SetActiveScript('');
+				}
 
 				return $this->jsonResponse(__FUNCTION__, array(
 					'rules' => $aData['rules'],
 					'vacation' => $aData['vacation'],
 					'active' => \FiltersSieve::active($aData['vacation']),
 					'own' => '' !== \trim($sOwn) ? $sOwn : '',
-					'ownFrom' => ''
+					'ownFrom' => '',
+					'off' => $bOff,
+					'running' => $bRun
 				));
 			} finally {
 				$oClient->Disconnect();
@@ -203,6 +215,15 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 			}
 		}
 		return array('list' => $aList, 'main' => $sMain, 'own' => \str_replace("\r\n", "\n", $sOwn), 'ownFrom' => $sFrom);
+	}
+
+	/**
+	 * Switched off? As saved; before anything was saved here: off, unless another script was running (it goes on
+	 * running, as "my-filters", rather than stopping on the first save)
+	 */
+	private function off(array $aData, array $aState) : bool
+	{
+		return null !== $aData['off'] ? $aData['off'] : ('' !== $aState['main'] ? false : '' === $aState['ownFrom']);
 	}
 
 	private function serverMessage(\Throwable $oException) : string
