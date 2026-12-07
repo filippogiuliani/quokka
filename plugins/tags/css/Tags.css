@@ -25,7 +25,7 @@
 .messageListItem .tagsParent[hidden] { display: none; }
 
 /* an open email: this row in place of the core's */
-#V-MailMessageView .messageTags { display: none; }
+#V-MailMessageView .messageTags { display: none !important; }
 .tags-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .tags-row-pills { display: contents; }
 .tags-row-menu { position: relative; }
