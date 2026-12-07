@@ -40,7 +40,7 @@
 .filters-switch input { position: absolute; opacity: 0; pointer-events: none; }
 .filters-switch input + span { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #c7ccd4; transition: background .15s; }
 .filters-switch input + span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
-.filters-switch input:checked + span { background: #16a34a; }
+.filters-switch input:checked + span { background: var(--fm-primary, #1e3a5f); }
 .filters-switch input:checked + span::after { transform: translateX(16px); }
 .filters-switch input:focus-visible + span { outline: 2px solid var(--f-primary); outline-offset: 2px; }
 

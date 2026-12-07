@@ -92,7 +92,7 @@
 .tags-switch input { position: absolute; opacity: 0; pointer-events: none; }
 .tags-switch span { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #c7ccd4; transition: background .15s; }
 .tags-switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
-.tags-switch input:checked + span { background: #16a34a; }
+.tags-switch input:checked + span { background: var(--fm-primary, #1e3a5f); }
 .tags-switch input:checked + span::after { transform: translateX(16px); }
 .tags-switch input:focus-visible + span { outline: 2px solid var(--fm-primary, #2563eb); outline-offset: 2px; }
 .tags-remove { width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--fm-muted, #6b7280); cursor: pointer; }
