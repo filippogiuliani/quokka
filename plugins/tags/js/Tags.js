@@ -123,21 +123,6 @@
 		(row.querySelector('.previewParent') || row.querySelector('.subjectParent'))?.after(
 			Element.fromHTML('<div class="tagsParent" data-bind="tagPillsInList: flags"></div>'))));
 
-	inject('MailMessageList', content => content.querySelector('.search-input-wrp .inputSearch')?.after(Element.fromHTML(
-		`<span class="tags-search-chip" data-bind="css: 'tag-c-' + (tagSearch()?.color || 'gray'), visible: tagSearch() && !focusSearch(), click: tagSearchEdit, tagsOverInput: tagSearch() && !focusSearch()">
-			<span class="dot" data-bind="css: 'tag-c-' + (tagSearch()?.color || 'gray')"></span><span data-bind="text: tagSearch()?.name"></span>
-		</span>`)));
-
-	// the chip starts where the field's text starts (each theme pads the field its own way)
-	ko.bindingHandlers.tagsOverInput = {
-		update: (element, fValueAccessor) => {
-			const input = element.previousElementSibling;
-			if (!ko.unwrap(fValueAccessor()) || !input) return;
-			element.style.left = (input.offsetLeft + parseFloat(getComputedStyle(input).paddingLeft || 0)) + 'px';
-			element.style.maxWidth = 'calc(100% - ' + (input.offsetLeft + 80) + 'px)';
-		}
-	};
-
 	inject('MailMessageView', content => content.querySelector('.messageTags')?.before(Element.fromHTML(
 		`<div class="tags-row" data-bind="visible: tagsAllowed">
 			<span class="tags-row-pills" data-bind="tagPills: message()?.flags"></span>
@@ -197,10 +182,18 @@
 					return tag ? t('SEARCHING').replace('%TAG%', tag.name).replace('%FOLDER%', currentFolder()?.localName?.() || '')
 						: coreDesc();
 				});
-				// in the search field the tag's name over «keyword=$label1»; a tap shows the text, to change it
-				view.tagSearchEdit = () => view.focusSearch(true);
 				break;
 			}
+
+			// advanced search: its Tag list by the tags' names, in their order (SnappyMail names only Thunderbird's five)
+			case 'PopupsAdvancedSearch':
+				view.keywords = ko.computed(() => {
+					const known = byKey(), found = (currentFolder()?.optionalTags?.() || []).map(String)
+						.filter(key => isTagKeyword(key) && !known.has(key.toLowerCase()));
+					return [{ value: '', label: '' }].concat(tags().map(tag => ({ value: tag.key, label: tag.name })),
+						found.map(key => ({ value: key, label: foundName(key) })));
+				});
+				break;
 
 			case 'MailMessageView': {
 				view.tagsAddLabel = t('BUTTON');

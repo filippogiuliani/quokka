@@ -115,8 +115,3 @@
 .tags-save { min-height: 1.4em; margin-top: 10px; font-size: 13px; opacity: .8; }
 .tags-error { color: #c0392b; }
 
-/* the search field while a tag is searched: its name, coloured, over «keyword=…» */
-.search-input-wrp:has(> .tags-search-chip:not([style*="none"])) > .inputSearch { color: transparent !important; }
-.tags-search-chip { position: absolute; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px;
-	border-radius: 999px; background: var(--tag-soft); color: var(--tag-ink); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; cursor: text; }
-.tags-search-chip .dot { width: 8px; height: 8px; }
