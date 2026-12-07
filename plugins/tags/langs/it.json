@@ -23,6 +23,9 @@
 		"BUTTON": "Tag",
 		"MANAGE": "Gestisci i tag",
 		"SAVED": "Salvato",
-		"NOT_SAVED": "Non salvato"
+		"NOT_SAVED": "Non salvato",
+		"SEARCH": "Cerca o crea un tag",
+		"CREATE": "Crea «%NAME%»",
+		"STANDARD": "i tag standard (Importante, Lavoro…)"
 	}
 }

@@ -14,7 +14,16 @@
 			const name = rl.i18n('MESSAGE_TAGS/' + key.toLowerCase());
 			return name.startsWith('MESSAGE_TAGS/') ? '' : name;
 		},
-		named = list => list.map(tag => ({ ...tag, name: tag.name || standardName(tag.key) || tag.key })),
+		STANDARD = ['$label1', '$label2', '$label3', '$label4', '$label5'],
+		STANDARD_COLORS = ['red', 'orange', 'green', 'blue', 'purple'],
+		// the saved list, named, and Thunderbird's five always there (after it, when the list does not have them)
+		named = list => list.map(tag => ({ ...tag, name: tag.name || standardName(tag.key) || tag.key })).concat(
+			STANDARD.filter(key => !list.some(tag => tag.key.toLowerCase() === key)).map(key => ({
+				key, name: standardName(key) || key, color: STANDARD_COLORS[STANDARD.indexOf(key)], menu: true, list: true }))),
+		// a keyword found on emails, not in the list: its translation, or itself with a capital
+		foundName = key => standardName(key) || key.charAt(0).toUpperCase() + key.slice(1),
+		// keywords that are tags (not system flags $…, the snooze plugin's Snoozed…, mailbox:…)
+		isTagKeyword = key => /^[\p{L}\p{N}_.-]+$/u.test(key) && !/^snoozed/i.test(key),
 		// filled once signed in (this file also runs on the sign-in page, and the page does not reload after it)
 		tags = ko.observableArray([]),
 		ready = (() => {
@@ -82,7 +91,11 @@
 	const pills = inList => ({
 		update: (element, fValueAccessor) => {
 			ready();
-			const list = tagsOf(ko.unwrap(fValueAccessor())).filter(tag => !inList || tag.list);
+			const flags = ko.unwrap(fValueAccessor()) || [], known = byKey(),
+				list = tagsOf(flags).filter(tag => !inList || tag.list).concat(inList ? [] :
+					// on the open email also the tags not in the list (another program's), grey
+					flags.map(String).filter(key => isTagKeyword(key) && !known.has(key.toLowerCase()))
+						.map(key => ({ key, name: foundName(key), color: 'gray' })));
 			byKey();      // depends on the list too (a renamed tag)
 			element.replaceChildren(...list.map(pill));
 			element.hidden = !list.length;
@@ -111,13 +124,27 @@
 		`<div class="tags-row" data-bind="visible: tagsAllowed">
 			<span class="tags-row-pills" data-bind="tagPills: message()?.flags"></span>
 			<span class="tags-row-menu">
-				<button type="button" class="btn btn-thin tags-row-button" data-bind="click: tagsMenuToggle, text: tagsAddLabel"></button>
-				<div class="tags-menu" data-bind="visible: tagsMenuOpen">
-					<!-- ko foreach: tagsChoices -->
-					<label><input type="checkbox" data-bind="checked: on"><span class="dot" data-bind="css: 'tag-c-' + color"></span><span data-bind="text: name"></span></label>
-					<!-- /ko -->
-					<form data-bind="submit: tagsNew"><input type="text" data-bind="value: tagsNewName, attr: {placeholder: tagsNewLabel}"></form>
-					<a href="#/settings/tags" data-bind="text: tagsManageLabel, click: tagsMenuClose"></a>
+				<button type="button" class="tags-row-button" aria-haspopup="menu"
+					data-bind="click: tagsMenuToggle, attr: {'aria-expanded': tagsMenuOpen() ? 'true' : 'false', title: tagsAddLabel}">
+					<i class="tags-icon tags-icon-tag"></i><span data-bind="text: tagsAddLabel"></span>
+				</button>
+				<div class="tags-menu" role="menu" data-bind="visible: tagsMenuOpen">
+					<input class="tags-menu-search" type="text" autocomplete="off"
+						data-bind="textInput: tagsFilter, hasFocus: tagsSearchFocus, attr: {placeholder: tagsSearchLabel}, event: {keydown: tagsKey}">
+					<div class="tags-menu-list">
+						<!-- ko foreach: tagsShown -->
+						<button type="button" role="menuitemcheckbox" class="tags-menu-item"
+							data-bind="click: toggle, css: {on: on, other: other}, attr: {'aria-checked': on ? 'true' : 'false', title: key}">
+							<span class="dot" data-bind="css: 'tag-c-' + color"></span><span class="name" data-bind="text: name"></span><i class="tags-icon tags-icon-check"></i>
+						</button>
+						<!-- /ko -->
+					</div>
+					<button type="button" class="tags-menu-item tags-menu-create" data-bind="visible: tagsCanCreate, click: tagsCreate">
+						<i class="tags-icon tags-icon-plus"></i><span class="name" data-bind="text: tagsCreateLabel"></span>
+					</button>
+					<a class="tags-menu-manage" href="#/settings/tags" data-bind="click: tagsMenuClose">
+						<i class="tags-icon tags-icon-manage"></i><span data-bind="text: tagsManageLabel"></span>
+					</a>
 				</div>
 			</span>
 		</div>`)));
@@ -137,36 +164,72 @@
 				})));
 				break;
 
-			case 'MailMessageView':
+			case 'MailMessageView': {
 				view.tagsAddLabel = t('BUTTON');
-				view.tagsNewLabel = t('NEW');
+				view.tagsSearchLabel = t('SEARCH');
 				view.tagsManageLabel = t('MANAGE');
 				view.tagsMenuOpen = ko.observable(false);
-				view.tagsNewName = ko.observable('');
-				view.tagsMenuToggle = () => view.tagsMenuOpen(!view.tagsMenuOpen());
+				view.tagsSearchFocus = ko.observable(false);
+				view.tagsFilter = ko.observable('');
+				view.tagsMenuToggle = () => {
+					const open = !view.tagsMenuOpen();
+					view.tagsFilter('');
+					view.tagsMenuOpen(open);
+					open && setTimeout(() => view.tagsSearchFocus(true), 0);
+				};
 				view.tagsMenuClose = () => { view.tagsMenuOpen(false); return true; };
-				view.tagsChoices = ko.computed(() => {
-					const message = view.message(), flags = message?.flags() || [];
-					return message ? tags().map(tag => ({
-						...tag,
-						on: ko.computed({
-							read: () => flags.includes(tag.key.toLowerCase()),
-							write: on => setTag(message, tag.key, on)
-						})
-					})) : [];
+				// the list's tags, then the other tags on this email and on the emails of this folder
+				view.tagsShown = ko.computed(() => {
+					const message = view.message();
+					if (!message) return [];
+					const flags = message.flags(), known = byKey(), filter = view.tagsFilter().trim().toLowerCase(),
+						item = (tag, other) => {
+							const on = flags.includes(tag.key.toLowerCase());
+							return { ...tag, other, on, toggle: () => setTag(message, tag.key, !on) };
+						},
+						others = [...new Set(flags.concat(currentFolder()?.optionalTags?.() || []).map(key => String(key)))]
+							.filter(key => isTagKeyword(key) && !known.has(key.toLowerCase()))
+							.map(key => item({ key, name: foundName(key), color: 'gray' }, true));
+					return tags().map(tag => item(tag, false)).concat(others)
+						.filter(tag => !filter || tag.name.toLowerCase().includes(filter) || tag.key.toLowerCase().includes(filter));
 				});
-				view.tagsNew = () => {
-					const message = view.message(), name = view.tagsNewName().trim(), key = keyOf(name);
+				view.tagsCanCreate = ko.computed(() => {
+					const name = view.tagsFilter().trim().toLowerCase(), key = keyOf(name);
+					return !!key && !byKey().has(key) && !view.tagsShown().some(tag => tag.name.toLowerCase() === name);
+				});
+				view.tagsCreateLabel = ko.computed(() => t('CREATE').replace('%NAME%', view.tagsFilter().trim()));
+				view.tagsCreate = () => {
+					const message = view.message(), name = view.tagsFilter().trim(), key = keyOf(name);
 					if (!message || !key) return;
-					view.tagsNewName('');
+					view.tagsFilter('');
 					const known = byKey().get(key);
 					(known ? Promise.resolve() : save(tags().concat([{ key, name, color: COLORS[tags().length % COLORS.length], menu: true, list: true }])))
 						.then(() => setTag(message, known?.key || key, true), () => {});
 				};
+				// Enter: the only tag left by the search, or a new one; Escape: closed
+				view.tagsKey = (vm, event) => {
+					if ('Enter' === event.key) {
+						const shown = view.tagsShown();
+						1 === shown.length ? shown[0].toggle() : view.tagsCanCreate() && view.tagsCreate();
+						return false;
+					}
+					'Escape' === event.key && view.tagsMenuOpen(false);
+					return true;
+				};
 				view.message.subscribe(() => view.tagsMenuOpen(false));
 				break;
+			}
 		}
 	});
+
+	// a click outside the open tags menu closes it
+	document.addEventListener('click', event => {
+		const open = document.querySelector('.tags-menu:not([style*="none"])');
+		if (open && !event.target.closest?.('.tags-row-menu')) {
+			const view = ko.dataFor(open);
+			view?.tagsMenuOpen?.(false);
+		}
+	}, true);
 
 	// ---------- Settings → Tags ----------
 
@@ -182,11 +245,21 @@
 			this.newName = ko.observable('');
 			this.message = ko.observable('');
 			this.error = ko.observable(false);
+			// Thunderbird's five, when some are not in the list
+			this.missingStandard = ko.computed(() => STANDARD.filter(key => !this.rows().some(row => row.key.toLowerCase() === key)));
+		}
+
+		addStandard()
+		{
+			this.missingStandard().forEach(key => this.rows.push(this.row({ key, name: standardName(key) || key,
+				color: STANDARD_COLORS[STANDARD.indexOf(key)], menu: true, list: true })));
+			this.save();
 		}
 
 		row(tag)
 		{
 			const row = {
+				t,              // for the colours' names, inside their own foreach
 				key: tag.key,
 				name: ko.observable(tag.name),
 				color: ko.observable(tag.color),
@@ -203,9 +276,7 @@
 			this.message('');
 			// keywords already on emails here, not in the list: offered (Thunderbird's, a rule's, another webmail's)
 			const known = byKey(), folder = currentFolder();
-			this.found((folder?.optionalTags?.() || [])
-				// not system or other plugins' markers ($…, mailbox:…, the snooze plugin's Snoozed…)
-				.filter(key => /^[\p{L}\p{N}_.-]+$/u.test(key) && !/^snoozed/i.test(key) && !known.has(key.toLowerCase())));
+			this.found((folder?.optionalTags?.() || []).filter(key => isTagKeyword(key) && !known.has(key.toLowerCase())));
 		}
 
 		save()
@@ -227,7 +298,7 @@
 		adopt(key)
 		{
 			this.found.remove(key);
-			this.rows.push(this.row({ key, name: key, color: 'gray', menu: true, list: true }));
+			this.rows.push(this.row({ key, name: foundName(key), color: 'gray', menu: true, list: true }));
 			this.save();
 		}
 
