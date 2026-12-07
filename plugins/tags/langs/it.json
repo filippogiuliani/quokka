@@ -29,6 +29,9 @@
 		"STANDARD": "i tag standard (Importante, Lavoro…)",
 		"MOVE": "Trascina per cambiare l'ordine",
 		"SEARCHING": "Tag «%TAG%» in %FOLDER%",
-		"SEARCH_CLOSE": "Togli il filtro"
+		"SEARCH_CLOSE": "Togli il filtro",
+		"KEY": "parola chiave",
+		"KEY_HINT": "La parola scritta sulle email (la vedono anche gli altri programmi); il nome è quello che vedi tu. Non si cambia: le email già taggate la tengono.",
+		"EXISTS": "C'è già un tag «%KEY%»"
 	}
 }

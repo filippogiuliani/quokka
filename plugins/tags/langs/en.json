@@ -29,6 +29,9 @@
 		"STANDARD": "the standard tags (Important, Work…)",
 		"MOVE": "Drag to reorder",
 		"SEARCHING": "Tag «%TAG%» in %FOLDER%",
-		"SEARCH_CLOSE": "Clear the filter"
+		"SEARCH_CLOSE": "Clear the filter",
+		"KEY": "keyword",
+		"KEY_HINT": "The word written on the emails (other programs see it too); the name is what you see. It cannot change: emails already tagged keep it.",
+		"EXISTS": "A tag «%KEY%» is already there"
 	}
 }

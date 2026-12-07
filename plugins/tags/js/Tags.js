@@ -123,6 +123,21 @@
 		(row.querySelector('.previewParent') || row.querySelector('.subjectParent'))?.after(
 			Element.fromHTML('<div class="tagsParent" data-bind="tagPillsInList: flags"></div>'))));
 
+	inject('MailMessageList', content => content.querySelector('.search-input-wrp .inputSearch')?.after(Element.fromHTML(
+		`<span class="tags-search-chip" data-bind="css: 'tag-c-' + (tagSearch()?.color || 'gray'), visible: tagSearch() && !focusSearch(), click: tagSearchEdit, tagsOverInput: tagSearch() && !focusSearch()">
+			<span class="dot" data-bind="css: 'tag-c-' + (tagSearch()?.color || 'gray')"></span><span data-bind="text: tagSearch()?.name"></span>
+		</span>`)));
+
+	// the chip starts where the field's text starts (each theme pads the field its own way)
+	ko.bindingHandlers.tagsOverInput = {
+		update: (element, fValueAccessor) => {
+			const input = element.previousElementSibling;
+			if (!ko.unwrap(fValueAccessor()) || !input) return;
+			element.style.left = (input.offsetLeft + parseFloat(getComputedStyle(input).paddingLeft || 0)) + 'px';
+			element.style.maxWidth = 'calc(100% - ' + (input.offsetLeft + 80) + 'px)';
+		}
+	};
+
 	inject('MailMessageView', content => content.querySelector('.messageTags')?.before(Element.fromHTML(
 		`<div class="tags-row" data-bind="visible: tagsAllowed">
 			<span class="tags-row-pills" data-bind="tagPills: message()?.flags"></span>
@@ -170,13 +185,20 @@
 			// a tag's search says which tag and in which folder (on a phone the folder's name is not on screen)
 			case 'MailMessageList': {
 				const coreDesc = view.messageListSearchDesc;
-				view.messageListSearchDesc = ko.computed(() => {
+				// the tag searched (keyword=…), by its name and colour
+				view.tagSearch = ko.computed(() => {
 					const found = /^keyword=([^\s]+)$/i.exec(rl.app.messageList.listSearch() || '');
-					if (!found) return coreDesc();
-					const key = decodeURIComponent(found[1]), tag = byKey().get(key.toLowerCase());
-					return t('SEARCHING').replace('%TAG%', tag?.name || foundName(key))
-						.replace('%FOLDER%', currentFolder()?.localName?.() || '');
+					if (!found) return null;
+					const key = decodeURIComponent(found[1]);
+					return byKey().get(key.toLowerCase()) || { key, name: foundName(key), color: 'gray' };
 				});
+				view.messageListSearchDesc = ko.computed(() => {
+					const tag = view.tagSearch();
+					return tag ? t('SEARCHING').replace('%TAG%', tag.name).replace('%FOLDER%', currentFolder()?.localName?.() || '')
+						: coreDesc();
+				});
+				// in the search field the tag's name over «keyword=$label1»; a tap shows the text, to change it
+				view.tagSearchEdit = () => view.focusSearch(true);
 				break;
 			}
 
@@ -274,6 +296,9 @@
 			this.rows = ko.observableArray([]);
 			this.found = ko.observableArray([]);
 			this.newName = ko.observable('');
+			// the keyword written on the emails: from the name, unless written here (e.g. «school» for «Scuola»)
+			this.newKey = ko.observable('');
+			this.newKeyAuto = ko.computed(() => keyOf(this.newName().trim()));
 			this.message = ko.observable('');
 			this.error = ko.observable(false);
 			// Thunderbird's five, when some are not in the list
@@ -327,9 +352,14 @@
 
 		add()
 		{
-			const name = this.newName().trim(), key = keyOf(name);
-			if (!key || byKey().has(key)) return;
+			const name = this.newName().trim(), key = keyOf(this.newKey().trim()) || keyOf(name);
+			if (!key || this.rows().some(row => row.key.toLowerCase() === key)) {
+				this.error(true);
+				key && this.message(t('EXISTS').replace('%KEY%', key));
+				return;
+			}
 			this.newName('');
+			this.newKey('');
 			this.rows.push(this.row({ key, name, color: COLORS[this.rows().length % COLORS.length], menu: true, list: true }));
 			this.save();
 		}

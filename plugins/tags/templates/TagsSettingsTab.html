@@ -18,7 +18,10 @@
 					</button>
 				</span>
 			</span>
-			<input type="text" class="tags-name" maxlength="40" data-bind="value: name, attr: {title: key}">
+			<span class="tags-name-cell">
+				<input type="text" class="tags-name" maxlength="40" data-bind="value: name, attr: {'aria-label': $parent.t('NAME')}">
+				<span class="tags-key" data-bind="text: key, attr: {title: $parent.t('KEY_HINT')}"></span>
+			</span>
 			<label class="tags-switch"><input type="checkbox" data-bind="checked: menu, attr: {'aria-label': $parent.t('IN_MENU')}"><span></span></label>
 			<label class="tags-switch"><input type="checkbox" data-bind="checked: list, attr: {'aria-label': $parent.t('IN_LIST')}"><span></span></label>
 			<button type="button" class="tags-remove" data-bind="click: $parent.remove.bind($parent), attr: {title: $parent.t('DELETE'), 'aria-label': $parent.t('DELETE')}">✕</button>
@@ -26,7 +29,9 @@
 		<!-- /ko -->
 	</div>
 	<form class="tags-add" data-bind="submit: add">
-		<input type="text" maxlength="40" data-bind="value: newName, attr: {placeholder: t('NEW')}">
+		<input type="text" class="tags-add-name" maxlength="40" data-bind="textInput: newName, attr: {placeholder: t('NEW'), 'aria-label': t('NEW')}">
+		<input type="text" class="tags-add-key" maxlength="64" autocapitalize="off" spellcheck="false"
+			data-bind="textInput: newKey, attr: {placeholder: newKeyAuto() || t('KEY'), title: t('KEY_HINT'), 'aria-label': t('KEY')}">
 		<button type="submit" class="btn" data-bind="text: t('ADD')"></button>
 	</form>
 	<div class="tags-found" data-bind="visible: found().length || missingStandard().length">
