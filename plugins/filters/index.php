@@ -72,7 +72,8 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 					'own' => $aState['own'],
 					'ownFrom' => $aState['ownFrom'],
 					'off' => $this->off($aData, $aState),
-					'running' => !empty($aState['list'][\FiltersSieve::NAME]),
+					// the script active before goes on running (as "my-filters" from the first save)
+					'running' => !empty($aState['list'][\FiltersSieve::NAME]) || '' !== $aState['ownFrom'],
 					'extensions' => \array_values(\array_filter($oClient->Modules()))
 				));
 			} finally {

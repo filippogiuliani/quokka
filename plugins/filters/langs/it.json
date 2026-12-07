@@ -110,6 +110,6 @@
 		"ALL_OFF": "Filtri spenti",
 		"ALL_RUNNING": "Il server li applica a ogni email che arriva.",
 		"ALL_OFF_HINT": "Nessuno script gira sul server: regole e risposta automatica restano salvate, ma non vengono applicate.",
-		"ALL_EMPTY": "Niente da applicare ancora: nessuno script gira finché non c'è una regola, la risposta automatica o il tuo script."
+		"ALL_EMPTY": "Niente da applicare: nessuno script gira finché non c'è una regola accesa, la risposta automatica o il tuo script."
 	}
 }
