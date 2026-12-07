@@ -410,4 +410,7 @@
 
 	rl.addSettingsViewModel(TagsSettings, 'TagsSettingsTab', 'TAGS/TAB', 'tags');
 
+	// for other plugins (a filter that puts tags): the list, named and coloured, in its order
+	rl.tags = { list: () => (ready(), tags()), observable: tags };
+
 }})(window.rl);
