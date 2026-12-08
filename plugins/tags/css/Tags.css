@@ -53,7 +53,7 @@
 .tags-settings .tags-intro { max-width: 680px; opacity: .8; }
 .tags-table { max-width: 680px; }
 .tags-table td, .tags-table th { vertical-align: middle; }
-.tags-table th:nth-child(4), .tags-table th:nth-child(5) { width: 56px; text-align: center; }
+.tags-table th:nth-child(4), .tags-table th:nth-child(5) { text-align: center; white-space: nowrap; }
 .tags-cell-up, .tags-cell-color, .tags-cell-remove { width: 1px; white-space: nowrap; }
 .tags-cell-switch .e-checkbox { display: inline-block; margin: 0; }
 .tags-cell-switch { text-align: center; }
