@@ -75,6 +75,19 @@
 		}
 	};
 
+	// <dialog data-bind="filtersDialog: cancel">: the theme's own window, open while in the page;
+	// Escape and a click outside it cancel
+	ko.bindingHandlers.filtersDialog = {
+		init: (element, fValueAccessor) => {
+			const cancel = fValueAccessor();
+			element.addEventListener('cancel', event => (event.preventDefault(), cancel()));
+			element.addEventListener('click', event => event.target === element && cancel());
+			element.showModal?.() ?? element.setAttribute('open', '');
+			// the core's dialogs come in with .animate (dialog:not(.animate) is hidden)
+			requestAnimationFrame(() => element.classList.add('animate'));
+		}
+	};
+
 	class FiltersSettings
 	{
 		constructor()

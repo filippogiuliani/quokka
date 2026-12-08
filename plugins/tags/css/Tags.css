@@ -19,8 +19,6 @@
 	-webkit-mask: var(--tags-i) center / contain no-repeat; mask: var(--tags-i) center / contain no-repeat; }
 .tags-icon-tag { --tags-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z'/%3E%3Ccircle cx='7.5' cy='7.5' r='1.5' fill='black'/%3E%3C/svg%3E"); }
 .tags-icon-check { --tags-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
-.tags-icon-plus { --tags-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
-.tags-icon-manage { --tags-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M20 7h-9M14 17H5'/%3E%3Ccircle cx='17' cy='17' r='3'/%3E%3Ccircle cx='7' cy='7' r='3'/%3E%3C/svg%3E"); }
 
 /* the folder list (:where keeps these weak, for themes to restyle) */
 :where(.b-folders) .b-tags-title { padding: 10px 10px 2px; font-size: 11px; text-transform: uppercase; opacity: .7; }
@@ -33,76 +31,45 @@
 .messageListItem .tagsParent { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .messageListItem .tagsParent[hidden] { display: none; }
 
-/* an open email: this row in place of the core's */
+/* an open email: this row in place of the core's; the menu is SnappyMail's dropdown */
 #V-MailMessageView .messageTags { display: none !important; }
 .tags-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
 .tags-row-pills { display: contents; }
-.tags-row-menu { position: relative; }
-.tags-row-button { display: inline-flex; align-items: center; gap: 6px; height: 26px; margin: 0; padding: 0 10px; border: 1px solid transparent; border-radius: 999px;
-	background: transparent; color: var(--fm-muted, #6b7280); font: inherit; font-size: 12.5px; cursor: pointer; }
+.tags-row-button { display: inline-flex !important; align-items: center; gap: 4px; }
 .tags-row-button .tags-icon { width: 14px; height: 14px; }
-.tags-row-button:hover, .tags-row-button[aria-expanded="true"] { background: var(--fm-surface-2, rgba(128,128,128,.12)); color: var(--fm-ink, inherit); }
-
-.tags-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: 260px; padding: 6px;
-	background: var(--fm-surface, var(--dropdown-menu-bg-color, #fff)); color: var(--fm-ink, var(--dropdown-menu-color, #1f2937));
-	border: 1px solid var(--fm-line, rgba(128,128,128,.25)); border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.16), 0 2px 6px rgba(15,23,42,.08); }
-.tags-menu-search { display: block; width: 100%; box-sizing: border-box; height: 34px; margin: 0 0 4px !important; padding: 0 10px; font-size: 13.5px;
-	border: 1px solid var(--fm-line, rgba(128,128,128,.3)) !important; border-radius: 8px !important; background: var(--fm-surface-2, rgba(128,128,128,.06)) !important; box-shadow: none !important; }
-.tags-menu-list { max-height: 340px; overflow-y: auto; }
-/* the list's tags, then (after a line) the other keywords found on emails */
-.tags-menu-item:not(.other) + .tags-menu-item.other { margin-top: 5px; box-shadow: 0 -3px 0 -2px var(--fm-line, rgba(128,128,128,.25)); }
-.tags-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 7px 10px; border: 0; border-radius: 8px;
-	background: transparent; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
-.tags-menu-item:hover, .tags-menu-item:focus-visible { background: var(--fm-surface-2, rgba(128,128,128,.12)); outline: none; }
-.tags-menu-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tags-menu-item .tags-icon-check { width: 15px; height: 15px; color: var(--fm-primary, var(--link-color, #2563eb)); visibility: hidden; }
-.tags-menu-item.on .tags-icon-check { visibility: visible; }
-.tags-menu-item.on .name { font-weight: 600; }
+.tags-menu { min-width: 240px; }
+.tags-menu .tags-menu-search { padding: 0 8px 4px; }
+.tags-menu .tags-menu-search input { display: block; width: 100%; box-sizing: border-box; margin: 0; }
+.tags-menu li > a { display: flex !important; align-items: center; gap: 10px; }
+.tags-menu .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tags-menu .name.on { font-weight: bold; }
+.tags-menu .tags-icon-check { width: 14px; height: 14px; }
 /* a keyword on emails but not in the list */
-.tags-menu-item.other .name { color: var(--fm-muted, #6b7280); }
-.tags-menu-item.other .dot { background: transparent; border: 1.5px dashed var(--tag); box-sizing: border-box; }
-.tags-menu-create { color: var(--fm-primary, var(--link-color, #2563eb)); }
-.tags-menu-manage { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding: 9px 10px 5px; border-top: 1px solid var(--fm-line, rgba(128,128,128,.25));
-	color: var(--fm-muted, #6b7280) !important; font-size: 13px; text-decoration: none !important; }
-.tags-menu-manage:hover { color: var(--fm-ink, inherit) !important; }
+.tags-menu li.other .name { opacity: .7; }
+.tags-menu li.other .dot { background: transparent; border: 1.5px dashed var(--tag); box-sizing: border-box; }
+.tags-menu li:not(.other) + li.other { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border-color, #e5e5e5); }
 
-/* Settings → Tags */
-.tags-settings .tags-intro { max-width: 680px; font-size: 13px; line-height: 1.5; opacity: .8; }
-/* rounded, without overflow: hidden (a focused field shows its whole ring) */
-.tags-table { max-width: 680px; border: 1px solid var(--fm-line, rgba(128,128,128,.3)); border-radius: 12px; }
-.tags-head, .tags-line { display: grid; grid-template-columns: 24px 32px minmax(0, 1fr) 56px 56px 30px; align-items: center; gap: 6px; padding: 8px 10px 8px 4px; }
-.tags-head { font-size: 11.5px; font-weight: 600; line-height: 1.2; opacity: .65; }
-.tags-head span:nth-child(4), .tags-head span:nth-child(5) { text-align: center; }
-.tags-line { border-top: 1px solid var(--fm-line, rgba(128,128,128,.3)); }
-/* one place up; on the first row hidden, its column kept */
-.tags-up { width: 24px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--fm-muted, #6b7280); cursor: pointer; }
-.tags-up:hover { background: var(--fm-surface-2, rgba(128,128,128,.12)); }
-.tags-name-cell { display: flex; flex-direction: column; min-width: 0; }
-.tags-line .tags-name { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; }
+/* Settings → Tags: layout only; the table, switches and buttons are SnappyMail's */
+.tags-settings .tags-intro { max-width: 680px; opacity: .8; }
+.tags-table { max-width: 680px; }
+.tags-table td, .tags-table th { vertical-align: middle; }
+.tags-table th:nth-child(4), .tags-table th:nth-child(5) { width: 56px; text-align: center; }
+.tags-cell-up, .tags-cell-color, .tags-cell-remove { width: 1px; white-space: nowrap; }
+.tags-cell-switch .e-checkbox { display: inline-block; margin: 0; }
+.tags-cell-switch { text-align: center; }
+.tags-table .tags-name { width: 100%; box-sizing: border-box; margin: 0; }
 /* the keyword on the emails, under the name (it cannot change: the emails keep it) */
-.tags-key { padding: 2px 0 0 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; line-height: 1.3; opacity: .55;
+.tags-key { padding: 2px 0 0 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: .55;
 	overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the colour: the browser's own list (names), shown closed as the colour's dot */
-.tags-settings select.tags-color { -webkit-appearance: none; appearance: none; width: 32px !important; height: 32px; margin: 0; padding: 0 !important;
-	border: 1px solid transparent !important; border-radius: 8px !important; color: transparent !important; text-indent: 64px; overflow: hidden; white-space: nowrap; cursor: pointer; box-shadow: none !important;
-	background: radial-gradient(circle, var(--tag) 7.5px, transparent 8px) center / 100% 100% no-repeat, transparent !important; }
-.tags-settings select.tags-color:hover, .tags-settings select.tags-color:focus { border-color: var(--fm-line, rgba(128,128,128,.3)) !important; }
+.tags-settings select.tags-color { -webkit-appearance: none; appearance: none; width: 28px !important; height: 28px; margin: 0; padding: 0 !important;
+	border: 1px solid transparent !important; color: transparent !important; text-indent: 64px; overflow: hidden; white-space: nowrap; cursor: pointer; box-shadow: none !important;
+	background: radial-gradient(circle, var(--tag) 7px, transparent 7.5px) center / 100% 100% no-repeat, transparent !important; }
+.tags-settings select.tags-color:hover, .tags-settings select.tags-color:focus { border-color: var(--border-color, #ccc) !important; }
 .tags-settings select.tags-color option { color: initial; }
-.tags-switch { display: flex; justify-content: center; margin: 0; cursor: pointer; }
-.tags-switch input { position: absolute; opacity: 0; pointer-events: none; }
-.tags-switch span { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #c7ccd4; transition: background .15s; }
-.tags-switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
-.tags-switch input:checked + span { background: var(--fm-primary, var(--link-color, #2563eb)); }
-.tags-switch input:checked + span::after { transform: translateX(16px); }
-.tags-switch input:focus-visible + span { outline: 2px solid var(--fm-primary, var(--link-color, #2563eb)); outline-offset: 2px; }
-.tags-remove { width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--fm-muted, #6b7280); cursor: pointer; }
-.tags-remove:hover { background: var(--fm-surface-2, rgba(128,128,128,.12)); color: #b91c1c; }
 .tags-add { display: flex; flex-wrap: wrap; gap: 8px; max-width: 680px; margin: 12px 0 0; }
 .tags-add input { flex: 1 1 140px; min-width: 0; margin: 0; }
-.tags-add .tags-add-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
-.tags-found { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 680px; margin-top: 12px; font-size: 13px; }
-.tags-chip { margin: 0; padding: 3px 10px; border: 1px dashed var(--fm-line-strong, rgba(128,128,128,.5)); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
-.tags-chip:hover { background: var(--fm-surface-2, rgba(128,128,128,.12)); }
-.tags-save { min-height: 1.4em; margin-top: 10px; font-size: 13px; opacity: .8; }
-.tags-error { color: #c0392b; }
-
+.tags-add .tags-add-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.tags-found { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 680px; margin-top: 12px; }
+.tags-found .btn { margin: 0; }
+.tags-save { min-height: 1.4em; margin-top: 10px; opacity: .8; }

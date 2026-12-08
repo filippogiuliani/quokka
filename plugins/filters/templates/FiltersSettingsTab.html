@@ -1,3 +1,4 @@
+<!-- SnappyMail's own pieces (legend, btn, tabs, table, e-checkbox, dialog), so each theme draws them its way -->
 <div class="filters-page">
 	<div class="legend" data-bind="text: t('TAB')"></div>
 
@@ -5,194 +6,200 @@
 
 	<!-- whether anything runs, import/export: always in the same place -->
 	<div class="filters-bar" data-bind="visible: 'ready' === state()">
-		<p class="filters-status" data-bind="text: t(running() ? 'ALL_RUNNING' : 'ALL_EMPTY'), css: {idle: !running()}"></p>
+		<p class="filters-status" data-bind="text: t(running() ? 'ALL_RUNNING' : 'ALL_EMPTY')"></p>
 		<span class="filters-io">
-			<button type="button" class="btn" data-bind="click: importFile, text: t('IMPORT')"></button>
-			<button type="button" class="btn" data-bind="click: exportFile, text: t('EXPORT')"></button>
+			<a class="btn" href="#" data-bind="click: importFile, text: t('IMPORT')"></a>
+			<a class="btn" href="#" data-bind="click: exportFile, text: t('EXPORT')"></a>
 		</span>
 	</div>
 
 	<p class="filters-note" data-bind="visible: 'loading' === state(), text: t('LOADING')"></p>
-	<p class="filters-note" data-bind="visible: 'off' === state(), text: t('UNAVAILABLE')"></p>
+	<div class="alert" data-bind="visible: 'off' === state(), text: t('UNAVAILABLE')"></div>
 
 	<!-- ko if: 'ready' === state() -->
-	<!-- two parts that run one after the other: the dot says which are on -->
-	<div class="filters-tabs" role="tablist">
-		<button type="button" role="tab" data-bind="click: () => tab('rules'), css: {on: 'rules' === tab()}, attr: {'aria-selected': 'rules' === tab() ? 'true' : 'false'}">
-			<span class="filters-dot" data-bind="css: {lit: (!rulesOff() && rules().some(rule => rule.on)) || !!vacation().on}"></span><span data-bind="text: t('TAB_RULES')"></span>
-		</button>
-		<button type="button" role="tab" data-bind="click: () => tab('own'), css: {on: 'own' === tab()}, attr: {'aria-selected': 'own' === tab() ? 'true' : 'false'}">
-			<span class="filters-dot" data-bind="css: {lit: !ownOff() && !!own().trim()}"></span><span data-bind="text: t('TAB_OWN')"></span>
-		</button>
+	<!-- two parts that run one after the other: ● when on -->
+	<div class="tabs filters-tabs">
+		<input type="radio" name="filters-tab" id="tab-filters-rules" value="rules" data-bind="checked: tab">
+		<label for="tab-filters-rules" role="tab" tabindex="0">
+			<span class="filters-dot" data-bind="text: (!rulesOff() && rules().some(rule => rule.on)) || vacation().on ? '●' : '○'"></span>
+			<span data-bind="text: t('TAB_RULES')"></span>
+		</label>
+		<input type="radio" name="filters-tab" id="tab-filters-own" value="own" data-bind="checked: tab">
+		<label for="tab-filters-own" role="tab" tabindex="0">
+			<span class="filters-dot" data-bind="text: !ownOff() && own().trim() ? '●' : '○'"></span>
+			<span data-bind="text: t('TAB_OWN')"></span>
+		</label>
 	</div>
 
 	<!-- ko if: 'rules' === tab() -->
 	<div class="filters-part">
-		<label class="filters-part-switch">
-			<span class="filters-switch"><input type="checkbox" data-bind="checked: !rulesOff(), click: toggleRules, disable: busy"><span></span></span>
+		<label class="e-component e-checkbox material-design filters-part-switch">
+			<div><input type="checkbox" data-bind="checked: !rulesOff(), click: toggleRules, disable: busy"><div role="checkbox"></div></div>
 			<span><b data-bind="text: t(rulesOff() ? 'RULES_OFF' : 'RULES_ON')"></b><small data-bind="text: t('RULES_HINT')"></small></span>
 		</label>
 	</div>
-	<div class="filters-card filters-rules" data-bind="visible: rules().length, foreach: rules, css: {dim: rulesOff}">
-		<div class="filters-rule" data-bind="css: {off: !on}">
-			<label class="filters-switch" data-bind="attr: {title: $parent.t(on ? 'RULE_ON' : 'RULE_OFF')}">
-				<input type="checkbox" data-bind="checked: on, click: () => $parent.toggle($data)"><span></span>
-			</label>
-			<p class="filters-summary" data-bind="filtersSummary: $data, click: () => $parent.edit($data)"></p>
-			<span class="filters-rule-tools">
-				<button type="button" class="filters-icon-btn" data-bind="click: () => $parent.move($data, -1), visible: $index() > 0, attr: {title: $parent.t('UP'), 'aria-label': $parent.t('UP')}">↑</button>
-				<button type="button" class="filters-icon-btn" data-bind="click: () => $parent.edit($data), attr: {title: $parent.t('EDIT'), 'aria-label': $parent.t('EDIT')}">✎</button>
-				<button type="button" class="filters-icon-btn" data-bind="click: () => $parent.remove($data), attr: {title: $parent.t('DELETE'), 'aria-label': $parent.t('DELETE')}">✕</button>
-			</span>
-		</div>
-	</div>
+	<table class="table table-hover list-table filters-rules" data-bind="visible: rules().length, css: {dim: rulesOff}">
+		<tbody data-bind="foreach: rules">
+			<tr data-bind="css: {off: !on}">
+				<td class="filters-cell-switch">
+					<label class="e-component e-checkbox material-design" data-bind="attr: {title: $parent.t(on ? 'RULE_ON' : 'RULE_OFF')}">
+						<div><input type="checkbox" data-bind="checked: on, click: () => $parent.toggle($data)"><div role="checkbox"></div></div>
+					</label>
+				</td>
+				<td class="e-action filters-summary" data-bind="filtersSummary: $data, click: () => $parent.edit($data)"></td>
+				<td class="filters-rule-tools"><span class="filters-tools">
+					<span class="e-action" data-bind="click: () => $parent.move($data, -1), style: {visibility: $index() ? 'visible' : 'hidden'}, attr: {title: $parent.t('UP'), 'aria-label': $parent.t('UP')}">↑</span>
+					<span class="e-action" data-bind="click: () => $parent.edit($data), attr: {title: $parent.t('EDIT'), 'aria-label': $parent.t('EDIT')}">✎</span>
+					<span class="e-action fontastic" data-bind="click: () => $parent.remove($data), attr: {title: $parent.t('DELETE'), 'aria-label': $parent.t('DELETE')}">🗑</span>
+				</span></td>
+			</tr>
+		</tbody>
+	</table>
 	<p class="filters-note" data-bind="visible: !rules().length, text: t('NO_RULES')"></p>
-	<button type="button" class="btn btn-primary filters-new" data-bind="click: () => edit(null), disable: busy, text: '+ ' + t('NEW_RULE')"></button>
+	<a class="btn" href="#" data-icon="✚" data-bind="click: () => busy() || edit(null), css: {disabled: busy}, text: t('NEW_RULE')"></a>
 
-	<h3 class="filters-subtitle" data-bind="text: t('VACATION')"></h3>
-	<div class="filters-card filters-vacation">
-		<label class="filters-switch">
-			<input type="checkbox" data-bind="checked: vacation().on, click: vacToggle"><span></span>
+	<div class="legend filters-subtitle" data-bind="text: t('VACATION')"></div>
+	<div class="filters-vacation">
+		<label class="e-component e-checkbox material-design">
+			<div><input type="checkbox" data-bind="checked: vacation().on, click: vacToggle"><div role="checkbox"></div></div>
+			<span>
+				<span data-bind="text: vacSummary().title"></span>
+				<small data-bind="visible: vacSummary().dates, text: vacSummary().dates"></small>
+			</span>
 		</label>
-		<div class="filters-vacation-text">
-			<div data-bind="text: vacSummary().title"></div>
-			<small data-bind="visible: vacSummary().dates, text: vacSummary().dates"></small>
-		</div>
-		<button type="button" class="btn" data-bind="click: () => vacEdit(), text: t('VAC_SET_UP')"></button>
+		<a class="btn" href="#" data-bind="click: () => vacEdit(), text: t('VAC_SET_UP')"></a>
 	</div>
 	<!-- /ko -->
 
 	<!-- ko if: 'own' === tab() -->
 	<div class="filters-part">
-		<label class="filters-part-switch">
-			<span class="filters-switch"><input type="checkbox" data-bind="checked: !ownOff(), click: toggleOwn, disable: busy"><span></span></span>
+		<label class="e-component e-checkbox material-design filters-part-switch">
+			<div><input type="checkbox" data-bind="checked: !ownOff(), click: toggleOwn, disable: busy"><div role="checkbox"></div></div>
 			<span><b data-bind="text: t(ownOff() ? 'OWN_OFF' : 'OWN_ON')"></b><small data-bind="text: t('OWN_HINT')"></small></span>
 		</label>
 		<!-- the same script, two ways to see it -->
-		<span class="filters-views" role="tablist">
+		<div class="btn-group" role="tablist">
 			<!-- ko foreach: ['blocks', 'text'] -->
-			<button type="button" role="tab" data-bind="click: () => $parent.view($data), css: {on: $parent.view() === $data},
-				attr: {'aria-selected': $parent.view() === $data ? 'true' : 'false'}, text: $parent.t('VIEW_' + $data.toUpperCase())"></button>
+			<a class="btn" href="#" role="tab" data-bind="click: () => $parent.view($data), css: {active: $parent.view() === $data},
+				attr: {'aria-selected': $parent.view() === $data ? 'true' : 'false'}, text: $parent.t('VIEW_' + $data.toUpperCase())"></a>
 			<!-- /ko -->
-		</span>
+		</div>
 	</div>
-	<p class="filters-note filters-from" data-bind="visible: ownFrom, text: t('OWN_FROM', {NAME: ownFrom()})"></p>
+	<p class="filters-note" data-bind="visible: ownFrom, text: t('OWN_FROM', {NAME: ownFrom()})"></p>
 
 	<!-- ko if: 'blocks' === view() -->
-	<div class="filters-card filters-soon">
-		<p data-bind="text: t('ADVANCED_SOON')"></p>
-		<button type="button" class="btn" data-bind="click: () => view('text'), text: t('ADVANCED_GO_SIEVE')"></button>
-	</div>
+	<p data-bind="text: t('ADVANCED_SOON')"></p>
+	<a class="btn" href="#" data-bind="click: () => view('text'), text: t('ADVANCED_GO_SIEVE')"></a>
 	<!-- /ko -->
 
 	<!-- ko if: 'text' === view() -->
 	<textarea class="filters-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16"
 		data-bind="textInput: own, attr: {placeholder: t('OWN_PLACEHOLDER')}, css: {dim: ownOff}"></textarea>
 	<div class="filters-code-bar">
-		<span class="filters-check" data-bind="visible: ownCheck(), text: ownCheck()?.ok ? '✓ ' + ownCheck().message : ownCheck()?.message, css: {bad: ownCheck() && !ownCheck().ok}"></span>
+		<span class="filters-check" data-bind="visible: ownCheck(), text: ownCheck()?.ok ? '✓ ' + ownCheck().message : '⚠ ' + ownCheck()?.message"></span>
 		<span class="filters-code-buttons">
-			<button type="button" class="btn" data-bind="click: check, text: t('CHECK')"></button>
-			<button type="button" class="btn btn-primary" data-bind="click: saveOwn, disable: busy, text: t('SAVE')"></button>
+			<a class="btn" href="#" data-bind="click: check, text: t('CHECK')"></a>
+			<a class="btn btn-primary" href="#" data-bind="click: () => busy() || saveOwn(), css: {disabled: busy}, text: t('SAVE')"></a>
 		</span>
 	</div>
-	<p class="filters-note filters-ext" data-bind="visible: extensions().length, text: t('EXTENSIONS') + ' ' + extensions().join(', ')"></p>
+	<p class="filters-note" data-bind="visible: extensions().length, text: t('EXTENSIONS') + ' ' + extensions().join(', ')"></p>
 	<!-- /ko -->
 	<!-- /ko -->
 	<!-- /ko -->
 
-	<p class="filters-save" data-bind="visible: message() && !editing() && !vacEditing(), text: message, css: {bad: error}"></p>
+	<div class="filters-save" data-bind="visible: message() && !editing() && !vacEditing(), text: message, css: {'alert alert-error': error}"></div>
 
 	<!-- the rule's window -->
 	<!-- ko with: editing -->
-	<div class="filters-modal" data-bind="click: (vm, event) => (event.target === event.currentTarget && cancel(), true)">
-		<div class="filters-dialog" role="dialog" aria-modal="true">
-			<header><h4 data-bind="text: title"></h4><button type="button" class="filters-close" data-bind="click: cancel, attr: {'aria-label': t('CANCEL')}">✕</button></header>
-			<div class="filters-dialog-body">
-				<div class="filters-label" data-bind="text: t('WHEN')"></div>
-				<div class="filters-match" data-bind="visible: conds().length > 1">
-					<span data-bind="text: t('MATCH')"></span>
-					<label><input type="radio" value="all" data-bind="checked: match"> <span data-bind="text: t('MATCH_ALL')"></span></label>
-					<label><input type="radio" value="any" data-bind="checked: match"> <span data-bind="text: t('MATCH_ANY')"></span></label>
-				</div>
-				<!-- ko foreach: conds -->
-				<div class="filters-cond" data-bind="css: {'with-header': 'header' === field()}">
-					<select data-bind="options: $parent.fieldOptions, optionsText: 'label', optionsValue: 'value', value: field"></select>
-					<input type="text" class="filters-header-name" placeholder="X-Mailer" data-bind="visible: 'header' === field(), textInput: header">
-					<select data-bind="options: ops, optionsText: 'label', optionsValue: 'value', value: op"></select>
-					<input type="text" class="filters-value" data-bind="textInput: value, attr: {placeholder: 'size' === field() ? '20M' : ''}">
-					<button type="button" class="filters-icon-btn" data-bind="click: () => $parent.removeCond($data), visible: $parent.conds().length > 1, attr: {'aria-label': $parent.t('DELETE')}">✕</button>
-				</div>
-				<!-- /ko -->
-				<button type="button" class="filters-link" data-bind="click: addCond, text: '+ ' + t('ADD_CONDITION')"></button>
-
-				<div class="filters-label" data-bind="text: t('THEN')"></div>
-				<div class="filters-action">
-					<label><input type="checkbox" data-bind="checked: folderOn"> <span data-bind="text: t('ACT_MOVE')"></span></label>
-					<select data-bind="options: folders, optionsText: 'label', optionsValue: 'value', value: folder"></select>
-				</div>
-				<label class="filters-action"><input type="checkbox" data-bind="checked: star"> <span data-bind="text: t('ACT_STAR')"></span></label>
-				<label class="filters-action"><input type="checkbox" data-bind="checked: read"> <span data-bind="text: t('ACT_READ')"></span></label>
-				<div class="filters-action filters-tags" data-bind="visible: tagList.length">
-					<span data-bind="text: t('ACT_TAG')"></span>
-					<span class="filters-tag-list" data-bind="foreach: tagList">
-						<button type="button" class="filters-tag" data-bind="click: () => $parent.toggleTag(key), css: {on: $parent.hasTag(key)},
-							attr: {'aria-pressed': $parent.hasTag(key) ? 'true' : 'false', title: key}">
-							<span class="dot" data-bind="css: 'tag-c-' + color"></span><span data-bind="text: name"></span>
-						</button>
-					</span>
-				</div>
-
-				<button type="button" class="filters-link filters-more" data-bind="click: () => more(!more()), text: t('MORE') + (more() ? ' ▾' : ' ▸')"></button>
-				<!-- ko if: more -->
-				<div class="filters-action filters-wrap">
-					<label><input type="checkbox" data-bind="checked: forwardOn"> <span data-bind="text: t('ACT_FORWARD')"></span></label>
-					<input type="email" data-bind="textInput: forward" placeholder="name@example.com">
-					<label><input type="checkbox" data-bind="checked: keep"> <span data-bind="text: t('ACT_KEEP')"></span></label>
-				</div>
-				<label class="filters-action"><input type="checkbox" data-bind="checked: $data.delete"> <span data-bind="text: t('ACT_DELETE')"></span></label>
-				<div class="filters-action filters-wrap">
-					<label><input type="checkbox" data-bind="checked: rejectOn"> <span data-bind="text: t('ACT_REJECT')"></span></label>
-					<input type="text" data-bind="textInput: reject, attr: {placeholder: t('ACT_REJECT_HINT')}">
-				</div>
-				<label class="filters-action"><input type="checkbox" data-bind="checked: stop"> <span data-bind="text: t('ACT_STOP')"></span></label>
-				<!-- /ko -->
-				<p class="filters-error" data-bind="visible: error, text: error"></p>
+	<dialog class="filters-dialog" data-bind="filtersDialog: cancel">
+		<header>
+			<a href="#" class="close" data-bind="click: cancel, attr: {'aria-label': t('CANCEL')}">×</a>
+			<h3 data-bind="text: title"></h3>
+		</header>
+		<div class="modal-body">
+			<div class="legend" data-bind="text: t('WHEN')"></div>
+			<div class="filters-match" data-bind="visible: conds().length > 1">
+				<span data-bind="text: t('MATCH')"></span>
+				<label><input type="radio" value="all" data-bind="checked: match"> <span data-bind="text: t('MATCH_ALL')"></span></label>
+				<label><input type="radio" value="any" data-bind="checked: match"> <span data-bind="text: t('MATCH_ANY')"></span></label>
 			</div>
-			<footer>
-				<button type="button" class="btn" data-bind="click: cancel, text: t('CANCEL')"></button>
-				<button type="button" class="btn btn-primary" data-bind="click: save, disable: $parent.busy, text: t('SAVE')"></button>
-			</footer>
+			<!-- ko foreach: conds -->
+			<div class="filters-cond" data-bind="css: {'with-header': 'header' === field()}">
+				<select data-bind="options: $parent.fieldOptions, optionsText: 'label', optionsValue: 'value', value: field"></select>
+				<input type="text" class="filters-header-name" placeholder="X-Mailer" data-bind="visible: 'header' === field(), textInput: header">
+				<select data-bind="options: ops, optionsText: 'label', optionsValue: 'value', value: op"></select>
+				<input type="text" class="filters-value" data-bind="textInput: value, attr: {placeholder: 'size' === field() ? '20M' : ''}">
+				<span class="e-action fontastic filters-cond-delete" data-bind="click: () => $parent.removeCond($data), style: {visibility: $parent.conds().length > 1 ? 'visible' : 'hidden'}, attr: {title: $parent.t('DELETE'), 'aria-label': $parent.t('DELETE')}">🗑</span>
+			</div>
+			<!-- /ko -->
+			<a class="btn btn-small" href="#" data-icon="✚" data-bind="click: addCond, text: t('ADD_CONDITION')"></a>
+
+			<div class="legend" data-bind="text: t('THEN')"></div>
+			<div class="filters-action">
+				<label><input type="checkbox" data-bind="checked: folderOn"> <span data-bind="text: t('ACT_MOVE')"></span></label>
+				<select data-bind="options: folders, optionsText: 'label', optionsValue: 'value', value: folder"></select>
+			</div>
+			<label class="filters-action"><input type="checkbox" data-bind="checked: star"> <span data-bind="text: t('ACT_STAR')"></span></label>
+			<label class="filters-action"><input type="checkbox" data-bind="checked: read"> <span data-bind="text: t('ACT_READ')"></span></label>
+			<div class="filters-action" data-bind="visible: tagList.length">
+				<span data-bind="text: t('ACT_TAG')"></span>
+				<span class="filters-tag-list" data-bind="foreach: tagList">
+					<a class="btn btn-small" href="#" data-bind="click: () => $parent.toggleTag(key), css: {active: $parent.hasTag(key)},
+						attr: {'aria-pressed': $parent.hasTag(key) ? 'true' : 'false', title: key}"><span class="dot" data-bind="css: 'tag-c-' + color"></span> <span data-bind="text: ($parent.hasTag(key) ? '✓ ' : '') + name"></span></a>
+				</span>
+			</div>
+
+			<a class="filters-more" href="#" data-bind="click: () => more(!more()), text: t('MORE') + (more() ? ' ▾' : ' ▸')"></a>
+			<!-- ko if: more -->
+			<div class="filters-action filters-wrap">
+				<label><input type="checkbox" data-bind="checked: forwardOn"> <span data-bind="text: t('ACT_FORWARD')"></span></label>
+				<input type="email" data-bind="textInput: forward" placeholder="name@example.com">
+				<label><input type="checkbox" data-bind="checked: keep"> <span data-bind="text: t('ACT_KEEP')"></span></label>
+			</div>
+			<label class="filters-action"><input type="checkbox" data-bind="checked: $data.delete"> <span data-bind="text: t('ACT_DELETE')"></span></label>
+			<div class="filters-action filters-wrap">
+				<label><input type="checkbox" data-bind="checked: rejectOn"> <span data-bind="text: t('ACT_REJECT')"></span></label>
+				<input type="text" data-bind="textInput: reject, attr: {placeholder: t('ACT_REJECT_HINT')}">
+			</div>
+			<label class="filters-action"><input type="checkbox" data-bind="checked: stop"> <span data-bind="text: t('ACT_STOP')"></span></label>
+			<!-- /ko -->
+			<div class="alert alert-error" data-bind="visible: error, text: error"></div>
 		</div>
-	</div>
+		<footer>
+			<a class="btn" href="#" data-bind="click: cancel, text: t('CANCEL')"></a>
+			<a class="btn btn-primary" href="#" data-bind="click: () => $parent.busy() || save(), css: {disabled: $parent.busy}, text: t('SAVE')"></a>
+		</footer>
+	</dialog>
 	<!-- /ko -->
 
 	<!-- the automatic reply's window -->
 	<!-- ko with: vacEditing -->
-	<div class="filters-modal" data-bind="click: (vm, event) => (event.target === event.currentTarget && cancel(), true)">
-		<div class="filters-dialog" role="dialog" aria-modal="true">
-			<header><h4 data-bind="text: t('VACATION')"></h4><button type="button" class="filters-close" data-bind="click: cancel, attr: {'aria-label': t('CANCEL')}">✕</button></header>
-			<div class="filters-dialog-body">
-				<label class="filters-action filters-vac-on">
-					<span class="filters-switch"><input type="checkbox" data-bind="checked: on"><span></span></span>
-					<span data-bind="text: t('VAC_REPLY')"></span>
-				</label>
-				<div class="filters-vac-grid">
-					<label><span class="filters-label" data-bind="text: t('VAC_FROM')"></span><input type="date" data-bind="value: start"></label>
-					<label><span class="filters-label" data-bind="text: t('VAC_UNTIL')"></span><input type="date" data-bind="value: end"></label>
-					<label><span class="filters-label" data-bind="text: t('VAC_SIGNED')"></span><input type="text" data-bind="textInput: name"></label>
-				</div>
-				<label class="filters-block"><span class="filters-label" data-bind="text: t('VAC_SUBJECT')"></span>
-					<input type="text" data-bind="textInput: subject, attr: {placeholder: t('VAC_SUBJECT_HINT')}"></label>
-				<label class="filters-block"><span class="filters-label" data-bind="text: t('VAC_MESSAGE')"></span>
-					<textarea rows="5" data-bind="textInput: text, attr: {placeholder: t('VAC_MESSAGE_HINT')}"></textarea></label>
-				<p class="filters-hint" data-bind="text: t('VAC_HINT')"></p>
-				<p class="filters-error" data-bind="visible: error, text: error"></p>
+	<dialog class="filters-dialog" data-bind="filtersDialog: cancel">
+		<header>
+			<a href="#" class="close" data-bind="click: cancel, attr: {'aria-label': t('CANCEL')}">×</a>
+			<h3 data-bind="text: t('VACATION')"></h3>
+		</header>
+		<div class="modal-body">
+			<label class="e-component e-checkbox material-design">
+				<div><input type="checkbox" data-bind="checked: on"><div role="checkbox"></div></div>
+				<span data-bind="text: t('VAC_REPLY')"></span>
+			</label>
+			<div class="filters-vac-grid">
+				<label><span data-bind="text: t('VAC_FROM')"></span><input type="date" data-bind="value: start"></label>
+				<label><span data-bind="text: t('VAC_UNTIL')"></span><input type="date" data-bind="value: end"></label>
+				<label><span data-bind="text: t('VAC_SIGNED')"></span><input type="text" data-bind="textInput: name"></label>
 			</div>
-			<footer>
-				<button type="button" class="btn" data-bind="click: cancel, text: t('CANCEL')"></button>
-				<button type="button" class="btn btn-primary" data-bind="click: save, disable: $parent.busy, text: t('SAVE')"></button>
-			</footer>
+			<label class="filters-block"><span data-bind="text: t('VAC_SUBJECT')"></span>
+				<input type="text" data-bind="textInput: subject, attr: {placeholder: t('VAC_SUBJECT_HINT')}"></label>
+			<label class="filters-block"><span data-bind="text: t('VAC_MESSAGE')"></span>
+				<textarea rows="5" data-bind="textInput: text, attr: {placeholder: t('VAC_MESSAGE_HINT')}"></textarea></label>
+			<p class="filters-note" data-bind="text: t('VAC_HINT')"></p>
+			<div class="alert alert-error" data-bind="visible: error, text: error"></div>
 		</div>
-	</div>
+		<footer>
+			<a class="btn" href="#" data-bind="click: cancel, text: t('CANCEL')"></a>
+			<a class="btn btn-primary" href="#" data-bind="click: () => $parent.busy() || save(), css: {disabled: $parent.busy}, text: t('SAVE')"></a>
+		</footer>
+	</dialog>
 	<!-- /ko -->
 </div>

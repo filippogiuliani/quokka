@@ -125,32 +125,34 @@
 		(row.querySelector('.previewParent') || row.querySelector('.subjectParent'))?.after(
 			Element.fromHTML('<div class="tagsParent" data-bind="tagPillsInList: flags"></div>'))));
 
+	// SnappyMail's own dropdown (btn, dropdown-menu, li > a), opened by its .show
 	inject('MailMessageView', content => content.querySelector('.messageTags')?.before(Element.fromHTML(
 		`<div class="tags-row" data-bind="visible: tagsAllowed">
 			<span class="tags-row-pills" data-bind="tagPills: message()?.flags"></span>
-			<span class="tags-row-menu">
-				<button type="button" class="tags-row-button" aria-haspopup="menu"
+			<span class="btn-group dropdown tags-row-menu" data-bind="css: {open: tagsMenuOpen}">
+				<a class="btn btn-thin btn-transparent tags-row-button" href="#" aria-haspopup="menu"
 					data-bind="click: tagsMenuToggle, attr: {'aria-expanded': tagsMenuOpen() ? 'true' : 'false', title: tagsAddLabel}">
-					<i class="tags-icon tags-icon-tag"></i><span data-bind="text: tagsAddLabel"></span>
-				</button>
-				<div class="tags-menu" role="menu" data-bind="visible: tagsMenuOpen">
-					<input class="tags-menu-search" type="text" autocomplete="off"
-						data-bind="textInput: tagsFilter, hasFocus: tagsSearchFocus, attr: {placeholder: tagsSearchLabel}, event: {keydown: tagsKey}">
-					<div class="tags-menu-list">
-						<!-- ko foreach: tagsShown -->
-						<button type="button" role="menuitemcheckbox" class="tags-menu-item"
-							data-bind="click: toggle, css: {on: on, other: other}, attr: {'aria-checked': on ? 'true' : 'false', title: key}">
-							<span class="dot" data-bind="css: 'tag-c-' + color"></span><span class="name" data-bind="text: name"></span><i class="tags-icon tags-icon-check"></i>
-						</button>
-						<!-- /ko -->
-					</div>
-					<button type="button" class="tags-menu-item tags-menu-create" data-bind="visible: tagsCanCreate, click: tagsCreate">
-						<i class="tags-icon tags-icon-plus"></i><span class="name" data-bind="text: tagsCreateLabel"></span>
-					</button>
-					<a class="tags-menu-manage" href="#/settings/tags" data-bind="click: tagsMenuClose">
-						<i class="tags-icon tags-icon-manage"></i><span data-bind="text: tagsManageLabel"></span>
-					</a>
-				</div>
+					<i class="tags-icon tags-icon-tag"></i> <span data-bind="text: tagsAddLabel"></span>
+				</a>
+				<menu class="dropdown-menu tags-menu" role="menu" data-bind="css: {show: tagsMenuOpen}">
+					<li role="presentation" class="tags-menu-search">
+						<input type="text" autocomplete="off"
+							data-bind="textInput: tagsFilter, hasFocus: tagsSearchFocus, attr: {placeholder: tagsSearchLabel}, event: {keydown: tagsKey}">
+					</li>
+					<!-- ko foreach: tagsShown -->
+					<li role="presentation" data-bind="css: {other: other}">
+						<a href="#" role="menuitemcheckbox" data-bind="click: toggle, attr: {'aria-checked': on ? 'true' : 'false', title: key}">
+							<span class="dot" data-bind="css: 'tag-c-' + color"></span><span class="name" data-bind="text: name, css: {on: on}"></span><i class="tags-icon tags-icon-check" data-bind="visible: on"></i>
+						</a>
+					</li>
+					<!-- /ko -->
+					<li role="presentation" data-bind="visible: tagsCanCreate">
+						<a href="#" data-icon="✚" data-bind="click: tagsCreate, text: tagsCreateLabel"></a>
+					</li>
+					<li role="presentation" class="dividerbar">
+						<a href="#/settings/tags" data-icon="⚙" data-bind="click: tagsMenuClose, text: tagsManageLabel"></a>
+					</li>
+				</menu>
 			</span>
 		</div>`)));
 
@@ -265,7 +267,7 @@
 
 	// a click outside the open tags menu closes it
 	document.addEventListener('click', event => {
-		const open = document.querySelector('.tags-menu:not([style*="none"])');
+		const open = document.querySelector('.tags-menu.show');
 		if (open && !event.target.closest?.('.tags-row-menu')) {
 			const view = ko.dataFor(open);
 			view?.tagsMenuOpen?.(false);
