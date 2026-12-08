@@ -96,6 +96,9 @@
 
 /* a phone: the window as the whole screen, a condition on two lines */
 @media (max-width: 640px) {
+	/* the bar in two rows: on/off and import/export, then the ways, as wide as the page */
+	.filters-modes { order: 3; display: flex; width: 100%; box-sizing: border-box; }
+	.filters-modes button { flex: 1; }
 	.filters-rule { flex-wrap: wrap; gap: 8px 12px; }
 	.filters-summary { flex: 1 1 calc(100% - 60px); }
 	.filters-rule-tools { width: 100%; justify-content: flex-end; }
