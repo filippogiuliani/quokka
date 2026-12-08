@@ -223,11 +223,15 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return array('list' => $aList, 'main' => $sMain, 'own' => \str_replace("\r\n", "\n", $sOwn), 'ownFrom' => $sFrom);
 	}
 
-	/** {off: false, rulesOff, ownOff} as saved; before anything was saved here: on (a script running before goes on) */
+	/**
+	 * {off: false, rulesOff, ownOff} as saved; before anything was saved here both off, except their own script when
+	 * another one was running (it goes on running, as "my-filters", rather than stopping on the first save)
+	 */
 	private function switches(array $aData, array $aState) : array
 	{
 		// no switch for all of them any more: nothing switched on, nothing runs
-		return array('off' => false) + ($aData['switches'] ?? \FiltersSieve::switches(array()));
+		return array('off' => false) + ($aData['switches']
+			?? \FiltersSieve::switches(array('rulesOff' => true, 'ownOff' => '' === $aState['ownFrom'])));
 	}
 
 	private function serverMessage(\Throwable $oException) : string
