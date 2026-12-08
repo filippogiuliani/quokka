@@ -1,12 +1,6 @@
 {
 	"FILTERS": {
 		"TAB": "Filters",
-		"INTRO_SIMPLE": "What happens to emails as they arrive. The mail server applies them, with the webmail closed too, for every device.",
-		"INTRO_ADVANCED": "Your own script, as blocks. It runs after the Simple rules, which stay on.",
-		"INTRO_SIEVE": "Your own script as Sieve text. It runs after the Simple rules, which stay on.",
-		"MODE_SIMPLE": "Simple",
-		"MODE_ADVANCED": "Advanced",
-		"MODE_SIEVE": "Sieve",
 		"IMPORT": "Import",
 		"EXPORT": "Export",
 		"EXPORT_FILE": "filters",
@@ -106,10 +100,18 @@
 		"ERROR_VACATION": "The automatic reply is not valid.",
 		"ERROR_SERVER": "The mail server refused it: %MESSAGE%",
 		"ERROR_SIEVE": "Not saved: the mail server does not answer.",
-		"ALL_ON": "Filters on",
-		"ALL_OFF": "Filters off",
 		"ALL_RUNNING": "The server applies them to every email that arrives.",
-		"ALL_OFF_HINT": "No script runs on the server: the rules and the automatic reply are kept, not applied.",
-		"ALL_EMPTY": "Nothing to apply: no script runs until there is a rule switched on, the automatic reply or your own script."
+		"ALL_EMPTY": "Nothing switched on: no script runs on the server.",
+		"INTRO": "What happens to emails as they arrive. The mail server applies them, with the webmail closed too, for every device.",
+		"TAB_RULES": "Simple rules",
+		"TAB_OWN": "Your script",
+		"RULES_ON": "Simple rules on",
+		"RULES_OFF": "Simple rules off",
+		"RULES_HINT": "They run first, then your script.",
+		"OWN_ON": "Script on",
+		"OWN_OFF": "Script off",
+		"OWN_HINT": "It runs after the Simple rules. The same script, as blocks or as Sieve text.",
+		"VIEW_BLOCKS": "Blocks",
+		"VIEW_TEXT": "Text"
 	}
 }

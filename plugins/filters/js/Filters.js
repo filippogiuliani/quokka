@@ -82,8 +82,11 @@
 			this.t = t;
 			this.fields = FIELDS;
 			this.state = ko.observable('loading');        // loading | ready | off
-			this.mode = ko.observable(localStorage.getItem('filters-mode') || 'simple');
-			this.mode.subscribe(mode => localStorage.setItem('filters-mode', mode));
+			// the part shown (the Simple rules, their own script) and how their own script is shown (blocks, text)
+			this.tab = ko.observable(localStorage.getItem('filters-tab') || 'rules');
+			this.tab.subscribe(tab => localStorage.setItem('filters-tab', tab));
+			this.view = ko.observable(localStorage.getItem('filters-view') || 'text');
+			this.view.subscribe(view => localStorage.setItem('filters-view', view));
 			this.busy = ko.observable(false);
 			this.message = ko.observable('');
 			this.error = ko.observable(false);
@@ -101,7 +104,8 @@
 					dates: dates ? t(vac.on ? 'VAC_DATES' : 'VAC_LAST', { DATES: dates }) : '' };
 			});
 
-			this.off = ko.observable(true);
+			this.rulesOff = ko.observable(false);
+			this.ownOff = ko.observable(false);
 			this.running = ko.observable(false);
 			this.own = ko.observable('');
 			this.ownFrom = ko.observable('');
@@ -133,14 +137,23 @@
 			this.vacActive(!!result.active);
 			this.own(result.own || '');
 			this.ownFrom(result.ownFrom || '');
-			this.off(!!result.off);
+			const switches = result.switches || {};
+			this.rulesOff(!!switches.rulesOff);
+			this.ownOff(!!switches.ownOff);
 			this.running(!!result.running);
 		}
 
-		/** the switch of all the filters: off, no script runs on the server (the rules are kept) */
-		toggleAll()
+		/** the Simple rules on or off (their own script and the automatic reply go on) */
+		toggleRules()
 		{
-			this.save({ enabled: this.off() });
+			this.save({ rulesEnabled: this.rulesOff() });
+			return true;
+		}
+
+		/** their own script on or off (the Simple rules go on) */
+		toggleOwn()
+		{
+			this.save({ ownEnabled: this.ownOff() });
 			return true;
 		}
 

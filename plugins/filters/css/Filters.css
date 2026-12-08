@@ -2,17 +2,26 @@
 .filters-page { --f-line: var(--fm-line, rgba(128,128,128,.28)); --f-muted: var(--fm-muted, #6b7280); --f-surface: var(--fm-surface, #fff);
 	--f-soft: var(--fm-surface-2, rgba(128,128,128,.08)); --f-primary: var(--fm-primary, #1e3a5f); max-width: 900px; }
 .filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; }
-.filters-all { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 12px 6px 8px; border: 1px solid var(--f-line); border-radius: 10px;
-	background: var(--f-surface); font-size: 14px; font-weight: 600; cursor: pointer; }
-.filters-all.off { background: var(--f-soft); color: var(--f-muted); }
 .filters-io { display: flex; gap: 8px; margin-left: auto; }
 .filters-io .btn { margin: 0; }
-.filters-status { margin: 10px 0 0; font-size: 12.5px; color: var(--f-muted); }
-.filters-status.off { color: #b45309; }
-.filters-intro { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--f-muted); max-width: 640px; }
-.filters-modes { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--f-line); border-radius: 10px; background: var(--f-surface); }
-.filters-modes button { margin: 0; padding: 6px 12px; border: 0; border-radius: 7px; background: transparent; color: var(--f-muted); font: inherit; font-size: 13px; cursor: pointer; }
-.filters-modes button.on { background: var(--f-primary); color: #fff; }
+.filters-status { flex: 1 1 240px; margin: 0; font-size: 13px; color: var(--fm-ink, inherit); }
+.filters-status.idle { color: var(--f-muted); }
+.filters-intro { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--f-muted); max-width: 640px; }
+/* the two parts, as tabs; a dot lit when the part is on */
+.filters-tabs { display: flex; gap: 4px; margin-top: 18px; border-bottom: 1px solid var(--f-line); }
+.filters-tabs button { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 -1px; padding: 9px 14px; border: 1px solid transparent; border-bottom: 0;
+	border-radius: 10px 10px 0 0; background: transparent; color: var(--f-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.filters-tabs button.on { background: var(--f-surface); border-color: var(--f-line); color: var(--fm-ink, inherit); font-weight: 600; }
+.filters-dot { width: 8px; height: 8px; border-radius: 50%; background: #c7ccd4; flex-shrink: 0; }
+.filters-dot.lit { background: var(--f-primary); }
+.filters-part { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 14px; }
+.filters-part-switch { display: flex; align-items: center; gap: 12px; margin: 0; cursor: pointer; }
+.filters-part-switch b { display: block; font-size: 14px; font-weight: 600; }
+.filters-part-switch small { display: block; font-size: 12.5px; color: var(--f-muted); }
+.filters-views { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--f-line); border-radius: 10px; background: var(--f-surface); }
+.filters-views button { margin: 0; padding: 5px 12px; border: 0; border-radius: 7px; background: transparent; color: var(--f-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.filters-views button.on { background: var(--f-primary); color: #fff; }
+.filters-rules.dim, .filters-code.dim { opacity: .55; }
 .filters-note { margin: 16px 0; font-size: 13px; color: var(--f-muted); }
 
 .filters-card { margin-top: 16px; border: 1px solid var(--f-line); border-radius: 12px; background: var(--f-surface); }
@@ -96,9 +105,6 @@
 
 /* a phone: the window as the whole screen, a condition on two lines */
 @media (max-width: 640px) {
-	/* the bar in two rows: on/off and import/export, then the ways, as wide as the page */
-	.filters-modes { order: 3; display: flex; width: 100%; box-sizing: border-box; }
-	.filters-modes button { flex: 1; }
 	.filters-rule { flex-wrap: wrap; gap: 8px 12px; }
 	.filters-summary { flex: 1 1 calc(100% - 60px); }
 	.filters-rule-tools { width: 100%; justify-content: flex-end; }

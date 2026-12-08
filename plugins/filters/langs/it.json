@@ -1,12 +1,6 @@
 {
 	"FILTERS": {
 		"TAB": "Filtri",
-		"INTRO_SIMPLE": "Cosa succede alle email quando arrivano. Le applica il server di posta, anche a webmail chiusa, per ogni dispositivo.",
-		"INTRO_ADVANCED": "Il tuo script, a blocchi. Viene dopo le regole semplici, che restano attive.",
-		"INTRO_SIEVE": "Il tuo script come testo Sieve. Viene dopo le regole semplici, che restano attive.",
-		"MODE_SIMPLE": "Semplice",
-		"MODE_ADVANCED": "Avanzato",
-		"MODE_SIEVE": "Sieve",
 		"IMPORT": "Importa",
 		"EXPORT": "Esporta",
 		"EXPORT_FILE": "filtri",
@@ -106,10 +100,18 @@
 		"ERROR_VACATION": "La risposta automatica non è valida.",
 		"ERROR_SERVER": "Il server di posta l'ha rifiutato: %MESSAGE%",
 		"ERROR_SIEVE": "Non salvato: il server di posta non risponde.",
-		"ALL_ON": "Filtri accesi",
-		"ALL_OFF": "Filtri spenti",
 		"ALL_RUNNING": "Il server li applica a ogni email che arriva.",
-		"ALL_OFF_HINT": "Nessuno script gira sul server: regole e risposta automatica restano salvate, ma non vengono applicate.",
-		"ALL_EMPTY": "Niente da applicare: nessuno script gira finché non c'è una regola accesa, la risposta automatica o il tuo script."
+		"ALL_EMPTY": "Niente di acceso: sul server non gira nessuno script.",
+		"INTRO": "Cosa succede alle email quando arrivano. Le applica il server di posta, anche a webmail chiusa, per ogni dispositivo.",
+		"TAB_RULES": "Regole semplici",
+		"TAB_OWN": "Il tuo script",
+		"RULES_ON": "Regole semplici accese",
+		"RULES_OFF": "Regole semplici spente",
+		"RULES_HINT": "Girano per prime, poi il tuo script.",
+		"OWN_ON": "Script acceso",
+		"OWN_OFF": "Script spento",
+		"OWN_HINT": "Gira dopo le regole semplici. Lo stesso script, a blocchi o come testo Sieve.",
+		"VIEW_BLOCKS": "Blocchi",
+		"VIEW_TEXT": "Testo"
 	}
 }

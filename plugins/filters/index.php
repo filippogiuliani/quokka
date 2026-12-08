@@ -71,7 +71,7 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 					'active' => \FiltersSieve::active($aData['vacation']),
 					'own' => $aState['own'],
 					'ownFrom' => $aState['ownFrom'],
-					'off' => $this->off($aData, $aState),
+					'switches' => $this->switches($aData, $aState),
 					// the script active before goes on running (as "my-filters" from the first save)
 					'running' => !empty($aState['list'][\FiltersSieve::NAME]) || '' !== $aState['ownFrom'],
 					'extensions' => \array_values(\array_filter($oClient->Modules()))
@@ -106,8 +106,12 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 				} catch (\InvalidArgumentException $oException) {
 					return $this->jsonResponse(__FUNCTION__, array('error' => 'invalid', 'field' => $oException->getMessage()));
 				}
-				$mOn = $this->jsonParam('enabled', null);
-				$bOff = null === $mOn ? $this->off($aData, $aState) : !$mOn;
+				// the switches sent change, the others stay
+				$aSwitches = $this->switches($aData, $aState);
+				foreach (array('rulesEnabled' => 'rulesOff', 'ownEnabled' => 'ownOff') as $sParam => $sKey) {
+					$mOn = $this->jsonParam($sParam, null);
+					null === $mOn || $aSwitches[$sKey] = !$mOn;
+				}
 				$mOwn = $this->jsonParam('own', null);
 				\is_string($mOwn) && $sOwn = \str_replace(array("\r\n", "\r"), "\n", $mOwn);
 
@@ -119,12 +123,13 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 						$oClient->DeleteScript(\FiltersSieve::OWN);
 					}
 					$oClient->PutScript(\FiltersSieve::NAME,
-						\FiltersSieve::script($oAccount->Email(), $aData['rules'], $aData['vacation'], '' !== \trim($sOwn), $bOff));
+						\FiltersSieve::script($oAccount->Email(), $aData['rules'], $aData['vacation'],
+							'' !== \trim($sOwn) && !$aSwitches['ownOff'], $aSwitches));
 				} catch (\MailSo\Sieve\Exceptions\NegativeResponseException $oException) {
 					return $this->jsonResponse(__FUNCTION__, array('error' => 'server', 'message' => $this->serverMessage($oException)));
 				}
 				// active only when switched on and with something to do: no script at all runs otherwise
-				$bRun = !$bOff && \FiltersSieve::hasWork($aData['rules'], $aData['vacation'], $sOwn);
+				$bRun = !$aSwitches['off'] && \FiltersSieve::hasWork($aData['rules'], $aData['vacation'], $sOwn, $aSwitches);
 				if ($bRun) {
 					empty($aState['list'][\FiltersSieve::NAME]) && $oClient->SetActiveScript(\FiltersSieve::NAME);
 				} else if (\in_array(true, $aState['list'], true)) {
@@ -137,7 +142,7 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 					'active' => \FiltersSieve::active($aData['vacation']),
 					'own' => '' !== \trim($sOwn) ? $sOwn : '',
 					'ownFrom' => '',
-					'off' => $bOff,
+					'switches' => $aSwitches,
 					'running' => $bRun
 				));
 			} finally {
@@ -218,13 +223,11 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return array('list' => $aList, 'main' => $sMain, 'own' => \str_replace("\r\n", "\n", $sOwn), 'ownFrom' => $sFrom);
 	}
 
-	/**
-	 * Switched off? As saved; before anything was saved here: off, unless another script was running (it goes on
-	 * running, as "my-filters", rather than stopping on the first save)
-	 */
-	private function off(array $aData, array $aState) : bool
+	/** {off: false, rulesOff, ownOff} as saved; before anything was saved here: on (a script running before goes on) */
+	private function switches(array $aData, array $aState) : array
 	{
-		return null !== $aData['off'] ? $aData['off'] : ('' !== $aState['main'] ? false : '' === $aState['ownFrom']);
+		// no switch for all of them any more: nothing switched on, nothing runs
+		return array('off' => false) + ($aData['switches'] ?? \FiltersSieve::switches(array()));
 	}
 
 	private function serverMessage(\Throwable $oException) : string

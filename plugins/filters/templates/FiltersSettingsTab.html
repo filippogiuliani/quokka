@@ -1,31 +1,39 @@
 <div class="filters-page">
 	<div class="legend" data-bind="text: t('TAB')"></div>
 
-	<!-- always in the same place, whatever the way of writing: on/off, the way, import/export -->
+	<p class="filters-intro" data-bind="text: t('INTRO')"></p>
+
+	<!-- whether anything runs, import/export: always in the same place -->
 	<div class="filters-bar" data-bind="visible: 'ready' === state()">
-		<label class="filters-all" data-bind="css: {off: off}">
-			<span class="filters-switch"><input type="checkbox" data-bind="checked: !off(), click: toggleAll, disable: busy"><span></span></span>
-			<span data-bind="text: t(off() ? 'ALL_OFF' : 'ALL_ON')"></span>
-		</label>
-		<span class="filters-modes" role="tablist">
-			<!-- ko foreach: ['simple', 'advanced', 'sieve'] -->
-			<button type="button" role="tab" data-bind="click: () => $parent.mode($data), css: {on: $parent.mode() === $data},
-				attr: {'aria-selected': $parent.mode() === $data ? 'true' : 'false'}, text: $parent.t('MODE_' + $data.toUpperCase())"></button>
-			<!-- /ko -->
-		</span>
+		<p class="filters-status" data-bind="text: t(running() ? 'ALL_RUNNING' : 'ALL_EMPTY'), css: {idle: !running()}"></p>
 		<span class="filters-io">
 			<button type="button" class="btn" data-bind="click: importFile, text: t('IMPORT')"></button>
 			<button type="button" class="btn" data-bind="click: exportFile, text: t('EXPORT')"></button>
 		</span>
 	</div>
-	<p class="filters-status" data-bind="visible: 'ready' === state(), text: t(running() ? 'ALL_RUNNING' : off() ? 'ALL_OFF_HINT' : 'ALL_EMPTY'), css: {off: off}"></p>
-	<p class="filters-intro" data-bind="visible: 'ready' === state(), text: t('INTRO_' + mode().toUpperCase())"></p>
 
 	<p class="filters-note" data-bind="visible: 'loading' === state(), text: t('LOADING')"></p>
 	<p class="filters-note" data-bind="visible: 'off' === state(), text: t('UNAVAILABLE')"></p>
 
-	<!-- ko if: 'ready' === state() && 'simple' === mode() -->
-	<div class="filters-card filters-rules" data-bind="visible: rules().length, foreach: rules">
+	<!-- ko if: 'ready' === state() -->
+	<!-- two parts that run one after the other: the dot says which are on -->
+	<div class="filters-tabs" role="tablist">
+		<button type="button" role="tab" data-bind="click: () => tab('rules'), css: {on: 'rules' === tab()}, attr: {'aria-selected': 'rules' === tab() ? 'true' : 'false'}">
+			<span class="filters-dot" data-bind="css: {lit: !rulesOff()}"></span><span data-bind="text: t('TAB_RULES')"></span>
+		</button>
+		<button type="button" role="tab" data-bind="click: () => tab('own'), css: {on: 'own' === tab()}, attr: {'aria-selected': 'own' === tab() ? 'true' : 'false'}">
+			<span class="filters-dot" data-bind="css: {lit: !ownOff() && !!own().trim()}"></span><span data-bind="text: t('TAB_OWN')"></span>
+		</button>
+	</div>
+
+	<!-- ko if: 'rules' === tab() -->
+	<div class="filters-part">
+		<label class="filters-part-switch">
+			<span class="filters-switch"><input type="checkbox" data-bind="checked: !rulesOff(), click: toggleRules, disable: busy"><span></span></span>
+			<span><b data-bind="text: t(rulesOff() ? 'RULES_OFF' : 'RULES_ON')"></b><small data-bind="text: t('RULES_HINT')"></small></span>
+		</label>
+	</div>
+	<div class="filters-card filters-rules" data-bind="visible: rules().length, foreach: rules, css: {dim: rulesOff}">
 		<div class="filters-rule" data-bind="css: {off: !on}">
 			<label class="filters-switch" data-bind="attr: {title: $parent.t(on ? 'RULE_ON' : 'RULE_OFF')}">
 				<input type="checkbox" data-bind="checked: on, click: () => $parent.toggle($data)"><span></span>
@@ -54,17 +62,32 @@
 	</div>
 	<!-- /ko -->
 
-	<!-- ko if: 'ready' === state() && 'advanced' === mode() -->
+	<!-- ko if: 'own' === tab() -->
+	<div class="filters-part">
+		<label class="filters-part-switch">
+			<span class="filters-switch"><input type="checkbox" data-bind="checked: !ownOff(), click: toggleOwn, disable: busy"><span></span></span>
+			<span><b data-bind="text: t(ownOff() ? 'OWN_OFF' : 'OWN_ON')"></b><small data-bind="text: t('OWN_HINT')"></small></span>
+		</label>
+		<!-- the same script, two ways to see it -->
+		<span class="filters-views" role="tablist">
+			<!-- ko foreach: ['blocks', 'text'] -->
+			<button type="button" role="tab" data-bind="click: () => $parent.view($data), css: {on: $parent.view() === $data},
+				attr: {'aria-selected': $parent.view() === $data ? 'true' : 'false'}, text: $parent.t('VIEW_' + $data.toUpperCase())"></button>
+			<!-- /ko -->
+		</span>
+	</div>
+	<p class="filters-note filters-from" data-bind="visible: ownFrom, text: t('OWN_FROM', {NAME: ownFrom()})"></p>
+
+	<!-- ko if: 'blocks' === view() -->
 	<div class="filters-card filters-soon">
 		<p data-bind="text: t('ADVANCED_SOON')"></p>
-		<button type="button" class="btn" data-bind="click: () => mode('sieve'), text: t('ADVANCED_GO_SIEVE')"></button>
+		<button type="button" class="btn" data-bind="click: () => view('text'), text: t('ADVANCED_GO_SIEVE')"></button>
 	</div>
 	<!-- /ko -->
 
-	<!-- ko if: 'ready' === state() && 'sieve' === mode() -->
-	<p class="filters-note filters-from" data-bind="visible: ownFrom, text: t('OWN_FROM', {NAME: ownFrom()})"></p>
+	<!-- ko if: 'text' === view() -->
 	<textarea class="filters-code" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16"
-		data-bind="textInput: own, attr: {placeholder: t('OWN_PLACEHOLDER')}"></textarea>
+		data-bind="textInput: own, attr: {placeholder: t('OWN_PLACEHOLDER')}, css: {dim: ownOff}"></textarea>
 	<div class="filters-code-bar">
 		<span class="filters-check" data-bind="visible: ownCheck(), text: ownCheck()?.ok ? '✓ ' + ownCheck().message : ownCheck()?.message, css: {bad: ownCheck() && !ownCheck().ok}"></span>
 		<span class="filters-code-buttons">
@@ -73,6 +96,8 @@
 		</span>
 	</div>
 	<p class="filters-note filters-ext" data-bind="visible: extensions().length, text: t('EXTENSIONS') + ' ' + extensions().join(', ')"></p>
+	<!-- /ko -->
+	<!-- /ko -->
 	<!-- /ko -->
 
 	<p class="filters-save" data-bind="visible: message() && !editing() && !vacEditing(), text: message, css: {bad: error}"></p>
