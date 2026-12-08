@@ -19,7 +19,7 @@ class TagsPlugin extends \RainLoop\Plugins\AbstractPlugin
 		NAME     = 'Tags',
 		AUTHOR   = 'Filippo Giuliani',
 		VERSION  = '0.1',
-		RELEASE  = '2026-12-07',
+		RELEASE  = '2026-12-08',
 		REQUIRED = '2.38.0',
 		CATEGORY = 'General',
 		LICENSE  = 'MIT',
@@ -36,8 +36,6 @@ class TagsPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addTemplate('templates/TagsSettingsTab.html');
 		$this->addHook('filter.app-data', 'FilterAppData');
 		$this->addJsonHook('TagsSave', 'JsonSave');
-		// rules that put a tag (plugins/simple-rules) offer these
-		$this->addHook('simple-rules.labels', 'RuleLabels');
 	}
 
 	public function FilterAppData($bAdmin, &$aResult) : void
@@ -57,11 +55,6 @@ class TagsPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aSettings = $this->getUserSettings();
 		$aSettings['tags'] = $aTags;
 		return $this->jsonResponse(__FUNCTION__, $this->saveUserSettings($aSettings) ? array('tags' => $aTags) : false);
-	}
-
-	public function RuleLabels(array &$aLabels) : void
-	{
-		$aLabels['tags'] = \array_map(fn($aTag) => array('key' => $aTag['key'], 'name' => $aTag['name']), $this->tags());
 	}
 
 	/** Thunderbird's five tags, the ones SnappyMail already offers: always there and first, in this order */

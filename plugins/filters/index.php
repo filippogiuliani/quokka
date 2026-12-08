@@ -1,15 +1,15 @@
 <?php
 /**
- * Filters: Settings → Filters as in the proposal for SnappyMail's own page, in three ways to write the same thing:
+ * Filters: Settings → Filters on the mailbox's Sieve script, so the mail server applies them the moment each email
+ * arrives, with the webmail closed too. Two tabs, each with its own switch:
  *
- *   - Simple: rules anyone understands ("if the sender contains… → move to…, star, tag…") and the automatic reply;
- *   - Advanced: the person's own script as blocks (to come: SnappyMail's sieve-gui);
- *   - Sieve: that script as text.
+ *   - Simple rules: rules anyone understands ("if the sender contains… → move to…, star, tag…") and the automatic
+ *     reply;
+ *   - Your script: the person's own Sieve script, as text (checked by the server); as blocks later (sieve-gui).
  *
- * All of it is the mailbox's Sieve script (Sieve.php), so the mail server applies it the moment each email arrives,
- * with the webmail closed too. Two scripts: "filters" (the active one, written from the Simple rules) includes
- * "my-filters" (the person's own) at the end. A script that was active before (SnappyMail's own Filters page,
- * another program's) becomes "my-filters" the first time something is saved here, so nothing is lost.
+ * Two scripts: "filters" (the active one, written from the Simple rules) includes "my-filters" (the person's own)
+ * at the end. A script that was active before (SnappyMail's own Filters page, another program's) becomes
+ * "my-filters" the first time something is saved here, so nothing is lost. Nothing switched on: no active script.
  *
  * Needs ManageSieve for the domain (Admin → Domains → the domain → Sieve). SnappyMail's own Filters page is hidden
  * while this plugin is on (it would activate another script).
@@ -22,11 +22,11 @@ class FiltersPlugin extends \RainLoop\Plugins\AbstractPlugin
 		NAME     = 'Filters',
 		AUTHOR   = 'Filippo Giuliani',
 		VERSION  = '0.1',
-		RELEASE  = '2026-12-07',
+		RELEASE  = '2026-12-08',
 		REQUIRED = '2.38.0',
 		CATEGORY = 'Filters',
 		LICENSE  = 'MIT',
-		DESCRIPTION = 'Filters in three ways (simple rules, blocks, Sieve text) and the automatic reply, as the mailbox\'s Sieve script.';
+		DESCRIPTION = 'Simple rules, the automatic reply and your own Sieve script, as the mailbox\'s Sieve script.';
 
 	public function Init() : void
 	{

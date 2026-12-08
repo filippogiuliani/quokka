@@ -17,8 +17,8 @@ $aRules = FiltersSieve::cleanRules(array(
 	array('on' => false, 'conds' => array(array('field' => 'from', 'op' => 'contains', 'value' => 'x')), 'delete' => true),
 	array('conds' => array(array('field' => 'from', 'op' => 'is', 'value' => 'spam@bad.example')), 'reject' => 'No, thanks')
 ));
-$aVacation = FiltersSieve::cleanVacation(array('on' => true, 'start' => '2026-12-20', 'end' => '2027-01-06', 'name' => 'Filippo', 'text' => 'On holiday.'));
-echo FiltersSieve::script('filippo@famiglia.test', $aRules, $aVacation, true);
+$aVacation = FiltersSieve::cleanVacation(array('on' => true, 'start' => '2026-12-20', 'end' => '2027-01-06', 'name' => 'Alex', 'text' => 'On holiday.'));
+echo FiltersSieve::script('user@example.com', $aRules, $aVacation, true);
 
 foreach (array(
 	'no_condition' => array(array('conds' => array(), 'star' => true)),
