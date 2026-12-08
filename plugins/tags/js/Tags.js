@@ -16,12 +16,14 @@
 		},
 		STANDARD = ['$label1', '$label2', '$label3', '$label4', '$label5'],
 		STANDARD_COLORS = ['red', 'orange', 'green', 'blue', 'purple'],
-		// the saved list, named, and Thunderbird's five always there (after it, when the list does not have them)
+		// the saved list, named: Thunderbird's five always first, in their order (renamed, hidden, never removed or moved)
 		// a name that is only the keyword ("Promotions" for promotions, as an adopted keyword got) is no name of its own
 		ownName = tag => tag.name && tag.name.toLowerCase() !== tag.key.toLowerCase() ? tag.name : '',
-		named = list => list.map(tag => ({ ...tag, name: ownName(tag) || standardName(tag.key) || foundName(tag.key) })).concat(
-			STANDARD.filter(key => !list.some(tag => tag.key.toLowerCase() === key)).map(key => ({
-				key, name: standardName(key) || key, color: STANDARD_COLORS[STANDARD.indexOf(key)], menu: true, list: true }))),
+		isStandard = key => STANDARD.includes(key.toLowerCase()),
+		standardFirst = list => STANDARD.map((key, i) => list.find(tag => tag.key.toLowerCase() === key)
+			|| { key, name: '', color: STANDARD_COLORS[i], menu: true, list: true })
+			.concat(list.filter(tag => !isStandard(tag.key))),
+		named = list => standardFirst(list).map(tag => ({ ...tag, name: ownName(tag) || standardName(tag.key) || foundName(tag.key) })),
 		// a keyword found on emails, not in the list: itself, with a capital (the person names it in Settings → Tags;
 		// only Thunderbird's five have SnappyMail's translations)
 		foundName = key => standardName(key) || key.charAt(0).toUpperCase() + key.slice(1),
@@ -287,21 +289,14 @@
 			this.newKeyAuto = ko.computed(() => keyOf(this.newName().trim()));
 			this.message = ko.observable('');
 			this.error = ko.observable(false);
-			// Thunderbird's five, when some are not in the list
-			this.missingStandard = ko.computed(() => STANDARD.filter(key => !this.rows().some(row => row.key.toLowerCase() === key)));
-		}
-
-		addStandard()
-		{
-			this.missingStandard().forEach(key => this.rows.push(this.row({ key, name: standardName(key) || key,
-				color: STANDARD_COLORS[STANDARD.indexOf(key)], menu: true, list: true })));
-			this.save();
 		}
 
 		row(tag)
 		{
 			const row = {
 				key: tag.key,
+				// Thunderbird's five: renamed and hidden, never removed or moved
+				fixed: isStandard(tag.key),
 				name: ko.observable(tag.name),
 				color: ko.observable(tag.color),
 				menu: ko.observable(!!tag.menu),
@@ -349,11 +344,17 @@
 			this.save();
 		}
 
-		/** a row one place up (the order of the menu and of the email's menu) */
+		/** a row one place up (the order of the menu and of the email's menu), below Thunderbird's five */
+		canUp(row)
+		{
+			const at = this.rows().indexOf(row);
+			return !row.fixed && at > 0 && !this.rows()[at - 1].fixed;
+		}
+
 		up(row)
 		{
 			const at = this.rows().indexOf(row);
-			if (at > 0) {
+			if (this.canUp(row)) {
 				this.rows.splice(at - 1, 2, row, this.rows()[at - 1]);
 				this.save();
 			}
@@ -361,7 +362,7 @@
 
 		remove(row)
 		{
-			this.rows.remove(row);
+			row.fixed || this.rows.remove(row);
 			this.save();
 		}
 	}

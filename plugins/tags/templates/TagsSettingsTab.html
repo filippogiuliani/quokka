@@ -7,7 +7,7 @@
 		</div>
 		<!-- ko foreach: rows -->
 		<div class="tags-line">
-			<button type="button" class="tags-up" data-bind="click: () => $parent.up($data), style: {visibility: $index() ? 'visible' : 'hidden'}, attr: {title: $parent.t('MOVE'), 'aria-label': $parent.t('MOVE')}">↑</button>
+			<button type="button" class="tags-up" data-bind="click: () => $parent.up($data), style: {visibility: $parent.canUp($data) ? 'visible' : 'hidden'}, attr: {title: $parent.t('MOVE'), 'aria-label': $parent.t('MOVE')}">↑</button>
 			<select class="tags-color" data-bind="options: $parent.colorOptions, optionsText: 'label', optionsValue: 'value', value: color,
 				css: 'tag-c-' + color(), attr: {title: $parent.t('COLOR'), 'aria-label': $parent.t('COLOR')}"></select>
 			<span class="tags-name-cell">
@@ -16,7 +16,7 @@
 			</span>
 			<label class="tags-switch"><input type="checkbox" data-bind="checked: menu, attr: {'aria-label': $parent.t('IN_MENU')}"><span></span></label>
 			<label class="tags-switch"><input type="checkbox" data-bind="checked: list, attr: {'aria-label': $parent.t('IN_LIST')}"><span></span></label>
-			<button type="button" class="tags-remove" data-bind="click: $parent.remove.bind($parent), attr: {title: $parent.t('DELETE'), 'aria-label': $parent.t('DELETE')}">✕</button>
+			<button type="button" class="tags-remove" data-bind="style: {visibility: fixed ? 'hidden' : 'visible'}, click: $parent.remove.bind($parent), attr: {title: $parent.t('DELETE'), 'aria-label': $parent.t('DELETE')}">✕</button>
 		</div>
 		<!-- /ko -->
 	</div>
@@ -26,12 +26,11 @@
 			data-bind="textInput: newKey, attr: {placeholder: newKeyAuto() || t('KEY'), title: t('KEY_HINT'), 'aria-label': t('KEY')}">
 		<button type="submit" class="btn" data-bind="text: t('ADD')"></button>
 	</form>
-	<div class="tags-found" data-bind="visible: found().length || missingStandard().length">
-		<span data-bind="text: t('FOUND'), visible: found().length"></span>
+	<div class="tags-found" data-bind="visible: found().length">
+		<span data-bind="text: t('FOUND')"></span>
 		<!-- ko foreach: found -->
 		<button type="button" class="tags-chip" data-bind="click: $parent.adopt.bind($parent, $data), text: '+ ' + $data"></button>
 		<!-- /ko -->
-		<button type="button" class="tags-chip" data-bind="visible: missingStandard().length, click: addStandard, text: '+ ' + t('STANDARD')"></button>
 	</div>
 	<p class="tags-save" data-bind="text: message, css: {'tags-error': error}"></p>
 </div>

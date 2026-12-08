@@ -64,7 +64,7 @@ class TagsPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$aLabels['tags'] = \array_map(fn($aTag) => array('key' => $aTag['key'], 'name' => $aTag['name']), $this->tags());
 	}
 
-	/** Never saved yet: Thunderbird's five tags, the ones SnappyMail already offers (named by its translations) */
+	/** Thunderbird's five tags, the ones SnappyMail already offers: always there and first, in this order */
 	const STANDARD = array(
 		array('key' => '$label1', 'color' => 'red'),
 		array('key' => '$label2', 'color' => 'orange'),
@@ -76,8 +76,7 @@ class TagsPlugin extends \RainLoop\Plugins\AbstractPlugin
 	private function tags() : array
 	{
 		$aSettings = $this->getUserSettings();
-		return $this->clean(isset($aSettings['tags']) ? (array) $aSettings['tags']
-			: \array_map(fn($aTag) => $aTag + array('name' => '', 'menu' => true, 'list' => true), self::STANDARD));
+		return $this->clean(isset($aSettings['tags']) ? (array) $aSettings['tags'] : array());
 	}
 
 	private function clean(array $aTags) : array
@@ -102,10 +101,13 @@ class TagsPlugin extends \RainLoop\Plugins\AbstractPlugin
 				'menu' => !empty($aTag['menu']),
 				'list' => !empty($aTag['list'])
 			);
-			if (\count($aOut) >= self::MAX) {
-				break;
-			}
 		}
-		return \array_values($aOut);
+		// Thunderbird's five first, in their order (a missing one comes back as never saved), then the others
+		$aFirst = array();
+		foreach (self::STANDARD as $aTag) {
+			$aFirst[] = $aOut[$aTag['key']] ?? $aTag + array('name' => '', 'menu' => true, 'list' => true);
+			unset($aOut[$aTag['key']]);
+		}
+		return \array_slice(\array_merge($aFirst, \array_values($aOut)), 0, self::MAX);
 	}
 }

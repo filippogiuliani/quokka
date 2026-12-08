@@ -1,6 +1,6 @@
 /* Settings → Filters. Colours from the Quokka theme's variables when there, plain ones otherwise */
 .filters-page { --f-line: var(--fm-line, rgba(128,128,128,.28)); --f-muted: var(--fm-muted, #6b7280); --f-surface: var(--fm-surface, #fff);
-	--f-soft: var(--fm-surface-2, rgba(128,128,128,.08)); --f-primary: var(--fm-primary, #1e3a5f); max-width: 900px; }
+	--f-soft: var(--fm-surface-2, rgba(128,128,128,.08)); --f-primary: var(--fm-primary, var(--link-color, #2563eb)); max-width: 900px; }
 .filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; }
 .filters-io { display: flex; gap: 8px; margin-left: auto; }
 .filters-io .btn { margin: 0; }
@@ -50,7 +50,7 @@
 .filters-switch input { position: absolute; opacity: 0; pointer-events: none; }
 .filters-switch input + span { position: relative; width: 36px; height: 20px; border-radius: 999px; background: #c7ccd4; transition: background .15s; }
 .filters-switch input + span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
-.filters-switch input:checked + span { background: var(--fm-primary, #1e3a5f); }
+.filters-switch input:checked + span { background: var(--fm-primary, var(--link-color, #2563eb)); }
 .filters-switch input:checked + span::after { transform: translateX(16px); }
 .filters-switch input:focus-visible + span { outline: 2px solid var(--f-primary); outline-offset: 2px; }
 
