@@ -18,9 +18,9 @@
 						</menu>
 					</div>
 				</td>
-				<td>
+				<td class="tags-cell-name">
 					<input type="text" class="tags-name" maxlength="40" data-bind="value: name, attr: {'aria-label': $parent.t('NAME')}">
-					<div class="tags-key" data-bind="text: key, attr: {title: $parent.t('KEY_HINT')}"></div>
+					<span class="tags-key" data-bind="text: key, attr: {title: $parent.t('KEY_HINT')}"></span>
 				</td>
 				<td class="tags-cell-switch"><label class="e-component e-checkbox material-design"><div><input type="checkbox" data-bind="checked: menu, attr: {'aria-label': $parent.t('IN_MENU')}"><div role="checkbox"></div></div></label></td>
 				<td class="tags-cell-switch"><label class="e-component e-checkbox material-design"><div><input type="checkbox" data-bind="checked: list, attr: {'aria-label': $parent.t('IN_LIST')}"><div role="checkbox"></div></div></label></td>
