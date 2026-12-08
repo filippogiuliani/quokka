@@ -139,29 +139,28 @@
 				<label><input type="checkbox" data-bind="checked: folderOn"> <span data-bind="text: t('ACT_MOVE')"></span></label>
 				<select data-bind="options: folders, optionsText: 'label', optionsValue: 'value', value: folder"></select>
 			</div>
-			<label class="filters-action"><input type="checkbox" data-bind="checked: star"> <span data-bind="text: t('ACT_STAR')"></span></label>
-			<label class="filters-action"><input type="checkbox" data-bind="checked: read"> <span data-bind="text: t('ACT_READ')"></span></label>
+			<div class="filters-action"><label><input type="checkbox" data-bind="checked: star"> <span data-bind="text: t('ACT_STAR')"></span></label></div>
+			<div class="filters-action"><label><input type="checkbox" data-bind="checked: read"> <span data-bind="text: t('ACT_READ')"></span></label></div>
 			<div class="filters-action" data-bind="visible: tagList.length">
 				<span data-bind="text: t('ACT_TAG')"></span>
 				<span class="filters-tag-list" data-bind="foreach: tagList">
-					<a class="btn btn-small" href="#" data-bind="click: () => $parent.toggleTag(key), css: {active: $parent.hasTag(key)},
-						attr: {'aria-pressed': $parent.hasTag(key) ? 'true' : 'false', title: key}"><span class="dot" data-bind="css: 'tag-c-' + color"></span> <span data-bind="text: ($parent.hasTag(key) ? '✓ ' : '') + name"></span></a>
+					<label data-bind="attr: {title: key}"><input type="checkbox" data-bind="checked: $parent.hasTag(key), click: () => ($parent.toggleTag(key), true)"> <span class="dot" data-bind="css: 'tag-c-' + color"></span> <span data-bind="text: name"></span></label>
 				</span>
 			</div>
 
-			<a class="filters-more" href="#" data-bind="click: () => more(!more()), text: t('MORE') + (more() ? ' ▾' : ' ▸')"></a>
+			<a class="btn btn-small btn-transparent filters-more" href="#" data-bind="click: () => more(!more()), text: t('MORE') + (more() ? ' ▾' : ' ▸')"></a>
 			<!-- ko if: more -->
 			<div class="filters-action filters-wrap">
 				<label><input type="checkbox" data-bind="checked: forwardOn"> <span data-bind="text: t('ACT_FORWARD')"></span></label>
 				<input type="email" data-bind="textInput: forward" placeholder="name@example.com">
 				<label><input type="checkbox" data-bind="checked: keep"> <span data-bind="text: t('ACT_KEEP')"></span></label>
 			</div>
-			<label class="filters-action"><input type="checkbox" data-bind="checked: $data.delete"> <span data-bind="text: t('ACT_DELETE')"></span></label>
+			<div class="filters-action"><label><input type="checkbox" data-bind="checked: $data.delete"> <span data-bind="text: t('ACT_DELETE')"></span></label></div>
 			<div class="filters-action filters-wrap">
 				<label><input type="checkbox" data-bind="checked: rejectOn"> <span data-bind="text: t('ACT_REJECT')"></span></label>
 				<input type="text" data-bind="textInput: reject, attr: {placeholder: t('ACT_REJECT_HINT')}">
 			</div>
-			<label class="filters-action"><input type="checkbox" data-bind="checked: stop"> <span data-bind="text: t('ACT_STOP')"></span></label>
+			<div class="filters-action"><label><input type="checkbox" data-bind="checked: stop"> <span data-bind="text: t('ACT_STOP')"></span></label></div>
 			<!-- /ko -->
 			<div class="alert alert-error" data-bind="visible: error, text: error"></div>
 		</div>

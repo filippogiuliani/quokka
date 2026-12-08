@@ -46,8 +46,9 @@ dialog.filters-dialog { max-width: 640px; }
 .filters-action input[type="checkbox"] { margin: 0; }
 .filters-action select { flex: 0 1 240px; min-width: 0; margin: 0; }
 .filters-wrap input[type="email"], .filters-wrap input[type="text"] { flex: 1 1 200px; min-width: 0; margin: 0; }
-.filters-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.filters-more { display: block; margin: 6px 0 10px; }
+.filters-tag-list { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.filters-tag-list label { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.filters-more { margin: 4px 0 10px; padding-left: 0 !important; opacity: .8; }
 .filters-vac-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .filters-vac-grid label, .filters-block { display: block; margin: 10px 0 0; }
 .filters-vac-grid label { margin: 0; }

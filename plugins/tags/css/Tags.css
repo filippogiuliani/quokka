@@ -61,12 +61,11 @@
 /* the keyword on the emails, under the name (it cannot change: the emails keep it) */
 .tags-key { padding: 2px 0 0 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: .55;
 	overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* the colour: the browser's own list (names), shown closed as the colour's dot */
-.tags-settings select.tags-color { -webkit-appearance: none; appearance: none; width: 28px !important; height: 28px; margin: 0; padding: 0 !important;
-	border: 1px solid transparent !important; color: transparent !important; text-indent: 64px; overflow: hidden; white-space: nowrap; cursor: pointer; box-shadow: none !important;
-	background: radial-gradient(circle, var(--tag) 7px, transparent 7.5px) center / 100% 100% no-repeat, transparent !important; }
-.tags-settings select.tags-color:hover, .tags-settings select.tags-color:focus { border-color: var(--border-color, #ccc) !important; }
-.tags-settings select.tags-color option { color: initial; }
+/* the colour: a dot that opens SnappyMail's dropdown */
+.tags-settings .tags-color { display: inline-flex !important; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0 !important; opacity: 1; }
+.tags-settings .tags-color .dot { width: 14px; height: 14px; }
+.tags-color-item { display: flex !important; align-items: center; gap: 10px; }
+.tags-color-item > span:nth-child(2) { flex: 1; }
 .tags-add { display: flex; flex-wrap: wrap; gap: 8px; max-width: 680px; margin: 12px 0 0; }
 .tags-add input { flex: 1 1 140px; min-width: 0; margin: 0; }
 .tags-add .tags-add-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

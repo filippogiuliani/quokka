@@ -9,8 +9,15 @@
 		<tbody data-bind="foreach: rows">
 			<tr>
 				<td class="tags-cell-up"><span class="e-action" data-bind="click: () => $parent.up($data), style: {visibility: $parent.canUp($data) ? 'visible' : 'hidden'}, attr: {title: $parent.t('MOVE'), 'aria-label': $parent.t('MOVE')}">↑</span></td>
-				<td class="tags-cell-color"><select class="tags-color" data-bind="options: $parent.colorOptions, optionsText: 'label', optionsValue: 'value', value: color,
-					css: 'tag-c-' + color(), attr: {title: $parent.t('COLOR'), 'aria-label': $parent.t('COLOR')}"></select></td>
+				<td class="tags-cell-color">
+					<!-- the colour: SnappyMail's own dropdown, each colour by its dot and name -->
+					<div class="btn-group dropdown" data-bind="registerBootstrapDropdown: true">
+						<a class="btn btn-thin btn-transparent dropdown-toggle tags-color" href="#" tabindex="-1" data-bind="attr: {title: $parent.t('COLOR'), 'aria-label': $parent.t('COLOR')}"><span class="dot" data-bind="css: 'tag-c-' + color()"></span></a>
+						<menu class="dropdown-menu" role="menu" data-bind="foreach: $parent.colorOptions">
+							<li role="presentation"><a href="#" tabindex="-1" class="tags-color-item" data-bind="click: () => $parent.color(value)"><span class="dot" data-bind="css: 'tag-c-' + value"></span><span data-bind="text: label"></span><span data-bind="visible: $parent.color() === value">✓</span></a></li>
+						</menu>
+					</div>
+				</td>
 				<td>
 					<input type="text" class="tags-name" maxlength="40" data-bind="value: name, attr: {'aria-label': $parent.t('NAME')}">
 					<div class="tags-key" data-bind="text: key, attr: {title: $parent.t('KEY_HINT')}"></div>
