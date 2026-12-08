@@ -19,7 +19,7 @@
 	<!-- two parts that run one after the other: the dot says which are on -->
 	<div class="filters-tabs" role="tablist">
 		<button type="button" role="tab" data-bind="click: () => tab('rules'), css: {on: 'rules' === tab()}, attr: {'aria-selected': 'rules' === tab() ? 'true' : 'false'}">
-			<span class="filters-dot" data-bind="css: {lit: !rulesOff()}"></span><span data-bind="text: t('TAB_RULES')"></span>
+			<span class="filters-dot" data-bind="css: {lit: (!rulesOff() && rules().some(rule => rule.on)) || !!vacation().on}"></span><span data-bind="text: t('TAB_RULES')"></span>
 		</button>
 		<button type="button" role="tab" data-bind="click: () => tab('own'), css: {on: 'own' === tab()}, attr: {'aria-selected': 'own' === tab() ? 'true' : 'false'}">
 			<span class="filters-dot" data-bind="css: {lit: !ownOff() && !!own().trim()}"></span><span data-bind="text: t('TAB_OWN')"></span>
