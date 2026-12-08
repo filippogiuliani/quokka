@@ -1,30 +1,25 @@
 <div class="filters-page">
-	<div class="filters-top">
-		<div class="filters-heading">
-			<div class="legend" data-bind="text: t('TAB')"></div>
-			<p class="filters-intro" data-bind="text: t('INTRO_' + mode().toUpperCase())"></p>
-		</div>
-		<div class="filters-tools" data-bind="visible: 'ready' === state()">
-			<span class="filters-io" data-bind="visible: 'simple' === mode()">
-				<button type="button" class="btn" data-bind="click: importFile, text: t('IMPORT')"></button>
-				<button type="button" class="btn" data-bind="click: exportFile, text: t('EXPORT')"></button>
-			</span>
-			<span class="filters-modes" role="tablist">
-				<!-- ko foreach: ['simple', 'advanced', 'sieve'] -->
-				<button type="button" role="tab" data-bind="click: () => $parent.mode($data), css: {on: $parent.mode() === $data},
-					attr: {'aria-selected': $parent.mode() === $data ? 'true' : 'false'}, text: $parent.t('MODE_' + $data.toUpperCase())"></button>
-				<!-- /ko -->
-			</span>
-		</div>
-	</div>
+	<div class="legend" data-bind="text: t('TAB')"></div>
 
-	<div class="filters-card filters-master" data-bind="visible: 'ready' === state(), css: {off: off}">
-		<label class="filters-switch"><input type="checkbox" data-bind="checked: !off(), click: toggleAll, disable: busy"><span></span></label>
-		<div class="filters-vacation-text">
-			<div data-bind="text: t(off() ? 'ALL_OFF' : 'ALL_ON')"></div>
-			<small data-bind="text: t(running() ? 'ALL_RUNNING' : off() ? 'ALL_OFF_HINT' : 'ALL_EMPTY')"></small>
-		</div>
+	<!-- always in the same place, whatever the way of writing: on/off, the way, import/export -->
+	<div class="filters-bar" data-bind="visible: 'ready' === state()">
+		<label class="filters-all" data-bind="css: {off: off}">
+			<span class="filters-switch"><input type="checkbox" data-bind="checked: !off(), click: toggleAll, disable: busy"><span></span></span>
+			<span data-bind="text: t(off() ? 'ALL_OFF' : 'ALL_ON')"></span>
+		</label>
+		<span class="filters-modes" role="tablist">
+			<!-- ko foreach: ['simple', 'advanced', 'sieve'] -->
+			<button type="button" role="tab" data-bind="click: () => $parent.mode($data), css: {on: $parent.mode() === $data},
+				attr: {'aria-selected': $parent.mode() === $data ? 'true' : 'false'}, text: $parent.t('MODE_' + $data.toUpperCase())"></button>
+			<!-- /ko -->
+		</span>
+		<span class="filters-io">
+			<button type="button" class="btn" data-bind="click: importFile, text: t('IMPORT')"></button>
+			<button type="button" class="btn" data-bind="click: exportFile, text: t('EXPORT')"></button>
+		</span>
 	</div>
+	<p class="filters-status" data-bind="visible: 'ready' === state(), text: t(running() ? 'ALL_RUNNING' : off() ? 'ALL_OFF_HINT' : 'ALL_EMPTY'), css: {off: off}"></p>
+	<p class="filters-intro" data-bind="visible: 'ready' === state(), text: t('INTRO_' + mode().toUpperCase())"></p>
 
 	<p class="filters-note" data-bind="visible: 'loading' === state(), text: t('LOADING')"></p>
 	<p class="filters-note" data-bind="visible: 'off' === state(), text: t('UNAVAILABLE')"></p>

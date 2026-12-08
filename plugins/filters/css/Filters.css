@@ -1,12 +1,15 @@
 /* Settings → Filters. Colours from the Quokka theme's variables when there, plain ones otherwise */
 .filters-page { --f-line: var(--fm-line, rgba(128,128,128,.28)); --f-muted: var(--fm-muted, #6b7280); --f-surface: var(--fm-surface, #fff);
 	--f-soft: var(--fm-surface-2, rgba(128,128,128,.08)); --f-primary: var(--fm-primary, #1e3a5f); max-width: 900px; }
-.filters-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; }
-.filters-heading { flex: 1 1 320px; min-width: 0; }
-.filters-intro { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--f-muted); max-width: 520px; }
-.filters-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.filters-io { display: flex; gap: 8px; }
+.filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; }
+.filters-all { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 6px 12px 6px 8px; border: 1px solid var(--f-line); border-radius: 10px;
+	background: var(--f-surface); font-size: 14px; font-weight: 600; cursor: pointer; }
+.filters-all.off { background: var(--f-soft); color: var(--f-muted); }
+.filters-io { display: flex; gap: 8px; margin-left: auto; }
 .filters-io .btn { margin: 0; }
+.filters-status { margin: 10px 0 0; font-size: 12.5px; color: var(--f-muted); }
+.filters-status.off { color: #b45309; }
+.filters-intro { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--f-muted); max-width: 640px; }
 .filters-modes { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--f-line); border-radius: 10px; background: var(--f-surface); }
 .filters-modes button { margin: 0; padding: 6px 12px; border: 0; border-radius: 7px; background: transparent; color: var(--f-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .filters-modes button.on { background: var(--f-primary); color: #fff; }
@@ -30,8 +33,6 @@
 .filters-vacation-text { flex: 1; min-width: 0; font-size: 14px; }
 .filters-vacation-text small { display: block; color: var(--f-muted); font-size: 12px; }
 .filters-vacation .btn { margin: 0; }
-.filters-master { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
-.filters-master.off { background: var(--f-soft); }
 .filters-soon { padding: 18px; font-size: 14px; line-height: 1.5; }
 .filters-soon p { margin: 0 0 12px; }
 
@@ -95,7 +96,6 @@
 
 /* a phone: the window as the whole screen, a condition on two lines */
 @media (max-width: 640px) {
-	.filters-tools { width: 100%; justify-content: space-between; }
 	.filters-rule { flex-wrap: wrap; gap: 8px 12px; }
 	.filters-summary { flex: 1 1 calc(100% - 60px); }
 	.filters-rule-tools { width: 100%; justify-content: flex-end; }
