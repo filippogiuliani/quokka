@@ -50,27 +50,28 @@
 .tags-menu li:not(.other) + li.other { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--border-color, #e5e5e5); }
 
 /* Settings → Tags: layout only; the table, switches and buttons are SnappyMail's.
-   Compact whatever the theme's padding (#rl-app: above a theme's :is(#V-SettingsPane) rules) */
+   Compact whatever the theme's padding (#rl-app: above a theme's :is(#V-SettingsPane) rules).
+   No " :is(" or " :not(": SnappyMail's CSS minifier drops the space before a colon */
 .tags-settings .tags-intro { max-width: 680px; opacity: .8; }
-#rl-app .tags-settings .tags-table { width: auto; max-width: 680px; }
-#rl-app .tags-settings .tags-table :is(td, th) { padding: 4px 6px !important; vertical-align: middle; }
-#rl-app .tags-settings .tags-table :is(td, th):first-child { padding-left: 10px !important; }
-#rl-app .tags-settings .tags-table :is(td, th):last-child { padding-right: 10px !important; }
+#rl-app .tags-settings .tags-table { width: 100%; max-width: 900px; }
+#rl-app .tags-settings .tags-table td, #rl-app .tags-settings .tags-table th { padding: 4px 6px !important; vertical-align: middle; }
+#rl-app .tags-settings .tags-table td:first-child, #rl-app .tags-settings .tags-table th:first-child { padding-left: 10px !important; }
+#rl-app .tags-settings .tags-table td:last-child, #rl-app .tags-settings .tags-table th:last-child { padding-right: 10px !important; }
 .tags-table th:nth-child(4), .tags-table th:nth-child(5) { text-align: center; }
 .tags-cell-up, .tags-cell-color, .tags-cell-remove, .tags-cell-switch { width: 1px; white-space: nowrap; }
 .tags-cell-switch { text-align: center; }
 .tags-cell-switch .e-checkbox { display: inline-flex !important; width: auto !important; margin: 0; }
 /* the name, and beside it the keyword on the emails (it cannot change: the emails keep it) */
-.tags-cell-name { display: flex; align-items: center; gap: 8px; min-width: 280px; }
+.tags-cell-name { display: flex; align-items: center; gap: 12px; }
 .tags-table .tags-name { flex: 1; min-width: 0; width: auto; box-sizing: border-box; margin: 0; }
-.tags-key { width: 72px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: .55;
+.tags-key { width: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; opacity: .55;
 	overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the colour: a dot that opens SnappyMail's dropdown */
 .tags-settings .tags-color { display: inline-flex !important; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0 !important; opacity: 1; }
 .tags-settings .tags-color .dot { width: 14px; height: 14px; }
 .tags-color-item { display: flex !important; align-items: center; gap: 10px; }
 .tags-color-item > span:nth-child(2) { flex: 1; }
-.tags-add { display: flex; flex-wrap: wrap; gap: 8px; max-width: 680px; margin: 12px 0 0; }
+.tags-add { display: flex; flex-wrap: wrap; gap: 8px; max-width: 900px; margin: 12px 0 0; }
 .tags-add input { flex: 1 1 140px; min-width: 0; margin: 0; }
 .tags-add .tags-add-key { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .tags-found { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 680px; margin-top: 12px; }
