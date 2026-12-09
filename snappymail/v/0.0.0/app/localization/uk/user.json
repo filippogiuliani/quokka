@@ -260,6 +260,7 @@
 		"ATTACHMENTS_ERROR_DESC": "УВАГА! Не всі вкладення завантажено.",
 		"ATTACHMENTS_UPLOAD_ERROR_DESC": "Ще не всі вкладені файли завантажено",
 		"ALLOW_SPELLCHECK": "Увімкнути перевірку правопису в браузері",
+		"AUTO_FILL_FROM": "Autodetect From email address on reply",
 		"FLOATING": "Compose in a small window at the bottom right",
 		"BUTTON_FLOATING": "Small window",
 		"BUTTON_FULL_SIZE": "Large window",
@@ -317,7 +318,13 @@
 		"CHANGE_PASS": "Змінити пароль",
 		"CURRENT_PASS": "Поточна пароль",
 		"NEW_PASS": "Новий пароль",
-		"ASK_CRYPTKEY_PASS": "Ваш пароль змінено. Щоб розшифрувати дані, введіть старий пароль"
+		"ASK_CRYPTKEY_PASS": "Ваш пароль змінено. Щоб розшифрувати дані, введіть старий пароль",
+		"NO_SIGNING_KEY": "No signing key for this identity",
+		"NO_KEY_FOR": "No public key for %EMAIL%",
+		"NO_RECIPIENTS": "Add a recipient first",
+		"SIGN_METHOD": "Signing method",
+		"ENCRYPT_METHOD": "Encryption method",
+		"ASK_FALLBACK": "%FAILED% failed. Use %NEXT% instead?"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Імпорт OpenPGP ключа",
@@ -576,7 +583,10 @@
 		"IMPORT_FROM_SERVER": "Імпортувати з сервера",
 		"TITLE_PRIVATE": "Приватний",
 		"TITLE_PUBLIC": "Публічний",
-		"GET_MAILVELOPE": "Отримати Mailvelope розширення для браузера."
+		"GET_MAILVELOPE": "Отримати Mailvelope розширення для браузера.",
+		"IMPORT_NONE_FOUND": "No OpenPGP keys are stored on the server.",
+		"IMPORT_ADDED": "%COUNT% key(s) imported.",
+		"IMPORT_ALL_KNOWN": "All %COUNT% key(s) on the server are already in your keyring."
 	},
 	"SHORTCUTS_HELP": {
 		"LEGEND_SHORTCUTS_HELP": "Сполучення клавіш",

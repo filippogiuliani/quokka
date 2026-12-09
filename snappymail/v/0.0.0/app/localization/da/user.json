@@ -260,6 +260,7 @@
 		"ATTACHMENTS_ERROR_DESC": "Advarsels! Ikke alle vedhæftninger er overført.",
 		"ATTACHMENTS_UPLOAD_ERROR_DESC": "Overførsel af vedhæftninger igang.",
 		"ALLOW_SPELLCHECK": "Enable browser spelling checker",
+		"AUTO_FILL_FROM": "Autodetect From email address on reply",
 		"FLOATING": "Compose in a small window at the bottom right",
 		"BUTTON_FLOATING": "Small window",
 		"BUTTON_FULL_SIZE": "Large window",
@@ -317,7 +318,13 @@
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
 		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data",
+		"NO_SIGNING_KEY": "Ingen signeringsnøgle for denne identitet",
+		"NO_KEY_FOR": "Ingen offentlig nøgle for %EMAIL%",
+		"NO_RECIPIENTS": "Tilføj en modtager først",
+		"SIGN_METHOD": "Signeringsmetode",
+		"ENCRYPT_METHOD": "Krypteringsmetode",
+		"ASK_FALLBACK": "%FAILED% mislykkedes. Brug %NEXT% i stedet?"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Importer OpenPGP nøgle",
@@ -576,7 +583,10 @@
 		"IMPORT_FROM_SERVER": "Import from server",
 		"TITLE_PRIVATE": "Privat",
 		"TITLE_PUBLIC": "Offentlig",
-		"GET_MAILVELOPE": "Get Mailvelope browser add-on."
+		"GET_MAILVELOPE": "Get Mailvelope browser add-on.",
+		"IMPORT_NONE_FOUND": "Der er ingen OpenPGP-nøgler gemt på serveren.",
+		"IMPORT_ADDED": "%COUNT% nøgle(r) importeret.",
+		"IMPORT_ALL_KNOWN": "Alle %COUNT% nøgle(r) på serveren findes allerede i din nøglering."
 	},
 	"SHORTCUTS_HELP": {
 		"LEGEND_SHORTCUTS_HELP": "Hjælp til tasteturgenveje",

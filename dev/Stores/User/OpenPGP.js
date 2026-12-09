@@ -168,16 +168,13 @@ export const OpenPGPUserStore = new class {
 					console.log('openpgp.js private keys loaded');
 				})
 				.finally(() => {
-					/*SettingsGet('loadBackupKeys') && */this.loadBackupKeys();
+					// SettingsGet('loadBackupKeys') &&
+					Remote.fetch('PGPKeys',
+						(iError, oData) => !iError && oData.Result && this.importKeys(oData.Result)
+					);
 				});
 			});
 		}
-	}
-
-	loadBackupKeys() {
-		Remote.request('GetPGPKeys',
-			(iError, oData) => !iError && oData.Result && this.importKeys(oData.Result)
-		);
 	}
 
 	/**
@@ -302,8 +299,8 @@ export const OpenPGPUserStore = new class {
 	 */
 	async verify(message) {
 		const data = message.pgpSigned(), // { partId: "1", sigPartId: "2", micAlg: "pgp-sha256" }
-			publicKey = this.publicKeys().find(key => key.for(message.from[0].email));
-		if (data && publicKey) {
+			publicKeys = this.publicKeys().filter(key => key.for(message.from[0].email));
+		if (data && publicKeys.length) {
 			data.folder = message.folder;
 			data.uid = message.uid;
 			data.tryGnuPG = 0;
@@ -326,18 +323,20 @@ export const OpenPGPUserStore = new class {
 //				(signature||signedMessage).getSigningKeyIDs();
 				let result = await openpgp.verify({
 					message: signedMessage,
-					verificationKeys: publicKey.key,
+					verificationKeys: publicKeys.map(entry => entry.key),
 //					expectSigned: true, // !!detachedSignature
 					signature: signature
 				});
 				const verified = await Promise.allSettled(
 					result.signatures.map(signature => signature.verified)
+				),
+				success = verified.length > 0 && verified.every(
+					entry => entry.status === 'fulfilled' && entry.value === true
 				);
 				return {
-					fingerprint: publicKey.fingerprint,
-					success: verified.length > 0 && verified.every(
-						entry => entry.status === 'fulfilled' && entry.value === true
-					)
+					fingerprint: publicKeys[0].fingerprint,
+					success: success,
+					error: success ? null : verified.find(entry => entry.reason)?.reason?.message
 				};
 			}
 		}

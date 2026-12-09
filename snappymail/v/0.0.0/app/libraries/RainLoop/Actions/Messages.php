@@ -16,7 +16,7 @@ trait Messages
 	/**
 	 * @throws \MailSo\RuntimeException
 	 */
-	public function DoMessageList() : array
+	public function DoMessageList(): array
 	{
 //		\sleep(1);
 //		throw new ClientException(Notifications::CantGetMessageList);
@@ -104,7 +104,7 @@ trait Messages
 		}
 	}
 
-	public function DoSaveMessage() : array
+	public function DoSaveMessage(): array
 	{
 		$oAccount = $this->initMailClientConnection();
 
@@ -156,7 +156,7 @@ trait Messages
 		return $this->DefaultResponse($mResult);
 	}
 
-	public function DoSendMessage() : array
+	public function DoSendMessage(): array
 	{
 		$oAccount = $this->initMailClientConnection();
 /*
@@ -359,7 +359,7 @@ trait Messages
 		return $this->TrueResponse();
 	}
 
-	public function DoSendReadReceiptMessage() : array
+	public function DoSendReadReceiptMessage(): array
 	{
 		$oAccount = $this->initMailClientConnection();
 
@@ -418,12 +418,12 @@ trait Messages
 		return $this->TrueResponse();
 	}
 
-	public function DoMessageSetSeen() : array
+	public function DoMessageSetSeen(): array
 	{
 		return $this->messageSetFlag(MessageFlag::SEEN);
 	}
 
-	public function DoMessageSetSeenToAll() : array
+	public function DoMessageSetSeenToAll(): array
 	{
 		$this->initMailClientConnection();
 
@@ -446,17 +446,17 @@ trait Messages
 		return $this->TrueResponse();
 	}
 
-	public function DoMessageSetFlagged() : array
+	public function DoMessageSetFlagged(): array
 	{
 		return $this->messageSetFlag(MessageFlag::FLAGGED, true);
 	}
 
-	public function DoMessageSetDeleted() : array
+	public function DoMessageSetDeleted(): array
 	{
 		return $this->messageSetFlag(MessageFlag::DELETED, true);
 	}
 
-	public function DoMessageSetKeyword() : array
+	public function DoMessageSetKeyword(): array
 	{
 		return $this->messageSetFlag($this->GetActionParam('keyword', ''), true);
 	}
@@ -466,7 +466,7 @@ trait Messages
 	 * The headers are read again from the mailbox, never taken from the request.
 	 * Result false: the message does not allow it, or the sender did not answer 2xx.
 	 */
-	public function DoMessageUnsubscribe() : array
+	public function DoMessageUnsubscribe(): array
 	{
 		$this->initMailClientConnection();
 
@@ -511,7 +511,7 @@ trait Messages
 	/**
 	 * @throws \MailSo\RuntimeException
 	 */
-	public function DoMessage() : array
+	public function DoMessage(): array
 	{
 		$aValues = $this->decodeRawKey((string) $this->GetActionParam('RawKey', ''));
 		if ($aValues && 2 <= \count($aValues)) {
@@ -634,7 +634,7 @@ trait Messages
 	/**
 	 * @throws \MailSo\RuntimeException
 	 */
-	public function DoMessageDelete() : array
+	public function DoMessageDelete(): array
 	{
 		$this->initMailClientConnection();
 
@@ -658,7 +658,7 @@ trait Messages
 	/**
 	 * @throws \MailSo\RuntimeException
 	 */
-	public function DoMessageMove() : array
+	public function DoMessageMove(): array
 	{
 		$this->initMailClientConnection();
 
@@ -715,7 +715,7 @@ trait Messages
 	/**
 	 * @throws \MailSo\RuntimeException
 	 */
-	public function DoMessageCopy() : array
+	public function DoMessageCopy(): array
 	{
 		$this->initMailClientConnection();
 
@@ -739,7 +739,7 @@ trait Messages
 		return $this->DefaultResponse($sHash ? array($sToFolder, $sHash) : array($sToFolder));
 	}
 
-	public function DoMessageUploadAttachments() : array
+	public function DoMessageUploadAttachments(): array
 	{
 		$oAccount = $this->initMailClientConnection();
 
@@ -948,7 +948,7 @@ trait Messages
 		}
 	}
 
-	private function messageSetFlag(string $sMessageFlag, bool $bSkipUnsupportedFlag = false) : array
+	private function messageSetFlag(string $sMessageFlag, bool $bSkipUnsupportedFlag = false): array
 	{
 		$this->initMailClientConnection();
 
@@ -970,7 +970,7 @@ trait Messages
 		return $this->TrueResponse();
 	}
 
-	private function deleteMessageAttachments(Account $oAccount) : void
+	private function deleteMessageAttachments(Account $oAccount): void
 	{
 		$aAttachments = $this->GetActionParam('attachments', null);
 
@@ -983,7 +983,7 @@ trait Messages
 		}
 	}
 
-	private function buildReadReceiptMessage(Account $oAccount) : \MailSo\Mime\Message
+	private function buildReadReceiptMessage(Account $oAccount): \MailSo\Mime\Message
 	{
 		$sReadReceipt = $this->GetActionParam('readReceipt', '');
 		$sSubject = $this->GetActionParam('subject', '');
@@ -1040,7 +1040,7 @@ trait Messages
 	/**
 	 * called by DoSaveMessage and DoSendMessage
 	 */
-	private function buildMessage(Account $oAccount, bool $bWithDraftInfo = true) : \MailSo\Mime\Message
+	private function buildMessage(Account $oAccount, bool $bWithDraftInfo = true): \MailSo\Mime\Message
 	{
 		$oMessage = new \MailSo\Mime\Message();
 

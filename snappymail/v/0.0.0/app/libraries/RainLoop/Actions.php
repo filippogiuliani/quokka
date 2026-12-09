@@ -678,6 +678,7 @@ class Actions
 					$aResult['pgpEncrypt'] = (bool) $oSettings->GetConf('pgpEncrypt', false);
 					$aResult['allowSpellcheck'] = (bool) $oSettings->GetConf('allowSpellcheck', $aResult['allowSpellcheck']);
 					$aResult['composeFloating'] = (bool) $oSettings->GetConf('composeFloating', false);
+					$aResult['autofillFrom'] = (bool) $oSettings->GetConf('autofillFrom', false);
 //					$aResult['allowCtrlEnterOnCompose'] = (bool) $oSettings->GetConf('allowCtrlEnterOnCompose', true);
 
 					$aResult['ViewHTML'] = (bool)$oSettings->GetConf('ViewHTML', $aResult['ViewHTML']);
@@ -814,7 +815,7 @@ class Actions
 		return $this->DefaultResponse(APP_VERSION === (string)$this->GetActionParam('version', ''));
 	}
 
-	public function Upload(?array $aFile, int $iError): array
+	public function UploadAttachment(?array $aFile, int $iError): array
 	{
 		$oAccount = $this->getAccountFromToken();
 

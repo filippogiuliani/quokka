@@ -260,6 +260,7 @@
 		"ATTACHMENTS_ERROR_DESC": "Ostrzeżenie! Nie wszystkie załączniki zostały przesłane na serwer.",
 		"ATTACHMENTS_UPLOAD_ERROR_DESC": "Jeszcze nie wszystkie załączniki zostały przesłane na serwer.",
 		"ALLOW_SPELLCHECK": "Włącz sprawdzanie pisowni przeglądarki",
+		"AUTO_FILL_FROM": "Autodetect From email address on reply",
 		"FLOATING": "Compose in a small window at the bottom right",
 		"BUTTON_FLOATING": "Small window",
 		"BUTTON_FULL_SIZE": "Large window",
@@ -317,7 +318,13 @@
 		"CHANGE_PASS": "Zmień hasło",
 		"CURRENT_PASS": "Aktualne hasło",
 		"NEW_PASS": "Nowe hasło",
-		"ASK_CRYPTKEY_PASS": "Hasło logowania zostało zmienione. Aby odszyfrować dane, wpisz swoje stare hasło logowania"
+		"ASK_CRYPTKEY_PASS": "Hasło logowania zostało zmienione. Aby odszyfrować dane, wpisz swoje stare hasło logowania",
+		"NO_SIGNING_KEY": "Brak klucza podpisującego dla tej tożsamości",
+		"NO_KEY_FOR": "Brak klucza publicznego dla %EMAIL%",
+		"NO_RECIPIENTS": "Najpierw dodaj odbiorcę",
+		"SIGN_METHOD": "Metoda podpisywania",
+		"ENCRYPT_METHOD": "Metoda szyfrowania",
+		"ASK_FALLBACK": "%FAILED% nie powiodło się. Użyć zamiast tego %NEXT%?"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Importowanie klucza OpenPGP",
@@ -576,7 +583,10 @@
 		"IMPORT_FROM_SERVER": "Import from server",
 		"TITLE_PRIVATE": "Prywatny",
 		"TITLE_PUBLIC": "Publiczny",
-		"GET_MAILVELOPE": "Pobierz dodatek do przeglądarki Mailvelope."
+		"GET_MAILVELOPE": "Pobierz dodatek do przeglądarki Mailvelope.",
+		"IMPORT_NONE_FOUND": "Na serwerze nie są przechowywane żadne klucze OpenPGP.",
+		"IMPORT_ADDED": "Zaimportowano %COUNT% klucz(e)(y).",
+		"IMPORT_ALL_KNOWN": "Wszystkie %COUNT% klucz(e)(y) na serwerze znajdują się już w Twoim zestawie kluczy."
 	},
 	"SHORTCUTS_HELP": {
 		"LEGEND_SHORTCUTS_HELP": "Pomoc dotycząca skrótów klawiaturowych",

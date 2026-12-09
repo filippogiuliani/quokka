@@ -260,6 +260,7 @@
 		"ATTACHMENTS_ERROR_DESC": "Внимание! Не все прикреплённые файлы были загружены.",
 		"ATTACHMENTS_UPLOAD_ERROR_DESC": "Не все прикреплённые файлы были загружены",
 		"ALLOW_SPELLCHECK": "Включить проверку орфографии в браузере",
+		"AUTO_FILL_FROM": "Autodetect From email address on reply",
 		"FLOATING": "Compose in a small window at the bottom right",
 		"BUTTON_FLOATING": "Small window",
 		"BUTTON_FULL_SIZE": "Large window",
@@ -317,7 +318,13 @@
 		"CHANGE_PASS": "Изменить парольную фразу",
 		"CURRENT_PASS": "Текущая парольная фраза",
 		"NEW_PASS": "Новая парольная фраза",
-		"ASK_CRYPTKEY_PASS": "Ваша парольная фраза была изменена. Введите вашу старую фразу для расшифровки данных"
+		"ASK_CRYPTKEY_PASS": "Ваша парольная фраза была изменена. Введите вашу старую фразу для расшифровки данных",
+		"NO_SIGNING_KEY": "Для этого идентификатора отсутствует ключ подписи",
+		"NO_KEY_FOR": "Отсутствует открытый ключ для %EMAIL%",
+		"NO_RECIPIENTS": "Сначала добавьте получателя",
+		"SIGN_METHOD": "Метод подписи",
+		"ENCRYPT_METHOD": "Метод шифрования",
+		"ASK_FALLBACK": "%FAILED% завершилось с ошибкой. Использовать %NEXT% вместо него?"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Импорт OpenPGP ключа",
@@ -576,7 +583,10 @@
 		"IMPORT_FROM_SERVER": "Импортировать с сервера",
 		"TITLE_PRIVATE": "Приватный",
 		"TITLE_PUBLIC": "Публичный",
-		"GET_MAILVELOPE": "Получить дополнение для браузера Mailvelope."
+		"GET_MAILVELOPE": "Получить дополнение для браузера Mailvelope.",
+		"IMPORT_NONE_FOUND": "На сервере не хранятся ключи OpenPGP.",
+		"IMPORT_ADDED": "Импортировано ключей: %COUNT%.",
+		"IMPORT_ALL_KNOWN": "Все %COUNT% ключа(-ей) с сервера уже находятся в вашей связке ключей."
 	},
 	"SHORTCUTS_HELP": {
 		"LEGEND_SHORTCUTS_HELP": "Сочетания клавиш",

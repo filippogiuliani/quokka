@@ -22,7 +22,7 @@ class SendLaterPlugin extends \RainLoop\Plugins\AbstractPlugin
 		LICENSE  = 'MIT',
 		DESCRIPTION = 'Schedule an email to be sent at a chosen time.';
 
-	public function Init() : void
+	public function Init(): void
 	{
 		require_once __DIR__ . '/SendLater.php';
 		$this->UseLangs(true);
@@ -33,6 +33,18 @@ class SendLaterPlugin extends \RainLoop\Plugins\AbstractPlugin
 		$this->addJsonHook('SendLaterSchedule', 'JsonSchedule');
 		$this->addJsonHook('SendLaterList', 'JsonList');
 		$this->addHook('json.before-MessageList', 'BeforeMessageList');
+	}
+
+	protected function configMapping(): array
+	{
+		return array(
+			\RainLoop\Plugins\Property::NewInstance('server_sends')
+				->SetLabel('Something on the server sends due emails')
+				->SetType(\RainLoop\Enumerations\PluginPropertyType::BOOL)
+				->SetDescription('Only when a timer on the server calls SendLater::due() (see README). Off: the "Send later" window warns that emails only leave while SnappyMail is open.')
+				->SetAllowedInJs(true)
+				->SetDefaultValue(false)
+		);
 	}
 
 	/** {name} → {folder}: where the open mailbox keeps the emails to send later (made when missing, named $name) */
@@ -62,7 +74,7 @@ class SendLaterPlugin extends \RainLoop\Plugins\AbstractPlugin
 	}
 
 	/** Before a message list: the open mailbox's emails whose time came, sent (at most every RUN_EVERY seconds) */
-	public function BeforeMessageList() : void
+	public function BeforeMessageList(): void
 	{
 		try {
 			$oActions = \RainLoop\Api::Actions();
@@ -93,7 +105,7 @@ class SendLaterPlugin extends \RainLoop\Plugins\AbstractPlugin
 	}
 
 	/** The account an email from $sFrom leaves through: the open one, or one another plugin knows (send-later.account) */
-	private function account(\RainLoop\Model\Account $oOpen, string $sFrom) : \RainLoop\Model\Account
+	private function account(\RainLoop\Model\Account $oOpen, string $sFrom): \RainLoop\Model\Account
 	{
 		if ('' === $sFrom || 0 === \strcasecmp($sFrom, $oOpen->Email())) {
 			return $oOpen;
@@ -106,7 +118,7 @@ class SendLaterPlugin extends \RainLoop\Plugins\AbstractPlugin
 		return $oAccount;
 	}
 
-	private function imap(\RainLoop\Model\Account $oAccount) : \MailSo\Imap\ImapClient
+	private function imap(\RainLoop\Model\Account $oAccount): \MailSo\Imap\ImapClient
 	{
 		$oActions = \RainLoop\Api::Actions();
 		$oImap = $oActions->ImapClient();
