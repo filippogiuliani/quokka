@@ -317,7 +317,7 @@
 				view.taskDueClick = () => {
 					const message = view.message();
 					message && editDue({ folder: message.folder, uid: message.uid, subject: message.subject(),
-						from: message.from?.[0]?.toLine?.() || '', due: dueOf(key(message)) }, () => {
+						from: message.from?.[0]?.toString() || '', due: dueOf(key(message)) }, () => {
 						message.isFlagged() || message.flags.push('\\flagged');
 					});
 				};
